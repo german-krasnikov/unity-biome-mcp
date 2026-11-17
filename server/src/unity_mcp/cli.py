@@ -177,7 +177,11 @@ def _build_cli(cli_port: int | None = None):
             resp = json.loads(raw)
             if not resp.get("ok"):
                 raise RuntimeError(resp.get("err", "unknown error"))
-            return resp.get("data", "")
+            data = resp.get("data", "")
+            if "file" in resp:
+                file_msg = f"Data saved to: {resp['file']}"
+                return f"{data}\n{file_msg}" if data else file_msg
+            return data
 
     provider = _UnityProvider(server_mcp, spec)
 
