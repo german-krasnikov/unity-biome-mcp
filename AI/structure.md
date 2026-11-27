@@ -76,7 +76,8 @@ The installable package lives under `server/src/unity_mcp/`.
 | `server/src/unity_mcp/plugins/_owner.py` | Scoped plugin identity and API-v1 metadata journal (N1a): tracks which names were declared by the currently-registering plugin for commit-time validation of reserved names, collisions, and owned-name checks. |
 | `server/src/unity_mcp/plugin_api.py` | Supported Python plugin facade. |
 | `server/src/unity_mcp/config/` | MCP client discovery, merge, backup, and validation. |
-| `server/src/unity_mcp/adapters/` | Chat backend protocol adapters. |
+| `server/src/unity_mcp/adapters/` | Chat backend protocol adapters and the core ABC adapters. |
+| `server/src/unity_mcp/adapters/core_adapters.py` | Unity adapters for the optional `core` extra's material, animation, VFX, and timeline interfaces. `register(send)` runs from `tools/__init__.py`; `get_*_system()` returns `None` before registration. Without the extra, local stand-in base classes keep the module importable. |
 | `server/src/unity_mcp/chat_relay.py` | Chat relay process and backend lifecycle. |
 | `server/tests/` | Python unit, integration, conformance, and live tests. |
 | `server/tests/seams/` | Live conformance seam tests (round-trip, batch, surface, differential). |

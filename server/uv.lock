@@ -33,6 +33,11 @@ wheels = [
 ]
 
 [[package]]
+name = "biome-editor-core"
+version = "0.1.0"
+source = { directory = "../../biome-game-engine-core-mcp" }
+
+[[package]]
 name = "biome-mcp"
 version = "0.1.0"
 source = { git = "https://github.com/german-krasnikov/biome-mcp.git?rev=140bf18#140bf187e14038d28a14722ec377d3a7a4493e30" }
@@ -898,6 +903,9 @@ dependencies = [
 ]
 
 [package.optional-dependencies]
+core = [
+    { name = "biome-editor-core" },
+]
 dev = [
     { name = "grimp" },
     { name = "hypothesis" },
@@ -919,6 +927,7 @@ dev = [
 
 [package.metadata]
 requires-dist = [
+    { name = "biome-editor-core", marker = "extra == 'core'", directory = "../../biome-game-engine-core-mcp" },
     { name = "biome-mcp", extras = ["mcp"], git = "https://github.com/german-krasnikov/biome-mcp.git?rev=140bf18" },
     { name = "grimp", marker = "extra == 'dev'", specifier = "<3.17" },
     { name = "hypothesis", marker = "extra == 'dev'", specifier = ">=6.1" },
@@ -935,7 +944,7 @@ requires-dist = [
     { name = "pyyaml", marker = "extra == 'dev'", specifier = ">=6.0" },
     { name = "ruff", marker = "extra == 'dev'", specifier = "==0.17.5" },
 ]
-provides-extras = ["dev"]
+provides-extras = ["core", "dev"]
 
 [package.metadata.requires-dev]
 dev = [{ name = "unity-biome-mcp", extras = ["dev"] }]

@@ -1,3 +1,4 @@
+from ..adapters import core_adapters as _core_adapters
 from ..debug import snapshots as snapshot_tool
 from . import (
     animation,
@@ -64,6 +65,7 @@ def register_all(mcp, send, args, *, get_slot, get_middleware=None,
                         push_catalog=push_catalog)
     meta.register(mcp, send, args, get_slot=get_slot)
     autobatch.register(mcp, send, args)
+    _core_adapters.register(send)
     do_tool.register(mcp, send, args)
     ask_tool.register(mcp, send, args)
     permission_prompt_tool.register(mcp, send, args)

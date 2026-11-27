@@ -59,6 +59,14 @@ for the exact current inventory.
 5. `bridge/` frames the command and correlates the response. Connection and
    reload state survive transient disconnects according to the bridge contract.
 
+**In-process core adapters.** `tools/__init__.py` calls
+`adapters/core_adapters.register(send)` inside `register_all()`. The four adapters
+(material, animation, VFX, timeline) use the same `send` as the tools, so the
+middleware pipeline applies when enabled. They are not MCP tools and add no tool
+names or actions. Known gaps: `play_animation` and `stop_animation` send `animator`
+`play`/`stop` actions that the `animator` tool does not declare, so those calls fail
+at runtime; `stop_timeline` raises `NotImplementedError` by design.
+
 ### Unity side
 
 1. `MCPServer.cs` owns loopback listeners and connection lifecycle.
