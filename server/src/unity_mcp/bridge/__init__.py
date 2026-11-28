@@ -29,7 +29,6 @@ from unity_mcp.decisions.generated.connstatus_logic import (
     conn_status,
     transport_status,
 )
-from unity_mcp.generated.timing_constants import TIMING_ROWS
 from unity_mcp.metrics import METRICS
 
 from ..reload.compile_state import CompileStateProbe
@@ -38,8 +37,25 @@ from .cassette import record as _record_cassette
 from .command_ledger import CommandLedger, CommandStatus, DeliveryState, _LedgerEntry  # noqa: F401
 from .crash_log import CrashLogger
 from .editor_identity import EditorIdentity, _CandidateIdentityError
-from .heartbeat import BACKOFF_MIN_S, RELOAD_BACKOFF_S, HeartbeatMixin
+from .heartbeat import BACKOFF_MIN_S, RELOAD_BACKOFF_S, HeartbeatMixin  # noqa: F401 — BACKOFF_MIN_S re-exported for tests
 from .lockfile import is_pid_alive
+from .protocol import (  # P22: extracted to bridge/protocol.py
+    CONNECT_TIMEOUT,
+    MAX_RETRIES,
+    MIN_RECONNECT_INTERVAL,
+    PROTOCOL_VERSION,
+    STARTUP_GRACE_S,
+    BridgeState,
+    ClientHelloPayload,
+    VersionInfo,
+    _CAPACITY_RETRY_AFTER_DEFAULT_S,
+    _GUARDED_EDGES,
+    _STATE_FACT,
+    _UNGUARDED_TARGETS,
+    _with_retry_op_id,
+    check_protocol_version,
+    parse_version_string,
+)
 from .retry import RetryPolicy
 from .socket_io import (
     _TCP_KEEPALIVE_DARWIN,
@@ -60,113 +76,7 @@ __all__ = [
     "PROTOCOL_VERSION", "VersionInfo", "parse_version_string", "check_protocol_version",
 ]
 
-PROTOCOL_VERSION = 3
-
-_NEW_FMT = re.compile(r"proto:(\d+)(?:\|plugin:([^|]*))?(?:\|stamp:(.*))?")
-_OLD_FMT = re.compile(r"[\d.]+(?:\|stamp:(.*))?")
 _background_tasks: set = set()
-
-
-@dataclass
-class VersionInfo:
-    proto: int = 0
-    plugin: str = ""
-    stamp: str = ""
-
-
-@dataclass
-class ClientHelloPayload:
-    role: str
-    session_id: str
-    lock_token: str
-    bridge_pid: int
-    bridge_parent_pid: int
-    agent_id: str
-    display_name: str
-    bridge_version: str
-    cwd: str
-    started_at_utc: str
-
-
-def parse_version_string(s: str) -> VersionInfo:
-    """Parse both `proto:3|plugin:X|stamp:Y` (new) and `1.0|stamp:Y` (old)."""
-    m = _NEW_FMT.fullmatch(s)
-    if m:
-        return VersionInfo(
-            proto=int(m.group(1)),
-            plugin=m.group(2) or "",
-            stamp=m.group(3) or "",
-        )
-    m = _OLD_FMT.fullmatch(s)
-    if m:
-        return VersionInfo(proto=1, stamp=m.group(1) or "")
-    return VersionInfo()
-
-
-def check_protocol_version(python_proto: int, unity_proto: int) -> None:
-    """Warn or raise on proto mismatch."""
-    if python_proto > unity_proto:
-        logger.warning(
-            "Unity plugin is outdated (proto %d < %d). "
-            "Upgrade the Unity Biome MCP plugin package.", unity_proto, python_proto
-        )
-    elif python_proto < unity_proto:
-        raise ConnectionError(
-            f"Python MCP server must upgrade: Unity proto {unity_proto} > Python proto {python_proto}. "
-            "Run: pip install --upgrade unity-biome-mcp"
-        )
-
-_TIMING = TIMING_ROWS[0]
-
-CONNECT_TIMEOUT = float(os.environ.get("UNITY_MCP_CONNECT_TIMEOUT", "5.0"))
-MAX_RETRIES = int(os.environ.get("UNITY_MCP_MAX_RETRIES", "3"))
-MIN_RECONNECT_INTERVAL = float(os.environ.get("UNITY_MCP_MIN_RECONNECT_INTERVAL", "5.0"))
-STARTUP_GRACE_S = float(os.environ.get("UNITY_MCP_STARTUP_GRACE", str(_TIMING.startupGraceS)))
-# Fallback when Unity's CLIENT_CAPACITY_BUSY hello omits retry_after_seconds.
-# Reuses bridge_heartbeat's backoff floor instead of a second hardcoded 5.0.
-_CAPACITY_RETRY_AFTER_DEFAULT_S = BACKOFF_MIN_S
-
-
-class BridgeState(enum.Enum):
-    DISCONNECTED = "disconnected"
-    CONNECTED = "connected"
-    DOMAIN_RELOADING = "domain_reloading"
-    FAILED = "failed"  # startup grace expired
-    DORMANT = "dormant"   # intentional TCP close, heartbeat stopped, process alive
-    WAKING  = "waking"    # reconnect triggered by incoming request from DORMANT
-
-
-_STATE_FACT = {
-    BridgeState.DISCONNECTED: "disconnected",
-    BridgeState.CONNECTED: "connected",
-    BridgeState.DOMAIN_RELOADING: "domainReloading",
-    BridgeState.FAILED: "failed",
-    BridgeState.DORMANT: "dormant",
-    BridgeState.WAKING: "waking",
-}
-
-# BridgeState FSM whitelist (see UnityBridge._transition()). Reverse-engineered
-# from the guards (or absence of guards) already in this file -- zero behavior
-# change from the pre-refactor raw `self._state = ...` sites.
-# Reachable from ANY current state -- matches today's unconditional assignments.
-_UNGUARDED_TARGETS: frozenset[BridgeState] = frozenset({
-    BridgeState.FAILED, BridgeState.DOMAIN_RELOADING, BridgeState.CONNECTED,
-})
-# Reachable only along the edge the source code already guards with `if`.
-_GUARDED_EDGES: frozenset[tuple[BridgeState, BridgeState]] = frozenset({
-    (BridgeState.CONNECTED, BridgeState.DORMANT),  # suspend(), precondition
-    (BridgeState.DORMANT, BridgeState.WAKING),     # _send_with_retry(), precondition
-})
-
-
-def _with_retry_op_id(payload: bytes, op_id: str) -> bytes:
-    """P-322: rebuild payload with 'retry_op_id' so C# DedupRegistry can detect
-    and suppress re-execution of a command that was already dispatched. Shared
-    by both retry paths (exception-after-SENT and in-band Unity 'retry' hint) --
-    a frame reaching Unity via either path must be resend-tagged the same way."""
-    raw = json.loads(payload.decode("utf-8"))
-    raw["retry_op_id"] = op_id
-    return json.dumps(raw, ensure_ascii=False).encode("utf-8")
 
 
 class UnityBridge(HeartbeatMixin):
