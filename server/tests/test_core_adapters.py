@@ -1,12 +1,24 @@
-"""TDD tests for core ABC adapters (IMaterialSystem, IAnimationSystem, IVFXSystem, ITimelineSystem)."""
+"""TDD tests for core ABC adapters (16 adapters covering all applicable biome-editor-core ABCs)."""
 import pytest
 
 from unity_mcp.adapters import core_adapters
 from unity_mcp.adapters.core_adapters import (
     UnityAnimationAdapter,
+    UnityCompileAdapter,
+    UnityConsoleAdapter,
+    UnityEditorOpsAdapter,
+    UnityFilesystemAdapter,
     UnityMaterialAdapter,
+    UnityNodeOpsAdapter,
+    UnityPlayModeAdapter,
+    UnityProjectSettingsAdapter,
+    UnityPropertyAdapter,
+    UnitySceneAdapter,
+    UnitySignalAdapter,
     UnityTimelineAdapter,
+    UnityTransformAdapter,
     UnityVFXAdapter,
+    UnityViewportAdapter,
 )
 
 
@@ -211,33 +223,367 @@ class TestUnityTimelineAdapter:
             await adapter.stop_timeline("/Director")
 
 
+# --- ISceneGraph ---
+
+
+class TestUnitySceneAdapter:
+    @pytest.fixture
+    def send(self):
+        return FakeSend({"get_hierarchy": "Root\n  Child", "scene": "ok", "find_objects": "/Cube", "create_object": "created", "delete_object": "deleted"})
+
+    @pytest.fixture
+    def adapter(self, send):
+        return UnitySceneAdapter(send)
+
+    async def test_get_tree(self, adapter, send):
+        await adapter.get_tree(depth=3)
+        assert send.calls[-1] == ("get_hierarchy", {"depth": 3})
+
+    async def test_find_nodes(self, adapter, send):
+        await adapter.find_nodes("Cube*")
+        assert send.calls[-1] == ("find_objects", {"pattern": "Cube*"})
+
+    async def test_create_node(self, adapter, send):
+        await adapter.create_node("Cube", "MyCube", "/Root")
+        assert send.calls[-1] == ("create_object", {"name": "MyCube", "type": "Cube", "parent": "/Root"})
+
+    async def test_delete_node(self, adapter, send):
+        await adapter.delete_node("/MyCube")
+        assert send.calls[-1] == ("delete_object", {"path": "/MyCube"})
+
+    async def test_open_scene(self, adapter, send):
+        await adapter.open_scene("Assets/Scenes/Main.unity")
+        assert send.calls[-1] == ("scene", {"action": "open", "path": "Assets/Scenes/Main.unity"})
+
+    async def test_save_scene(self, adapter, send):
+        await adapter.save_scene()
+        assert send.calls[-1] == ("scene", {"action": "save", "path": ""})
+
+
+# --- IPropertySystem ---
+
+
+class TestUnityPropertyAdapter:
+    @pytest.fixture
+    def send(self):
+        return FakeSend({"get_component": "Health: 100", "set_property": "ok"})
+
+    @pytest.fixture
+    def adapter(self, send):
+        return UnityPropertyAdapter(send)
+
+    async def test_get_properties(self, adapter, send):
+        await adapter.get_properties("/Player")
+        assert send.calls[-1] == ("get_component", {"path": "/Player"})
+
+    async def test_set_property(self, adapter, send):
+        await adapter.set_property("/Player", "health", 100)
+        assert send.calls[-1] == ("set_property", {"path": "/Player", "prop": "health", "value": "100"})
+
+
+# --- IConsoleLog ---
+
+
+class TestUnityConsoleAdapter:
+    @pytest.fixture
+    def send(self):
+        return FakeSend({"get_console": "log line 1\nlog line 2", "console_mark": "mark_123", "get_console_since": "new entry"})
+
+    @pytest.fixture
+    def adapter(self, send):
+        return UnityConsoleAdapter(send)
+
+    async def test_get_logs(self, adapter, send):
+        result = await adapter.get_logs(count=10, level="error")
+        assert send.calls[-1] == ("get_console", {"count": 10, "level": "error"})
+        assert len(result) == 1
+
+    async def test_mark(self, adapter, send):
+        result = await adapter.mark()
+        assert send.calls[-1] == ("console_mark", {})
+        assert result == "mark_123"
+
+    async def test_get_since(self, adapter, send):
+        await adapter.get_since("mark_123")
+        assert send.calls[-1] == ("get_console_since", {"mark_id": "mark_123"})
+
+
+# --- IViewportCapture ---
+
+
+class TestUnityViewportAdapter:
+    @pytest.fixture
+    def send(self):
+        import base64
+        return FakeSend({"screenshot": base64.b64encode(b"PNG_DATA").decode()})
+
+    @pytest.fixture
+    def adapter(self, send):
+        return UnityViewportAdapter(send)
+
+    async def test_screenshot(self, adapter, send):
+        result = await adapter.screenshot(camera="scene")
+        assert send.calls[-1] == ("screenshot", {"camera": "scene"})
+        assert result == b"PNG_DATA"
+
+    async def test_screenshot_game(self, adapter, send):
+        result = await adapter.screenshot_game()
+        assert send.calls[-1] == ("screenshot", {"camera": "game"})
+        assert isinstance(result, bytes)
+
+
+# --- ICompileSystem ---
+
+
+class TestUnityCompileAdapter:
+    @pytest.fixture
+    def send(self):
+        return FakeSend({"get_compile_errors": "no errors", "recompile": "ok"})
+
+    @pytest.fixture
+    def adapter(self, send):
+        return UnityCompileAdapter(send)
+
+    async def test_get_errors(self, adapter, send):
+        result = await adapter.get_errors()
+        assert send.calls[-1] == ("get_compile_errors", {})
+        assert len(result) == 1
+
+    def test_is_compiling_default(self, adapter):
+        assert adapter.is_compiling is False
+
+    async def test_sync(self, adapter, send):
+        await adapter.sync(timeout=30.0)
+        assert send.calls[-1] == ("recompile", {"timeout": 30.0})
+
+
+# --- IPlayMode ---
+
+
+class TestUnityPlayModeAdapter:
+    @pytest.fixture
+    def send(self):
+        return FakeSend({"editor": "ok"})
+
+    @pytest.fixture
+    def adapter(self, send):
+        return UnityPlayModeAdapter(send)
+
+    async def test_enter(self, adapter, send):
+        await adapter.enter()
+        assert send.calls[-1] == ("editor", {"action": "play"})
+        assert adapter.is_playing is True
+
+    async def test_exit(self, adapter, send):
+        await adapter.exit()
+        assert send.calls[-1] == ("editor", {"action": "stop"})
+        assert adapter.is_playing is False
+
+    async def test_get_state(self, adapter, send):
+        result = await adapter.get_state()
+        assert send.calls[-1] == ("editor", {"action": "state"})
+        assert result in ("stopped", "playing")
+
+
+# --- ISignalSystem ---
+
+
+class TestUnitySignalAdapter:
+    @pytest.fixture
+    def send(self):
+        return FakeSend({"list_events": "OnClick\nOnHover", "wire_event": "ok", "unwire_event": "ok", "get_unity_events": "Button->OnClick"})
+
+    @pytest.fixture
+    def adapter(self, send):
+        return UnitySignalAdapter(send)
+
+    async def test_list_signals(self, adapter, send):
+        await adapter.list_signals("/Button")
+        assert send.calls[-1] == ("list_events", {"path": "/Button"})
+
+    async def test_connect_signal(self, adapter, send):
+        await adapter.connect_signal("/Button", "OnClick", "/Handler", "HandleClick")
+        assert send.calls[-1] == ("wire_event", {"source": "/Button", "event": "OnClick", "target": "/Handler", "method": "HandleClick"})
+
+    async def test_disconnect_signal(self, adapter, send):
+        await adapter.disconnect_signal("/Button", "OnClick", "/Handler", "HandleClick")
+        assert send.calls[-1] == ("unwire_event", {"source": "/Button", "event": "OnClick", "target": "/Handler", "method": "HandleClick"})
+
+    async def test_get_connections(self, adapter, send):
+        await adapter.get_connections("/Button", "OnClick")
+        assert send.calls[-1] == ("get_unity_events", {"path": "/Button", "event": "OnClick"})
+
+
+# --- INodeOps ---
+
+
+class TestUnityNodeOpsAdapter:
+    @pytest.fixture
+    def send(self):
+        return FakeSend({"rename_object": "ok", "set_parent": "ok", "get_object_detail": "MeshFilter, BoxCollider"})
+
+    @pytest.fixture
+    def adapter(self, send):
+        return UnityNodeOpsAdapter(send)
+
+    async def test_rename(self, adapter, send):
+        await adapter.rename("/OldName", "NewName")
+        assert send.calls[-1] == ("rename_object", {"path": "/OldName", "name": "NewName"})
+
+    async def test_reparent(self, adapter, send):
+        await adapter.reparent("/Child", "/NewParent")
+        assert send.calls[-1] == ("set_parent", {"path": "/Child", "parent": "/NewParent"})
+
+    async def test_duplicate_raises(self, adapter):
+        with pytest.raises(NotImplementedError):
+            await adapter.duplicate("/Obj")
+
+    async def test_describe(self, adapter, send):
+        await adapter.describe("/Cube")
+        assert send.calls[-1] == ("get_object_detail", {"path": "/Cube"})
+
+    async def test_call_method_raises(self, adapter):
+        with pytest.raises(NotImplementedError):
+            await adapter.call_method("/Obj", "DoSomething")
+
+
+# --- IFilesystem ---
+
+
+class TestUnityFilesystemAdapter:
+    @pytest.fixture
+    def adapter(self):
+        return UnityFilesystemAdapter(FakeSend())
+
+    async def test_read_file_raises(self, adapter):
+        with pytest.raises(NotImplementedError):
+            await adapter.read_file("Assets/test.txt")
+
+    async def test_write_file_raises(self, adapter):
+        with pytest.raises(NotImplementedError):
+            await adapter.write_file("Assets/test.txt", "content")
+
+
+# --- IProjectSettings ---
+
+
+class TestUnityProjectSettingsAdapter:
+    @pytest.fixture
+    def send(self):
+        return FakeSend({"project_settings": "1920"})
+
+    @pytest.fixture
+    def adapter(self, send):
+        return UnityProjectSettingsAdapter(send)
+
+    async def test_get_setting(self, adapter, send):
+        result = await adapter.get_setting("screenWidth")
+        assert send.calls[-1] == ("project_settings", {"action": "get", "key": "screenWidth"})
+        assert result == "1920"
+
+    async def test_set_setting(self, adapter, send):
+        await adapter.set_setting("screenWidth", "2560")
+        assert send.calls[-1] == ("project_settings", {"action": "set", "key": "screenWidth", "value": "2560"})
+
+
+# --- IEditorOps ---
+
+
+class TestUnityEditorOpsAdapter:
+    @pytest.fixture
+    def send(self):
+        return FakeSend({"undo_last": "ok", "get_selection": "/Cube\n/Sphere", "set_selection": "ok", "describe_class": "MonoBehaviour"})
+
+    @pytest.fixture
+    def adapter(self, send):
+        return UnityEditorOpsAdapter(send)
+
+    async def test_undo(self, adapter, send):
+        await adapter.undo()
+        assert send.calls[-1] == ("undo_last", {})
+
+    async def test_get_selection(self, adapter, send):
+        result = await adapter.get_selection()
+        assert send.calls[-1] == ("get_selection", {})
+        assert result == ["/Cube", "/Sphere"]
+
+    async def test_select_node(self, adapter, send):
+        await adapter.select_node("/Cube")
+        assert send.calls[-1] == ("set_selection", {"path": "/Cube"})
+
+    async def test_describe_class(self, adapter, send):
+        await adapter.describe_class("Rigidbody")
+        assert send.calls[-1] == ("describe_class", {"class": "Rigidbody"})
+
+
+# --- ITransformSystem ---
+
+
+class TestUnityTransformAdapter:
+    @pytest.fixture
+    def send(self):
+        return FakeSend({"set_property": "ok", "get_spatial_context": "nearby: Sphere"})
+
+    @pytest.fixture
+    def adapter(self, send):
+        return UnityTransformAdapter(send)
+
+    async def test_set_transform_position(self, adapter, send):
+        await adapter.set_transform("/Cube", position=[1.0, 2.0, 3.0])
+        assert send.calls[-1][0] == "set_property"
+        assert send.calls[-1][1]["prop"] == "localPosition"
+        assert send.calls[-1][1]["value"] == "1.0,2.0,3.0"
+
+    async def test_set_transform_rotation(self, adapter, send):
+        await adapter.set_transform("/Cube", rotation=[0.0, 90.0, 0.0])
+        assert send.calls[-1][1]["prop"] == "localEulerAngles"
+
+    async def test_set_transform_scale(self, adapter, send):
+        await adapter.set_transform("/Cube", scale=[2.0, 2.0, 2.0])
+        assert send.calls[-1][1]["prop"] == "localScale"
+
+    async def test_get_spatial_context(self, adapter, send):
+        await adapter.get_spatial_context("/Cube")
+        assert send.calls[-1] == ("get_spatial_context", {"path": "/Cube"})
+
+
 # --- Registry ---
 
 
+_ALL_ADAPTER_GLOBALS = [
+    "_material", "_animation", "_vfx", "_timeline",
+    "_scene", "_property", "_console", "_viewport",
+    "_compile", "_playmode", "_signal", "_node_ops",
+    "_filesystem", "_project_settings", "_editor_ops", "_transform",
+]
+
+_ALL_GETTERS = [
+    "get_material_system", "get_animation_system", "get_vfx_system", "get_timeline_system",
+    "get_scene_graph", "get_property_system", "get_console_log", "get_viewport_capture",
+    "get_compile_system", "get_play_mode", "get_signal_system", "get_node_ops",
+    "get_filesystem", "get_project_settings", "get_editor_ops", "get_transform_system",
+]
+
+
 class TestAdapterRegistry:
-    def test_register_sets_all_adapters(self, monkeypatch):
-        monkeypatch.setattr(core_adapters, "_material", None)
-        monkeypatch.setattr(core_adapters, "_animation", None)
-        monkeypatch.setattr(core_adapters, "_vfx", None)
-        monkeypatch.setattr(core_adapters, "_timeline", None)
+    def test_register_sets_all_16_adapters(self, monkeypatch):
+        for name in _ALL_ADAPTER_GLOBALS:
+            monkeypatch.setattr(core_adapters, name, None)
         core_adapters.register(FakeSend())
-        assert core_adapters.get_material_system() is not None
-        assert core_adapters.get_animation_system() is not None
-        assert core_adapters.get_vfx_system() is not None
-        assert core_adapters.get_timeline_system() is not None
+        for getter_name in _ALL_GETTERS:
+            getter = getattr(core_adapters, getter_name)
+            assert getter() is not None, f"{getter_name}() returned None after register()"
 
     def test_unregistered_returns_none(self, monkeypatch):
-        monkeypatch.setattr(core_adapters, "_material", None)
-        monkeypatch.setattr(core_adapters, "_animation", None)
-        monkeypatch.setattr(core_adapters, "_vfx", None)
-        monkeypatch.setattr(core_adapters, "_timeline", None)
-        assert core_adapters.get_material_system() is None
-        assert core_adapters.get_animation_system() is None
-        assert core_adapters.get_vfx_system() is None
-        assert core_adapters.get_timeline_system() is None
+        for name in _ALL_ADAPTER_GLOBALS:
+            monkeypatch.setattr(core_adapters, name, None)
+        for getter_name in _ALL_GETTERS:
+            getter = getattr(core_adapters, getter_name)
+            assert getter() is None, f"{getter_name}() should be None before register()"
 
     async def test_registered_send_is_called(self, monkeypatch):
-        monkeypatch.setattr(core_adapters, "_material", None)
+        for name in _ALL_ADAPTER_GLOBALS:
+            monkeypatch.setattr(core_adapters, name, None)
         send = FakeSend({"material": "ok"})
         core_adapters.register(send)
         adapter = core_adapters.get_material_system()

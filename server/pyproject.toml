@@ -99,8 +99,8 @@ ignore = ["E501", "E402", "E701", "E741"]
 known-first-party = ["unity_mcp"]
 
 [tool.uv.sources]
-# biome-mcp = { path = "../../biome-mcp" }  # uncomment for local dev
-biome-editor-core = { path = "../../biome-game-engine-core-mcp" }  # TODO: replace with git URL when published
+biome-mcp = { path = "../../biome-mcp" }
+biome-editor-core = { path = "../../biome-game-engine-core-mcp" }
 
 [tool.importlinter]
 root_package = "unity_mcp"
