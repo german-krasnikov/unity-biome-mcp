@@ -10,6 +10,8 @@ from typing import Any
 try:
     from biome_editor import (
         IAnimationSystem,
+        IAssetManager,
+        IBatchSystem,
         ICompileSystem,
         IConsoleLog,
         IEditorOps,
@@ -21,9 +23,11 @@ try:
         IPropertySystem,
         ISceneGraph,
         ISignalSystem,
+        ITestingSystem,
         ITimelineSystem,
         ITransformSystem,
         IVFXSystem,
+        IVerifySystem,
         IViewportCapture,
         MaterialPropertyInfo,
         MaterialPropertyType,
@@ -33,6 +37,7 @@ except ImportError:  # noqa: B024
     from dataclasses import dataclass as _dc
     from enum import StrEnum
 
+    IAssetManager = ABC  # type: ignore[misc,assignment]
     IMaterialSystem = ABC  # type: ignore[misc,assignment]
     IAnimationSystem = ABC  # type: ignore[misc,assignment]
     IVFXSystem = ABC  # type: ignore[misc,assignment]
@@ -49,6 +54,9 @@ except ImportError:  # noqa: B024
     IProjectSettings = ABC  # type: ignore[misc,assignment]
     IEditorOps = ABC  # type: ignore[misc,assignment]
     ITransformSystem = ABC  # type: ignore[misc,assignment]
+    IBatchSystem = ABC  # type: ignore[misc,assignment]
+    IVerifySystem = ABC  # type: ignore[misc,assignment]
+    ITestingSystem = ABC  # type: ignore[misc,assignment]
 
     class MaterialPropertyType(StrEnum):  # type: ignore[no-redef]
         COLOR = "color"
@@ -480,6 +488,54 @@ class UnityTransformAdapter(ITransformSystem):
         return {"result": r}
 
 
+class UnityBatchAdapter(IBatchSystem):
+    def __init__(self, send: SendFn) -> None:
+        self._send = send
+
+    async def execute_batch(self, commands: list[dict]) -> dict:
+        return await self._send("batch", {"commands": commands})
+
+
+class UnityVerifyAdapter(IVerifySystem):
+    def __init__(self, send: SendFn) -> None:
+        self._send = send
+
+    async def validate_references(self) -> dict:
+        return await self._send("validate_references", {})
+
+    async def scan_scene(self) -> dict:
+        return await self._send("scan_scene", {})
+
+    async def verify_after_change(self) -> dict:
+        return await self._send("verify_after_change", {})
+
+
+class UnityTestingAdapter(ITestingSystem):
+    def __init__(self, send: SendFn) -> None:
+        self._send = send
+
+    async def run_tests(self, filter: str = "", mode: str = "editor") -> dict:
+        return await self._send("run_tests", {"filter": filter, "mode": mode})
+
+    async def get_test_run(self, run_id: str) -> dict:
+        return await self._send("get_test_run", {"run_id": run_id})
+
+
+class UnityAssetAdapter(IAssetManager):
+    def __init__(self, send: SendFn) -> None:
+        self._send = send
+
+    async def list_assets(self, path: str, filter_pattern: str | None = None) -> list[dict]:
+        args: dict[str, Any] = {"action": "find", "folder": path}
+        if filter_pattern:
+            args["name"] = filter_pattern
+        r = await self._send("asset", args)
+        return [r] if isinstance(r, dict) else r if isinstance(r, list) else [{"result": r}]
+
+    async def get_asset_info(self, path: str) -> dict:
+        return await self._send("asset", {"action": "get_info", "path": path})
+
+
 # --- Module-level registry ---
 
 _material: UnityMaterialAdapter | None = None
@@ -498,6 +554,10 @@ _filesystem: UnityFilesystemAdapter | None = None
 _project_settings: UnityProjectSettingsAdapter | None = None
 _editor_ops: UnityEditorOpsAdapter | None = None
 _transform: UnityTransformAdapter | None = None
+_asset: UnityAssetAdapter | None = None
+_batch: UnityBatchAdapter | None = None
+_verify: UnityVerifyAdapter | None = None
+_testing: UnityTestingAdapter | None = None
 
 
 def register(send: SendFn) -> None:
@@ -505,6 +565,7 @@ def register(send: SendFn) -> None:
     global _scene, _property, _console, _viewport
     global _compile, _playmode, _signal, _node_ops
     global _filesystem, _project_settings, _editor_ops, _transform
+    global _asset, _batch, _verify, _testing
     _material = UnityMaterialAdapter(send)
     _animation = UnityAnimationAdapter(send)
     _vfx = UnityVFXAdapter(send)
@@ -521,6 +582,10 @@ def register(send: SendFn) -> None:
     _project_settings = UnityProjectSettingsAdapter(send)
     _editor_ops = UnityEditorOpsAdapter(send)
     _transform = UnityTransformAdapter(send)
+    _asset = UnityAssetAdapter(send)
+    _batch = UnityBatchAdapter(send)
+    _verify = UnityVerifyAdapter(send)
+    _testing = UnityTestingAdapter(send)
 
 
 def get_material_system() -> UnityMaterialAdapter | None:
@@ -585,3 +650,19 @@ def get_editor_ops() -> UnityEditorOpsAdapter | None:
 
 def get_transform_system() -> UnityTransformAdapter | None:
     return _transform
+
+
+def get_asset_manager() -> UnityAssetAdapter | None:
+    return _asset
+
+
+def get_batch_system() -> UnityBatchAdapter | None:
+    return _batch
+
+
+def get_verify_system() -> UnityVerifyAdapter | None:
+    return _verify
+
+
+def get_testing_system() -> UnityTestingAdapter | None:
+    return _testing
