@@ -86,7 +86,7 @@ namespace UnityMCP.Editor
                           ?? ScreenshotArgs.Path(args);
             var fpath = ScreenshotCapture.CaptureToFile(width, height, camera, outputPath);
             var overlayWarn = ScreenshotCapture.OverlayCanvasWarning();
-            return JsonHelper.FormatFileResponse(id, fpath + (overlayWarn ?? ""));
+            return JsonHelper.FormatFileResponseWithData(id, fpath, overlayWarn ?? "");
         }
     }
 }

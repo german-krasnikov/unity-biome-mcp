@@ -190,9 +190,10 @@ async def test_overflow_zero_count_treated_as_clean(monkeypatch):
 
 
 async def test_mcp_internal_non_overflow_still_stripped(monkeypatch):
-    """Non-overflow #MCP_INTERNAL line stripped, not treated as overflow."""
+    """Non-overflow #MCP_INTERNAL line stripped; no entries → sentinel returned."""
     _setup_console_send(monkeypatch, "#MCP_INTERNAL [+3 older problem entries dropped]")
     from unity_mcp.tools import console
     result = await console.get_console_since("mark:9000.0")
-    assert result == ""
+    assert "#MCP_INTERNAL" not in result
     assert "overflow" not in result
+    assert result == "(no entries since mark)"

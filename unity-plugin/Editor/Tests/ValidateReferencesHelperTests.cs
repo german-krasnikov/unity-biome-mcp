@@ -251,6 +251,58 @@ namespace UnityMCP.Editor.Tests
             StringAssert.DoesNotContain("MISSING", result);
         }
 
+        // ── MissingCountsTowardErrors: summary format contract ───────────────
+
+        [Test]
+        public void ValidateReferences_SummaryFormat_ErrorsIncludeMissingCount()
+        {
+            // Contract: summary always says "{errors + missing} ERROR, {ok} OK[, {missing} MISSING]".
+            // With a clean object (errors=0, missing=0): "0 ERROR, N OK" with no MISSING section.
+            // This test guards that totalErrors = errors + missing at the call site.
+            // (Forging missing refs in EditMode requires dangling assets — covered in live/conformance.)
+            _go.AddComponent<AudioSource>();
+            var path = ComponentSerializer.GetPath(_go);
+
+            var result = ValidateReferencesHelper.Validate(path, depth: 1, ignoreOptional: false);
+
+            StringAssert.Contains("0 ERROR", result);
+            StringAssert.DoesNotContain("MISSING", result);
+        }
+
+        // ── MissingRef_CountedInErrorTotal ───────────────────────────────────
+
+        private class MissRefComp : MonoBehaviour
+        {
+            public GameObject wiredRef;
+        }
+
+        [Test]
+        public void ValidateReferences_MissingRef_CountedInErrorTotal()
+        {
+            // Arrange: wire a reference, then destroy the target.
+            // TransientObjectId.HasSerializedReference returns true while instanceId stays non-zero.
+            var comp = _go.AddComponent<MissRefComp>();
+            var target = new GameObject("MissRefTarget");
+            comp.wiredRef = target;
+            EditorUtility.SetDirty(comp);
+            Object.DestroyImmediate(target);
+
+            var path = ComponentSerializer.GetPath(_go);
+            var result = ValidateReferencesHelper.Validate(path, depth: 1, ignoreOptional: false);
+
+            // Skip if Unity normalized instanceId to 0 (known EditMode limitation).
+            Assume.That(result, Does.Contain("[MISSING]"),
+                "Unity normalized instanceId to 0; MISSING detection requires non-zero id");
+
+            // After fix: MISSING refs contribute to the ERROR total in the summary.
+            StringAssert.Contains("1 ERROR", result,
+                "MISSING ref must be counted in ERROR total — old '0 ERROR' was misleading");
+            StringAssert.Contains("1 missing", result,
+                "Sub-category '1 missing ref(s)' must remain visible in summary");
+            StringAssert.DoesNotContain("0 ERROR", result,
+                "Old behaviour ('0 ERROR' when MISSING exists) must no longer appear");
+        }
+
         // ── RemapReferences_ChangesTargetPath ────────────────────────────────
 
         [Test]

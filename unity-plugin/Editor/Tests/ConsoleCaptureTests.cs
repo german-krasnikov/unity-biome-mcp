@@ -192,11 +192,22 @@ namespace UnityMCP.Editor.Tests
         }
 
         [Test]
-        public void GetLogs_EmptyBuffer_ReturnsEmptyString()
+        public void GetLogs_EmptyBuffer_ReturnsSentinel()
         {
             var result = ConsoleCapture.GetLogs();
 
-            Assert.AreEqual("", result);
+            Assert.AreEqual("(no console entries)", result);
+        }
+
+        [Test]
+        public void GetLogs_SinceWindow_NoMatch_ReturnsSentinel()
+        {
+            ConsoleCapture.InjectForTest("old entry", LogType.Log);
+            // sinceSeconds=0.001 → tiny window; entry already older after inject
+            System.Threading.Thread.Sleep(10);
+            var result = ConsoleCapture.GetLogs(sinceSeconds: 0.001f);
+
+            Assert.AreEqual("(no console entries)", result);
         }
 
         [Test]
@@ -299,12 +310,13 @@ namespace UnityMCP.Editor.Tests
         // ── G10: Console.Clear wipes problem-buffer ───────────────────────────────
 
         [Test]
-        public void AfterMcpClear_GetLogsReturnsEmpty()
+        public void AfterMcpClear_GetLogsReturnsSentinel()
         {
             ConsoleCapture.InjectForTest("old error entry", LogType.Error);
             ConsoleCapture.Clear();
             var result = ConsoleCapture.GetLogs(count: -1, level: "error");
-            Assert.IsEmpty(result, "After Clear(), GetLogs should return empty");
+            // After Clear(), no entries → sentinel (not empty string — empty string is ambiguous)
+            Assert.AreEqual("(no console entries)", result);
         }
 
         [Test]
@@ -314,7 +326,8 @@ namespace UnityMCP.Editor.Tests
             ConsoleCapture.InjectForTest("unity-console error", LogType.Error);
             ConsoleCapture.SimulateUnityConsoleClearForTest();
             var result = ConsoleCapture.GetLogs(count: -1, level: "error");
-            Assert.IsEmpty(result, "After Unity Console.Clear, internal buffer must be empty");
+            // After Unity Console.Clear, no entries → sentinel (not empty string)
+            Assert.AreEqual("(no console entries)", result);
         }
 
         [Test]
@@ -325,7 +338,8 @@ namespace UnityMCP.Editor.Tests
             ConsoleCapture.Clear();                        // wipes SessionState
             ConsoleCapture.SimulateDomainReloadForTest();  // wipes in-memory only
             var result = ConsoleCapture.GetLogs(count: -1, level: "error");
-            Assert.IsEmpty(result, "After Clear + domain reload, problem-buffer must stay empty");
+            // No error entries → sentinel returned (not empty string)
+            Assert.AreEqual("(no console entries)", result);
         }
 
         // ── P-051: watermark mode suppresses dropped-count suffix ─────────────────

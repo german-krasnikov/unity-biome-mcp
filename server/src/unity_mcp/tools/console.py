@@ -74,6 +74,8 @@ async def _get_console_since_body(mark_id: str, level: str | None = None,
     if overflow_count > 0:
         warning = f"[WARN: ring overflow={overflow_count} — some error entries before this window may be lost]"
         return f"{result}\n{warning}" if result else warning
+    if not result:
+        return "(no entries since mark)"
     return result
 
 

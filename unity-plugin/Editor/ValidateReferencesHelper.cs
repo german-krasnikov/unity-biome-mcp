@@ -20,8 +20,10 @@ namespace UnityMCP.Editor
             ValidateRecursive(go, depth, sb, ref ok, ref errors, ref missing, verbose);
 
             if (sb.Length > 0) sb.AppendLine();
-            sb.Append($"{errors} ERROR, {ok} OK");
-            if (missing > 0) sb.Append($", {missing} MISSING");
+            // MISSING refs are unresolvable dangling pointers — count toward error total.
+            int totalErrors = errors + missing;
+            sb.Append($"{totalErrors} ERROR, {ok} OK");
+            if (missing > 0) sb.Append($" ({missing} missing ref(s), {errors} broken script(s))");
             return sb.ToString().TrimEnd('\n');
         }
 

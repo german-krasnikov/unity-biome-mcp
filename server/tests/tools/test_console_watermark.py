@@ -150,8 +150,8 @@ async def test_get_console_since_filters_mcp_internal_lines(mod, monkeypatch):
     assert "Some real error" in result
 
 
-async def test_get_console_since_filters_mcp_internal_only_line(mod, monkeypatch):
-    """P-051: when ONLY the synthetic line is present, result should be empty string."""
+async def test_get_console_since_filters_mcp_internal_only_line_legacy(mod, monkeypatch):
+    """P-051 legacy: synthetic tagged line is stripped; kept for coverage, superseded by sentinel test."""
     async def fake_get_console(count, level, since, keyword=None, count_only=False):
         return "#MCP_INTERNAL [+1 older problem entries dropped]"
 
@@ -159,7 +159,8 @@ async def test_get_console_since_filters_mcp_internal_only_line(mod, monkeypatch
     mark = await mod.console_mark()
     result = await mod.get_console_since(mark)
 
-    assert result == ""
+    # Sentinel is returned (not "" or error) — no MCP_INTERNAL leaked through.
+    assert "#MCP_INTERNAL" not in result
 
 
 # ── P-413: overflow is a warning, not a hard error ───────────────────────────
@@ -203,3 +204,29 @@ async def test_get_console_since_no_overflow_clean(mod, monkeypatch):
     assert "NullRef" in result
     assert not result.startswith("err:")
     assert "WARN" not in result
+
+
+# ── Sentinel for empty responses ──────────────────────────────────────────────
+
+async def test_get_console_since_no_entries_returns_sentinel(mod, monkeypatch):
+    """When Unity returns empty string with no overflow, return sentinel not ''."""
+    async def fake_get_console(count, level, since, keyword=None, count_only=False):
+        return ""
+
+    monkeypatch.setattr(mod, "get_console", fake_get_console)
+    mark = await mod.console_mark()
+    result = await mod.get_console_since(mark)
+
+    assert result == "(no entries since mark)"
+
+
+async def test_get_console_since_filters_mcp_internal_only_line(mod, monkeypatch):
+    """P-051: when ONLY the synthetic line is present (no overflow), return sentinel."""
+    async def fake_get_console(count, level, since, keyword=None, count_only=False):
+        return "#MCP_INTERNAL [+1 older problem entries dropped]"
+
+    monkeypatch.setattr(mod, "get_console", fake_get_console)
+    mark = await mod.console_mark()
+    result = await mod.get_console_since(mark)
+
+    assert result == "(no entries since mark)"

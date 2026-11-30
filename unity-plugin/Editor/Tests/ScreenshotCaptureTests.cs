@@ -202,6 +202,42 @@ namespace UnityMCP.Editor.Tests
             }
         }
 
+        // ── MCP-SCREENSHOT-001: overlayWarn must not corrupt file path ───────────
+
+        [Test]
+        public void Process_Screenshot_FileFieldIsCleanPath_WhenOverlayPresent()
+        {
+            // RED: before fix, file field = "/path.png\nwarn:ScreenSpaceOverlay..."
+            // GREEN: file field must be a clean path with no embedded newline.
+            TrackOwnedAsset(AssetFolder);
+            TestPaths.EnsureFolder(AssetFolder);
+            var output = AssetFolder + "/overlay_test.png";
+            var fullPath = Path.GetFullPath(output);
+
+            // Create a ScreenSpaceOverlay canvas so OverlayCanvasWarning() returns non-null
+            var canvasGo = new GameObject("TestOverlayCanvas");
+            var canvas = canvasGo.AddComponent<Canvas>();
+            canvas.renderMode = RenderMode.ScreenSpaceOverlay;
+            try
+            {
+                var json = "{\"cmd\":\"screenshot\",\"id\":\"shot-ov\",\"args\":{\"width\":\"16\",\"height\":\"16\",\"output_path\":\"" + output + "\"}}";
+                var result = CommandRouter.Process(json);
+
+                // "file" JSON field must end at .png — no newline or warning text embedded
+                var fileIdx = result.IndexOf("\"file\":\"");
+                Assert.Greater(fileIdx, 0, $"No file field found: {result}");
+                var afterKey = result.Substring(fileIdx + 8);
+                var fileValue = afterKey.Substring(0, afterKey.IndexOf('"'));
+                StringAssert.DoesNotContain("\\n", fileValue, $"file field contains newline: {fileValue}");
+                StringAssert.DoesNotContain("warn", fileValue, $"file field contains warning: {fileValue}");
+                StringAssert.EndsWith(".png", fileValue, $"file field not a .png path: {fileValue}");
+            }
+            finally
+            {
+                Object.DestroyImmediate(canvasGo);
+            }
+        }
+
         [Test]
         public void WritePng_FilenameFormat_StillHasDateAndPngExtension()
         {
