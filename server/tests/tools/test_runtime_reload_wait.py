@@ -327,6 +327,67 @@ async def test_wait_for_play_state_survives_domain_reload_error_on_confirmation_
     assert compile_polls >= 1
 
 
+async def test_enter_fresh_play_survives_domain_reload_during_world_ready_poll(monkeypatch):
+    """_enter_fresh_play must absorb DomainReloadError inside _poll() and drive
+    reconnect via _await_reload_idle(), then succeed on the next poll.
+
+    Before the fix, DomainReloadError propagated uncaught from _poll() and
+    killed _enter_fresh_play() entirely.
+
+    The sequence:
+      - initial state check → not playing (safe, no DomainReloadError)
+      - enter play mode → ok
+      - _poll() first state read → DomainReloadError (domain reload fires)
+      - _poll() calls _await_reload_idle()
+      - _poll() second state read → world_ready=True → returns
+    """
+    monkeypatch.setattr(runtime, "_RELOAD_WAIT_POLL_S", 0.001)
+    monkeypatch.setattr(runtime, "_FRESH_POLL_INTERVAL", 0.001)
+    reload_idle_calls: list[int] = []
+    play_sent = False
+    poll_state_attempts = 0  # counts only state reads AFTER play is sent
+
+    async def fake_await_reload_idle(timeout=None):
+        reload_idle_calls.append(1)
+
+    async def fake_send(cmd, args=None, timeout=30.0):
+        nonlocal play_sent, poll_state_attempts
+        args = args or {}
+        if cmd == "compile_status":
+            return "idle|1.0"
+        if cmd == "editor":
+            action = args.get("action")
+            if action == "state":
+                if not play_sent:
+                    # Initial check: not playing
+                    return "playing:False\npaused:False\ncompiling:False"
+                # Poll-phase reads
+                poll_state_attempts += 1
+                if poll_state_attempts == 1:
+                    raise DomainReloadError("domain reload fired after entering play")
+                return "playing:True\nworld_ready:True\npaused:False"
+            if action == "play":
+                play_sent = True
+                return "ok"
+            if action == "stop":
+                return "ok"
+        return "ok"
+
+    monkeypatch.setattr(runtime, "_send", fake_send)
+    monkeypatch.setattr(runtime, "_args", _args_factory)
+    monkeypatch.setattr(runtime, "_await_reload_idle", fake_await_reload_idle)
+
+    raised = False
+    try:
+        await runtime._enter_fresh_play()
+    except Exception:
+        raised = True
+
+    assert not raised, "_enter_fresh_play should not raise when DomainReloadError occurs mid-poll"
+    assert len(reload_idle_calls) >= 1, "_await_reload_idle must be called on DomainReloadError"
+    assert poll_state_attempts >= 2, "must retry the state poll after reconnect"
+
+
 async def test_wait_for_play_state_session_identity_mismatch_reraises(monkeypatch):
     """Negative control: a genuine session mismatch (reconnect landed on a
     DIFFERENT Unity instance/project) must NOT be absorbed like a

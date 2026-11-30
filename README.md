@@ -107,6 +107,14 @@ A successful response contains the active scene hierarchy. If the call fails, op
 uvx --from git+https://github.com/german-krasnikov/unity-biome-mcp.git#subdirectory=server unity-biome-mcp doctor
 ```
 
+> **CLI performance:** `uvx` creates a fresh environment on every call (~8 s cold start).
+> For frequent CLI use, install once with `uv tool install` for a persistent binary (~1.4 s cold, ~0.1 s warm):
+>
+> ```bash
+> uv tool install git+https://github.com/german-krasnikov/unity-biome-mcp.git#subdirectory=server
+> unity-biome-mcp doctor
+> ```
+
 See [Getting Started](docs/getting-started/index.md) for recovery steps and platform details.
 
 <details>

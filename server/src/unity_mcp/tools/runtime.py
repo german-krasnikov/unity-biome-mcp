@@ -164,8 +164,14 @@ async def _enter_fresh_play() -> None:
     tracker = PlayReadinessTracker()
 
     async def _poll() -> None:
-        s = await _send("editor", _args(action="state"), timeout=5.0)
-        tracker.update(s)
+        try:
+            s = await _send("editor", _args(action="state"), timeout=5.0)
+            tracker.update(s)
+        except ConnectionError:
+            # Domain reload or transient disconnect: drive reconnect via the
+            # retry-safe compile_status probe, same pattern as _transition_play_state().
+            with contextlib.suppress(TimeoutError):
+                await _await_reload_idle(timeout=_PLAY_STATE_POLL_INTERVAL)
 
     await tracker.wait_for_ready(
         timeout=_FRESH_READINESS_TIMEOUT,
