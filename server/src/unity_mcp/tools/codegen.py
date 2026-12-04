@@ -1,7 +1,9 @@
 """C# code execution, schema introspection, and sampling-backed error fixing."""
 import re
+from typing import Annotated
 
 from fastmcp import Context as _Context  # noqa: TC002 — dependency injection requires the runtime type
+from fastmcp.dependencies import CurrentContext
 from mcp_types import SamplingMessage, TextContent
 
 from ..console_levels import PROBLEM_LEVELS
@@ -15,11 +17,7 @@ _send = None
 _args = None
 
 
-async def auto_fix(ctx: _Context) -> str:
-    # ctx's annotation must stay a real Context (not catalog Any) -- FastMCP's
-    # find_context_parameter() only recognizes an exact Context (or "Context | None")
-    # type hint to auto-inject the session object; BODY would type it Any from the
-    # catalog's ARG and silently stop Context injection (stays hand-written, SV8).
+async def auto_fix(ctx: Annotated[_Context, CurrentContext()]) -> str:
     """Analyze recent Unity errors and ask MCP client sampling for a fix suggestion.
     This read-only tool does not edit files or apply the suggested change."""
     from .. import editor_log
@@ -47,8 +45,7 @@ async def auto_fix(ctx: _Context) -> str:
         return f"ERRORS:\n{error_text}\n\n(Auto-fix unavailable: {e})"
 
 
-async def smart_build(description: str, ctx: _Context) -> str:
-    # See auto_fix's comment above -- ctx must keep its real Context annotation.
+async def smart_build(description: str, ctx: Annotated[_Context, CurrentContext()]) -> str:
     """Build scene objects from natural language description using MCP sampling + execute_code."""
     try:
         response = await ctx.session.create_message(

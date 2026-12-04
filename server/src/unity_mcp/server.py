@@ -139,6 +139,7 @@ from contextlib import asynccontextmanager, suppress
 from biome_mcp.mcp.compose import inject_descriptions, inject_extras
 from biome_mcp.models.result import CommandResult, CommandStatus
 from fastmcp.exceptions import ToolError
+from pydantic.json_schema import GenerateJsonSchema
 
 from . import __version__
 from .tools._param_descriptions import _COMMON, PARAM_DESCRIPTIONS, PARAM_SCHEMA_EXTRAS
@@ -155,6 +156,14 @@ def _force_additional_properties_false(tool_name: str, schema: dict) -> None:
     """
     if schema.get("properties") is not None:
         schema.setdefault("additionalProperties", False)
+
+def _preserve_schema_titles(tool_name: str, schema: dict) -> None:
+    """Restore the existing Unity catalog labels omitted by FastMCP's schema pruning."""
+    schema.setdefault("title", f"{tool_name}Arguments")
+    generator = GenerateJsonSchema()
+    for name, parameter in schema.get("properties", {}).items():
+        parameter.setdefault("title", generator.get_title_from_name(name))
+
 
 from .connection_slot import ConnectionSlot
 from .decisions.guard_facts import Verdict, guard_verdict
@@ -656,6 +665,7 @@ mcp = UnityMCP(
     "UnityMCP",
     schema_hooks=[
         _force_additional_properties_false,
+        _preserve_schema_titles,
         inject_descriptions(PARAM_DESCRIPTIONS, _COMMON),
         inject_extras(PARAM_SCHEMA_EXTRAS),
     ],
