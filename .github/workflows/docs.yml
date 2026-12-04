@@ -5,7 +5,6 @@ on:
     branches: [master]
     paths:
       - 'docs/**'
-      - 'html/**'
       - 'mkdocs.yml'
       - 'scripts/generate_schema_page.py'
       - 'server/src/unity_mcp/**'
@@ -50,9 +49,6 @@ jobs:
             --out docs/tools-schema/index.md
 
       - run: mkdocs build --strict
-
-      - name: Include playable demos
-        run: cp -R html site/html
 
       - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9  # v5
         with:
