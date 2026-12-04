@@ -74,18 +74,12 @@ async def test_safe_send_returns_disconnected_on_exception():
 # Phase 2: Dynamic Resources (scenarios 1–17)
 # ---------------------------------------------------------------------------
 
-class _FakeResourceManager:
-    def __init__(self): self._resources = {}
-
-class _FakeMCP:
-    def __init__(self): self._resource_manager = _FakeResourceManager()
-
-
 def _setup_dynamic(mock_send=None):
     """Helper: wire resources module for dynamic tests."""
     import asyncio
     from unity_mcp import resources
-    resources._mcp = _FakeMCP()
+    from fastmcp import FastMCP
+    resources._mcp = FastMCP("test_resources")
     resources._send = mock_send
     if resources._refresh_lock is None:
         resources._refresh_lock = asyncio.Lock()
@@ -124,22 +118,22 @@ def test_parse_search_context_ignores_malformed():
 async def test_dynamic_resources_registered_on_connect():
     r = _setup_dynamic(AsyncMock(return_value="go\t/Root/Player\tPlayer"))
     await r.refresh_dynamic()
-    assert "biome://go/Root/Player" in r._mcp._resource_manager._resources
+    assert "biome://go/Root/Player" in {str(resource.uri) for resource in await r._mcp.list_resources()}
 
 
 async def test_refresh_removes_stale_uris():
     r = _setup_dynamic(AsyncMock(return_value="go\t/Root/Enemy\tEnemy"))
     r._dynamic_uris = {"biome://go/Root/Player"}
-    r._mcp._resource_manager._resources["biome://go/Root/Player"] = "old"
+    r._mcp.resource("biome://go/Root/Player")(lambda: "old")
     await r.refresh_dynamic()
-    assert "biome://go/Root/Player" not in r._mcp._resource_manager._resources
-    assert "biome://go/Root/Enemy" in r._mcp._resource_manager._resources
+    assert "biome://go/Root/Player" not in {str(resource.uri) for resource in await r._mcp.list_resources()}
+    assert "biome://go/Root/Enemy" in {str(resource.uri) for resource in await r._mcp.list_resources()}
 
 
 async def test_refresh_skips_unknown_type_prefix():
     r = _setup_dynamic(AsyncMock(return_value="XX\t/Foo\tFoo"))
     await r.refresh_dynamic()
-    keys = list(r._mcp._resource_manager._resources.keys())
+    keys = {str(resource.uri) for resource in await r._mcp.list_resources()}
     assert not any("XX/" in k for k in keys)
 
 
@@ -148,45 +142,40 @@ async def test_refresh_skips_unknown_type_prefix():
 async def test_resource_read_dispatches_go_to_inspect():
     r = _setup_dynamic(AsyncMock(return_value="go\t/Root/Player\tPlayer"))
     await r.refresh_dynamic()
-    resource = r._mcp._resource_manager._resources["biome://go/Root/Player"]
     r._send = AsyncMock(return_value="data")
-    await resource.read()
+    await r._mcp.read_resource("biome://go/Root/Player")
     r._send.assert_called_once_with("inspect", {"path": "Root/Player"})
 
 
 async def test_resource_read_dispatches_cs_to_asset():
     r = _setup_dynamic(AsyncMock(return_value="cs\tAssets/Scripts/Player.cs\tPlayer"))
     await r.refresh_dynamic()
-    resource = r._mcp._resource_manager._resources["biome://cs/Assets/Scripts/Player.cs"]
     r._send = AsyncMock(return_value="data")
-    await resource.read()
+    await r._mcp.read_resource("biome://cs/Assets/Scripts/Player.cs")
     r._send.assert_called_once_with("asset", {"path": "Assets/Scripts/Player.cs"})
 
 
 async def test_resource_read_dispatches_pfb_to_prefab():
     r = _setup_dynamic(AsyncMock(return_value="pfb\tPlayer\tPlayer"))
     await r.refresh_dynamic()
-    resource = r._mcp._resource_manager._resources["biome://pfb/Player"]
     r._send = AsyncMock(return_value="data")
-    await resource.read()
+    await r._mcp.read_resource("biome://pfb/Player")
     r._send.assert_called_once_with("prefab", {"name": "Player"})
 
 
 async def test_resource_read_dispatches_mat_to_material():
     r = _setup_dynamic(AsyncMock(return_value="mat\tM_Player\tM_Player"))
     await r.refresh_dynamic()
-    resource = r._mcp._resource_manager._resources["biome://mat/M_Player"]
     r._send = AsyncMock(return_value="data")
-    await resource.read()
+    await r._mcp.read_resource("biome://mat/M_Player")
     r._send.assert_called_once_with("material", {"name": "M_Player"})
 
 
 async def test_resource_read_dispatches_so_to_scriptable_object():
     r = _setup_dynamic(AsyncMock(return_value="so\tGameConfig\tGameConfig"))
     await r.refresh_dynamic()
-    resource = r._mcp._resource_manager._resources["biome://so/GameConfig"]
     r._send = AsyncMock(return_value="data")
-    await resource.read()
+    await r._mcp.read_resource("biome://so/GameConfig")
     r._send.assert_called_once_with("scriptable_object", {"name": "GameConfig"})
 
 
@@ -216,7 +205,7 @@ async def test_refresh_dynamic_handles_missing_search_context_provider_gracefull
                      "(Chat.CLI not loaded)"))
     await r.refresh_dynamic()
     assert r._dynamic_uris == set()
-    assert r._mcp._resource_manager._resources == {}
+    assert not await r._mcp.list_resources()
 
 
 async def test_refresh_skips_if_lock_held():
@@ -237,10 +226,10 @@ async def test_static_resources_still_registered_after_refresh():
         "biome://editor/state": "s",
         "biome://tools/categories": "c",
     }
-    r._mcp._resource_manager._resources.update(static)
+    r.register(r._mcp, r._send, None)
     await r.refresh_dynamic()
     for uri in static:
-        assert uri in r._mcp._resource_manager._resources
+        assert uri in {str(resource.uri) for resource in await r._mcp.list_resources()}
 
 
 async def test_cache_ts_updated_after_successful_refresh():
@@ -259,9 +248,3 @@ def test_register_stores_mcp_reference():
     resources.register(mcp, AsyncMock(), lambda **kw: kw)
     assert resources._mcp is mcp
     assert resources._refresh_lock is not None
-
-
-def test_function_resource_api_canary():
-    """Canary: fails if mcp SDK removes FunctionResource.from_function (private API we depend on)."""
-    from mcp.server.mcpserver.resources import FunctionResource
-    assert hasattr(FunctionResource, "from_function")

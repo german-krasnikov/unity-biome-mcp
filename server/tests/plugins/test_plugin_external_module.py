@@ -20,7 +20,8 @@ that would drown the two fixture-tool assertions in unrelated noise. It is
 still the literal production function for this discovery source, not a
 substitute for one.
 """
-from biome_mcp.mcp.compose import CompactMCP
+from helpers import registered_tools_async
+from unity_mcp.mcp_server import UnityMCP
 from unity_mcp.plugins import _atomic, _load_plugin_dirs
 from unity_mcp.tools import gating
 
@@ -82,12 +83,12 @@ async def test_external_fixture_module_read_write_no_core_edits(tmp_path, monkey
     monkeypatch.setattr(_atomic, "_command_owner", {})
     from unity_mcp.middleware import READ_CMDS, WRITE_CMDS
 
-    mcp = CompactMCP("test_ext_fixture_ok")
+    mcp = UnityMCP("test_ext_fixture_ok")
 
     def host_fn():
         return "host"
     mcp.tool()(host_fn)
-    original_host_tool = mcp._tool_manager._tools["host_fn"]
+    original_host_tool = (await registered_tools_async(mcp))["host_fn"].fn
 
     builtin_names_before = gating._BUILTIN_NAMES
     all_known_before = set(gating._ALL_KNOWN)
@@ -99,8 +100,8 @@ async def test_external_fixture_module_read_write_no_core_edits(tmp_path, monkey
         )
 
         # 1. both tools present in the CompactMCP host manager...
-        assert "ext_fixture_read_tool" in mcp._tool_manager._tools
-        assert "ext_fixture_write_tool" in mcp._tool_manager._tools
+        assert "ext_fixture_read_tool" in (await registered_tools_async(mcp))
+        assert "ext_fixture_write_tool" in (await registered_tools_async(mcp))
 
         # ...and callable through the public list/invoke path.
         tools = await mcp.list_tools()
@@ -132,7 +133,7 @@ async def test_external_fixture_module_read_write_no_core_edits(tmp_path, monkey
         }
 
         # 6. host builtin handler identity untouched.
-        assert mcp._tool_manager._tools["host_fn"] is original_host_tool
+        assert (await registered_tools_async(mcp))["host_fn"].fn is original_host_tool
 
         # 7. no failures recorded.
         assert _atomic.get_failed_plugins() == []
@@ -148,7 +149,7 @@ async def test_external_fixture_module_foreign_name_rejects_whole_fixture(tmp_pa
     monkeypatch.setattr(_atomic, "_command_owner", {})
     from unity_mcp.middleware import READ_CMDS, WRITE_CMDS
 
-    mcp = CompactMCP("test_ext_fixture_rejected")
+    mcp = UnityMCP("test_ext_fixture_rejected")
 
     all_known_before = set(gating._ALL_KNOWN)
     read_before, write_before = set(READ_CMDS), set(WRITE_CMDS)
@@ -160,8 +161,8 @@ async def test_external_fixture_module_foreign_name_rejects_whole_fixture(tmp_pa
         )
 
         # Both of the fixture's own tools absent — not a partial, filtered load.
-        assert "ext_fixture_bad_read_tool" not in mcp._tool_manager._tools
-        assert "ext_fixture_bad_write_tool" not in mcp._tool_manager._tools
+        assert "ext_fixture_bad_read_tool" not in (await registered_tools_async(mcp))
+        assert "ext_fixture_bad_write_tool" not in (await registered_tools_async(mcp))
 
         tools = await mcp.list_tools()
         names = {t.name for t in tools}

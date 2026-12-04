@@ -12,6 +12,8 @@ makes it "point at nothing" — see the P0-50/P0-60 references inline.
 Runs in the standard 'not live' suite: no Unity, no live marker, hermetic
 file/JSON/registry reads only.
 """
+
+from helpers import registered_tools
 import json
 import re
 from pathlib import Path
@@ -180,7 +182,7 @@ def test_no_provider_conditional_compilation_outside_adapter():
 
 def _registered_tool_names() -> frozenset[str]:
     from unity_mcp.server import mcp
-    return frozenset(t.name for t in mcp._tool_manager.list_tools())
+    return frozenset(t.name for t in registered_tools(mcp).values())
 
 
 def test_no_public_source_patch_tool():

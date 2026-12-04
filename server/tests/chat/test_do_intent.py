@@ -2,7 +2,7 @@
 from unittest.mock import AsyncMock, patch, MagicMock
 
 import pytest
-from mcp.server.mcpserver.exceptions import ToolError
+from fastmcp.exceptions import ToolError
 
 
 # ---------------------------------------------------------------------------

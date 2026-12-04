@@ -14,6 +14,8 @@ _tool_binding_restore fixture -- which derives what to restore from each
 module's register() signature -- never touches it; this fixture's _send
 restore (and sync_module.py's _default) stay hand-rolled for that reason.
 """
+
+from helpers import registered_tools, registered_tools_async
 import asyncio
 from unittest.mock import AsyncMock, patch
 
@@ -114,8 +116,8 @@ async def test_sync_module_instances_bind_send_independently():
     host_a = CompactMCP("test_sync_module_host_a")
     send_a = _clean_send("a")
     mod_a = register(host_a, send_a, _plain_args)
-    assert "sync_unity" in host_a._tool_manager._tools
-    assert host_a._tool_manager._tools["sync_unity"].fn.__self__ is mod_a
+    assert "sync_unity" in (await registered_tools_async(host_a))
+    assert (await registered_tools_async(host_a))["sync_unity"].fn.__self__ is mod_a
 
     result_a1 = await mod_a.sync_unity()
     assert "sync clean" in result_a1
@@ -277,7 +279,7 @@ def test_production_sync_unity_route_uses_module_instance():
     module-level legacy compat adapter."""
     from unity_mcp.server import mcp as production_mcp
 
-    tool = production_mcp._tool_manager._tools["sync_unity"]
+    tool = registered_tools(production_mcp)["sync_unity"]
     handler = tool.fn
 
     assert getattr(handler, "__self__", None) is not None

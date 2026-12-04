@@ -7,7 +7,8 @@ Plans/N1a-plugin-registration-owner.md section 2.3 for the design and
 tests/plugins/test_plugin_atomicity.py / test_plugin_ownership.py for the
 matching positive (guard-intact) assertions.
 """
-from ..core.test_plugins import _DictMcp
+from helpers import registered_tools
+from unity_mcp.mcp_server import UnityMCP
 
 from tests.plugins.conftest import _mk_module
 from unity_mcp.plugins import _atomic, _owner
@@ -34,21 +35,18 @@ def test_negative_control_host_collision_guard_is_load_bearing(monkeypatch):
                 raise _atomic.PluginLoadError(f"duplicate command '{name}': owned by '{owner}'")
             # host-collision check intentionally omitted for this negative control
             result = self._mcp.tool(**kwargs)(fn)
-            if name not in self._mcp._tool_manager._tools:
-                return result
             self._owners[name] = self._identity
             return result
         return decorator
 
     monkeypatch.setattr(_atomic._GuardedMcp, "tool", _tool_without_host_collision_check)
 
-    from biome_mcp.mcp.compose import CompactMCP
-    mcp = CompactMCP("test_negctrl_host_collision")
+    mcp = UnityMCP("test_negctrl_host_collision", on_duplicate="ignore")
 
     def host_fn():
         return "host"
     mcp.tool()(host_fn)
-    original_host_tool = mcp._tool_manager._tools["host_fn"]
+    original_host_tool = registered_tools(mcp)["host_fn"].fn
 
     def register(m, send, args):
         @m.tool()
@@ -63,9 +61,9 @@ def test_negative_control_host_collision_guard_is_load_bearing(monkeypatch):
 
     # LEAK: plugin succeeds instead of being rejected and rolled back.
     assert ok is True
-    assert "plugin_ok_tool" in mcp._tool_manager._tools
+    assert "plugin_ok_tool" in registered_tools(mcp)
     # SDK no-op: original host handler identity is untouched...
-    assert mcp._tool_manager._tools["host_fn"] is original_host_tool
+    assert registered_tools(mcp)["host_fn"].fn is original_host_tool
     # ...but ownership was wrongly claimed by the plugin — the guard this
     # test disables is what prevents exactly this.
     assert _atomic._command_owner["host_fn"] == "sneaky_plugin"
@@ -87,7 +85,7 @@ def test_negative_control_builtin_names_guard_is_load_bearing(monkeypatch):
     from unity_mcp.plugin_api import register_read_cmds
 
     assert "set_property" not in READ_CMDS  # sanity: genuinely write-classified
-    mcp = _DictMcp()
+    mcp = UnityMCP("test_plugin", on_duplicate="ignore")
 
     def register(m, send, args):
         @m.tool()
@@ -117,7 +115,7 @@ def test_negative_control_commit_validation_is_load_bearing_cross_plugin(monkeyp
     from unity_mcp.middleware import READ_CMDS
     from unity_mcp.plugin_api import register_read_cmds
 
-    mcp = _DictMcp()
+    mcp = UnityMCP("test_plugin", on_duplicate="ignore")
 
     def register_a(m, send, args):
         @m.tool()
@@ -139,7 +137,7 @@ def test_negative_control_commit_validation_is_load_bearing_cross_plugin(monkeyp
         # succeeds and its classification of B's tool survives.
         assert ok_a is True
         assert ok_b is True
-        assert "a_tool" in mcp._tool_manager._tools
+        assert "a_tool" in registered_tools(mcp)
         assert "tool_from_b" in READ_CMDS
     finally:
         READ_CMDS.discard("a_tool")
@@ -157,7 +155,7 @@ def test_negative_control_commit_validation_is_load_bearing_typo(monkeypatch):
     from unity_mcp.middleware import READ_CMDS
     from unity_mcp.plugin_api import register_read_cmds
 
-    mcp = _DictMcp()
+    mcp = UnityMCP("test_plugin", on_duplicate="ignore")
 
     def register(m, send, args):
         @m.tool()
@@ -172,7 +170,7 @@ def test_negative_control_commit_validation_is_load_bearing_typo(monkeypatch):
         # was never registered via guarded.tool(). With the journal bypassed,
         # the typo'd name is silently accepted.
         assert ok is True
-        assert "real_tool" in mcp._tool_manager._tools
+        assert "real_tool" in registered_tools(mcp)
         assert "typo_tool" in READ_CMDS
     finally:
         READ_CMDS.discard("real_tool")
@@ -185,7 +183,7 @@ def test_plugin_with_no_api_v1_calls_accepted(monkeypatch):
     (foreign = journal - plugin_tools = empty - anything = empty) trivially
     passes. Pins the empty-journal case as accepted, not rejected."""
     monkeypatch.setattr(_atomic, "_command_owner", {})
-    mcp = _DictMcp()
+    mcp = UnityMCP("test_plugin", on_duplicate="ignore")
 
     def register(m, send, args):
         @m.tool()
@@ -195,7 +193,7 @@ def test_plugin_with_no_api_v1_calls_accepted(monkeypatch):
     ok = _atomic.register_plugin_module(_mk_module(register), "bare_plugin", mcp, None, None)
 
     assert ok is True
-    assert "bare_tool" in mcp._tool_manager._tools
+    assert "bare_tool" in registered_tools(mcp)
     assert _atomic._command_owner["bare_tool"] == "bare_plugin"
 
 
@@ -212,7 +210,7 @@ def test_builtin_in_read_cmds_rejects_whole_plugin(monkeypatch):
     from unity_mcp.middleware import READ_CMDS
     from unity_mcp.plugin_api import register_read_cmds
 
-    mcp = _DictMcp()
+    mcp = UnityMCP("test_plugin", on_duplicate="ignore")
 
     def register(m, send, args):
         @m.tool()
@@ -224,7 +222,7 @@ def test_builtin_in_read_cmds_rejects_whole_plugin(monkeypatch):
     ok = _atomic.register_plugin_module(_mk_module(register), "builtin_declarer", mcp, None, None)
 
     assert ok is False
-    assert "my_tool" not in mcp._tool_manager._tools
+    assert "my_tool" not in registered_tools(mcp)
     assert "my_tool" not in READ_CMDS
     assert set(READ_CMDS) == read_cmds_before  # "get_hierarchy" is already a
     # builtin read command — untouched by the rollback, not added by it
@@ -243,7 +241,7 @@ def test_builtin_in_dsl_tools_rejects_whole_plugin(monkeypatch):
     from unity_mcp.plugin_api import register_dsl_tools
     from unity_mcp.tools.batch import _dsl_tools
 
-    mcp = _DictMcp()
+    mcp = UnityMCP("test_plugin", on_duplicate="ignore")
     before = set(_dsl_tools)
 
     def register(m, send, args):
@@ -255,7 +253,7 @@ def test_builtin_in_dsl_tools_rejects_whole_plugin(monkeypatch):
     ok = _atomic.register_plugin_module(_mk_module(register), "dsl_builtin_declarer", mcp, None, None)
 
     assert ok is False
-    assert "my_tool" not in mcp._tool_manager._tools
+    assert "my_tool" not in registered_tools(mcp)
     assert set(_dsl_tools) == before
     failed = _atomic.get_failed_plugins()
     assert len(failed) == 1

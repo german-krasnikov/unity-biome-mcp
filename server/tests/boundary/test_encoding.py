@@ -197,7 +197,7 @@ def test_server_filtering_read_utf8(tmp_path):
     # Mock is_pid_alive so pid=99999 is "alive".
     from pathlib import Path
     with mock.patch.object(Path, "home", return_value=tmp_path), \
-         mock.patch("biome_mcp.cli.resolver.is_pid_alive", return_value=True), \
+         mock.patch("biome_mcp.cli.ports.is_pid_alive", return_value=True), \
          mock.patch("unity_mcp.server_filtering._tcp_probe", return_value=True), \
          mock.patch.dict("os.environ", {}, clear=False):
 

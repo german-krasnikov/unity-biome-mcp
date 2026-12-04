@@ -1,16 +1,18 @@
 """Tests for tools/meta.py — M2: discover_tools/doctor/resolve_tool_schema/set_llm_config
 moved out of server.py's composition root into the standard register(mcp, send, args) pattern."""
 
+from helpers import registered_tools_async
+
 
 async def test_meta_tools_registered_via_register_all():
     from unity_mcp.server import mcp
-    names = {t.name for t in mcp._tool_manager.list_tools()}
+    names = {t.name for t in (await registered_tools_async(mcp)).values()}
     assert {"discover_tools", "doctor", "resolve_tool_schema", "set_llm_config"} <= names
 
 
 async def test_alias_status_registered_as_mcp_tool():
     from unity_mcp.server import mcp
-    names = {t.name for t in mcp._tool_manager.list_tools()}
+    names = {t.name for t in (await registered_tools_async(mcp)).values()}
     assert "alias_status" in names
 
 
@@ -29,7 +31,7 @@ async def test_alias_status_sends_correct_command(mock_bridge, bridge_response):
 
 async def test_release_smoke_registered_as_mcp_tool():
     from unity_mcp.server import mcp
-    names = {t.name for t in mcp._tool_manager.list_tools()}
+    names = {t.name for t in (await registered_tools_async(mcp)).values()}
     assert "release_smoke" in names
 
 

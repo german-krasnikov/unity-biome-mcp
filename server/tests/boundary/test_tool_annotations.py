@@ -1,6 +1,8 @@
 """Tests for idempotentHint on write tools that are safe to repeat."""
+
+from helpers import registered_tools
 import pytest
-from mcp.types import ToolAnnotations
+from mcp_types import ToolAnnotations
 from unity_mcp.tools import objects, scene, asset, ui, connection, runtime
 from unity_mcp.tools import console, testing, editor_control, screenshot, spatial
 from unity_mcp.tools import metrics_tool, profiling, meta
@@ -37,7 +39,7 @@ def _get_annotation(module, fn_name: str) -> ToolAnnotations | None:
                         return getattr(module, const_name)
     # No mcp.tool(...) line in the module: a tool of the tool catalog (dsl/tools.biome) is registered by catalog_tools.
     from unity_mcp.server import mcp
-    tool = mcp._tool_manager._tools.get(fn_name)
+    tool = registered_tools(mcp).get(fn_name)
     return tool.annotations if tool else None
 
 

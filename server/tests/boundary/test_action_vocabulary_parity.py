@@ -17,6 +17,8 @@ generated switch and the catalog are the same fact by construction, so the row i
 as a tautology. The toolchain's own construct examples (dsl/constructs/tool.examples) and the dotnet
 Decisions-lane compile are its proof instead.
 """
+
+from helpers import registered_tools
 import re
 from pathlib import Path
 
@@ -548,6 +550,6 @@ def test_a_declared_action_appears_in_the_live_registered_description():
     import unity_mcp.server as _server  # registers every tool, generated and hand-written, into one registry
 
     for tool in ("particle", "uitk_file"):
-        description = _server.mcp._tool_manager._tools[tool].description or ""
+        description = registered_tools(_server.mcp)[tool].description or ""
         for action in catalog_actions.TOOL_ACTIONS[tool]:
             assert re.search(rf"\b{re.escape(action)}\b", description), f"{tool}: {action!r} missing from {description!r}"

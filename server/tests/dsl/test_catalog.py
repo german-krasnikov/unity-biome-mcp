@@ -7,6 +7,8 @@ Tests:
 4. No plugin/NDA tool names in catalog
 5. _push_catalog sends set_tool_catalog with plain-text catalog
 """
+
+from helpers import registered_tools
 import pytest
 from unittest.mock import AsyncMock, MagicMock, patch
 
@@ -101,7 +103,7 @@ def _public_tool_names() -> set[str]:
     """Names of registered tools whose implementation is first-party."""
     from unity_mcp import server
     out = set()
-    for name, tool in server.mcp._tool_manager._tools.items():
+    for name, tool in registered_tools(server.mcp).items():
         fn = getattr(tool, "fn", None) or getattr(tool, "func", None)
         mod = getattr(fn, "__module__", "") or ""
         if mod.split(".")[0] == _PUBLIC_PKG:

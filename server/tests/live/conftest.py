@@ -1421,7 +1421,7 @@ async def sdk_runtime(wrapped_bridge, monkeypatch):
     as they do live, exactly like `run_playtest`'s own non-pass gate (N0b).
     """
     from biome_mcp.models.result import CommandResult, CommandStatus
-    from mcp.server.mcpserver.exceptions import ToolError
+    from fastmcp.exceptions import ToolError
 
     from unity_mcp.middleware import Middleware, wrap_send
     from unity_mcp.tools import runtime

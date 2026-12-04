@@ -1,7 +1,9 @@
 """Tests for set_parent tool."""
+
+from helpers import registered_tools
 import pytest
 from unittest.mock import AsyncMock
-from mcp.server.mcpserver.exceptions import ToolError
+from fastmcp.exceptions import ToolError
 from unity_mcp.tools import objects
 
 
@@ -70,6 +72,6 @@ async def test_delete_object_error_raises_tool_error(mock_bridge):
 def test_set_parent_registered_as_rw_idem_tool():
     """set_parent is registered with the idempotent-write annotation (the tool catalog states it as RW_IDEM)."""
     from unity_mcp.server import mcp
-    annotations = mcp._tool_manager._tools["set_parent"].annotations
+    annotations = registered_tools(mcp)["set_parent"].annotations
     assert annotations.idempotent_hint is True
     assert annotations.read_only_hint is False

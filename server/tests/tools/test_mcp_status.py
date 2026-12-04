@@ -1,5 +1,7 @@
 """TDD tests for mcp_status tool (P2.4)."""
 
+from helpers import registered_tools_async
+
 
 async def test_mcp_status_sends_get_status(mock_bridge, bridge_response):
     """mcp_status() sends 'get_status' command to Unity."""
@@ -22,5 +24,5 @@ async def test_mcp_status_returns_raw(mock_bridge, bridge_response):
 
 async def test_mcp_status_registered_as_mcp_tool():
     from unity_mcp.server import mcp
-    names = {t.name for t in mcp._tool_manager.list_tools()}
+    names = {t.name for t in (await registered_tools_async(mcp)).values()}
     assert "mcp_status" in names

@@ -1,6 +1,6 @@
 """TDD tests for intent_common — shared DSL utilities."""
 import pytest
-from mcp.server.mcpserver.exceptions import ToolError
+from fastmcp.exceptions import ToolError
 
 # ---------------------------------------------------------------------------
 # 1. strip_fences

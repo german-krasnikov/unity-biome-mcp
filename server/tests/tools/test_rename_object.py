@@ -1,6 +1,8 @@
 """TDD tests for rename_object tool."""
+
+from helpers import registered_tools
 import pytest
-from mcp.server.mcpserver.exceptions import ToolError
+from fastmcp.exceptions import ToolError
 
 
 async def test_sends_correct_command(mock_bridge):
@@ -42,6 +44,6 @@ async def test_bridge_error_raises_tool_error(mock_bridge):
 def test_registered_as_rw_idem():
     """rename_object is registered with the idempotent-write annotation (the tool catalog states it as RW_IDEM)."""
     from unity_mcp.server import mcp
-    annotations = mcp._tool_manager._tools["rename_object"].annotations
+    annotations = registered_tools(mcp)["rename_object"].annotations
     assert annotations.idempotent_hint is True
     assert annotations.read_only_hint is False

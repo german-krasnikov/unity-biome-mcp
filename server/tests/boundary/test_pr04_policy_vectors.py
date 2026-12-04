@@ -10,7 +10,7 @@ from dataclasses import replace
 from unittest.mock import AsyncMock
 
 import pytest
-from mcp.server.mcpserver.exceptions import ToolError
+from fastmcp.exceptions import ToolError
 
 from unity_mcp.middleware import Middleware
 from unity_mcp.middleware_pipeline import wrap_send

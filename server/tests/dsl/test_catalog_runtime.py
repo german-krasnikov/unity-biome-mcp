@@ -3,7 +3,7 @@ import sys
 import types
 
 import pytest
-from mcp.types import ToolAnnotations
+from mcp_types import ToolAnnotations
 
 from unity_mcp.tools import _catalog_runtime as rt
 from unity_mcp.tools import tool_specs

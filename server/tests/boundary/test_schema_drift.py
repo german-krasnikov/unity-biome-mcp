@@ -3,6 +3,8 @@
 Prevents description rot where tools lose their cross-references and
 disambiguation cues, causing LLMs to pick the wrong tool.
 """
+
+from helpers import registered_tools
 import importlib
 import pkgutil
 import pytest
@@ -47,7 +49,7 @@ def test_core_tool_has_description(tool_name):
 
     fn = _TOOL_FN.get(tool_name)
     assert fn is not None, f"No function found for CORE tool '{tool_name}'"
-    live = _server.mcp._tool_manager._tools.get(tool_name)
+    live = registered_tools(_server.mcp).get(tool_name)
     doc = (live.description if live is not None else None) or fn.__doc__ or ""
     assert len(doc) > 30, f"'{tool_name}' description too short ({len(doc)} chars): {doc!r}"
 

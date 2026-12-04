@@ -2,7 +2,7 @@ import asyncio
 import errno
 import pytest
 from unittest.mock import AsyncMock, Mock, call, patch, MagicMock
-from mcp.server.mcpserver.exceptions import ToolError
+from fastmcp.exceptions import ToolError
 
 from unity_mcp.server import (
     _send, get_hierarchy, get_component, get_components_list, find_objects,
@@ -1393,7 +1393,7 @@ def test_main_http_transport(monkeypatch):
     with patch("unity_mcp.server.mcp.run") as mock_run:
         srv.main()
     mock_run.assert_called_once_with(
-        transport="streamable-http", host="127.0.0.1", port=8765
+        transport="http", host="127.0.0.1", port=8765, show_banner=False
     )
 
 

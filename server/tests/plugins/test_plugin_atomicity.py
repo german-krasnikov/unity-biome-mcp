@@ -4,7 +4,8 @@ A plugin's register() call must never leave a partial registration behind —
 neither its own tools nor a duplicate-name collision with another plugin.
 See Plans/PR-03.md for the full architecture.
 """
-from ..core.test_plugins import _DictMcp
+from helpers import registered_tools
+from unity_mcp.mcp_server import UnityMCP
 
 from tests.plugins.conftest import _mk_module
 from unity_mcp.plugins import _atomic
@@ -16,7 +17,7 @@ from unity_mcp.plugins import _atomic
 def test_register_plugin_module_second_tool_raises_rolls_back_first(monkeypatch):
     """RED — first tool registered, second raises → nothing survives (exact F3 repro)."""
     monkeypatch.setattr(_atomic, "_command_owner", {})
-    mcp = _DictMcp()
+    mcp = UnityMCP("test_plugin", on_duplicate="ignore")
 
     def register(m, send, args):
         @m.tool()
@@ -27,7 +28,7 @@ def test_register_plugin_module_second_tool_raises_rolls_back_first(monkeypatch)
     ok = _atomic.register_plugin_module(_mk_module(register), "bad", mcp, None, None)
 
     assert ok is False
-    assert "leftover" not in mcp._tool_manager._tools
+    assert "leftover" not in registered_tools(mcp)
     failed = _atomic.get_failed_plugins()
     assert len(failed) == 1
     assert failed[0][0] == "bad"
@@ -38,11 +39,11 @@ def test_register_plugin_module_failure_does_not_affect_host_or_sibling_plugin(m
     """Host tool (registered before any plugin loaded) and an independent, successfully
     loaded sibling plugin both keep working after a failing plugin rolls back."""
     monkeypatch.setattr(_atomic, "_command_owner", {})
-    mcp = _DictMcp()
+    mcp = UnityMCP("test_plugin", on_duplicate="ignore")
 
     def host_tool():
         pass
-    mcp._tool_manager._tools["host_tool"] = host_tool
+    mcp.add_tool(host_tool)
 
     def bad_register(m, send, args):
         @m.tool()
@@ -60,16 +61,16 @@ def test_register_plugin_module_failure_does_not_affect_host_or_sibling_plugin(m
 
     assert ok_bad is False
     assert ok_good is True
-    assert "host_tool" in mcp._tool_manager._tools
-    assert "good_tool" in mcp._tool_manager._tools
-    assert "leftover" not in mcp._tool_manager._tools
+    assert "host_tool" in registered_tools(mcp)
+    assert "good_tool" in registered_tools(mcp)
+    assert "leftover" not in registered_tools(mcp)
 
 
 def test_register_plugin_module_duplicate_tool_name_second_plugin_rejected(monkeypatch):
     """Plugin A claims 'shared_tool' first and succeeds. Plugin B also tries to claim
     'shared_tool' — B must fail with a diagnosable message, A's registration survives."""
     monkeypatch.setattr(_atomic, "_command_owner", {})
-    mcp = _DictMcp()
+    mcp = UnityMCP("test_plugin", on_duplicate="ignore")
 
     def register_a(m, send, args):
         @m.tool()
@@ -88,14 +89,14 @@ def test_register_plugin_module_duplicate_tool_name_second_plugin_rejected(monke
     assert ok_b is False
     failed = _atomic.get_failed_plugins()
     assert any("shared_tool" in msg for _, msg in failed)
-    assert mcp._tool_manager._tools["shared_tool"]() == "A"
+    assert registered_tools(mcp)["shared_tool"].fn() == "A"
 
 
 def test_register_plugin_module_same_identity_reload_no_duplicate_no_failure(monkeypatch):
     """Calling register_plugin_module twice with the SAME identity (domain-reload-style
     re-run) must not fail and must not duplicate the tool."""
     monkeypatch.setattr(_atomic, "_command_owner", {})
-    mcp = _DictMcp()
+    mcp = UnityMCP("test_plugin", on_duplicate="ignore")
 
     def register(m, send, args):
         @m.tool()
@@ -103,9 +104,9 @@ def test_register_plugin_module_same_identity_reload_no_duplicate_no_failure(mon
             pass
 
     ok1 = _atomic.register_plugin_module(_mk_module(register), "same_id", mcp, None, None)
-    count_after_first = len(mcp._tool_manager._tools)
+    count_after_first = len(registered_tools(mcp))
     ok2 = _atomic.register_plugin_module(_mk_module(register), "same_id", mcp, None, None)
-    count_after_second = len(mcp._tool_manager._tools)
+    count_after_second = len(registered_tools(mcp))
 
     assert ok1 is True
     assert ok2 is True
@@ -132,16 +133,15 @@ def test_host_tool_collision_rejects_plugin_and_rolls_back_staged_tools(monkeypa
     BEFORE the MCPServer SDK's silent add_tool() no-op (SDK: warn + return the
     existing Tool, never raise). Uses a REAL CompactMCP instance because that
     no-op behavior is a property of the SDK's ToolManager, not of
-    the _DictMcp fake used elsewhere in this file."""
+    a separate tool registry."""
     monkeypatch.setattr(_atomic, "_command_owner", {})
-    from biome_mcp.mcp.compose import CompactMCP
 
-    mcp = CompactMCP("test_host_collision")
+    mcp = UnityMCP("test_host_collision", on_duplicate="ignore")
 
     def host_fn():
         return "host"
     mcp.tool()(host_fn)
-    original_host_tool = mcp._tool_manager._tools["host_fn"]
+    original_host_tool = registered_tools(mcp)["host_fn"].fn
 
     def register(m, send, args):
         @m.tool()
@@ -155,8 +155,8 @@ def test_host_tool_collision_rejects_plugin_and_rolls_back_staged_tools(monkeypa
     ok = _atomic.register_plugin_module(_mk_module(register), "bad_plugin", mcp, None, None)
 
     assert ok is False
-    assert mcp._tool_manager._tools["host_fn"] is original_host_tool
-    assert "plugin_ok_tool" not in mcp._tool_manager._tools
+    assert registered_tools(mcp)["host_fn"].fn is original_host_tool
+    assert "plugin_ok_tool" not in registered_tools(mcp)
     assert "host_fn" not in _atomic._command_owner
     failed = _atomic.get_failed_plugins()
     assert any(identity == "bad_plugin" for identity, _ in failed)
@@ -172,7 +172,7 @@ def test_api_v1_order_equivalence_register_tools_then_read_cmds(monkeypatch):
     from unity_mcp.plugin_api import register_read_cmds, register_tools
     from unity_mcp.tools import gating
 
-    mcp = _DictMcp()
+    mcp = UnityMCP("test_plugin", on_duplicate="ignore")
     _atomic._command_owner["pre_existing_tool"] = "other_plugin"
 
     def register(m, send, args):
@@ -203,7 +203,7 @@ def test_api_v1_order_equivalence_read_cmds_then_register_tools(monkeypatch):
     from unity_mcp.plugin_api import register_read_cmds, register_tools
     from unity_mcp.tools import gating
 
-    mcp = _DictMcp()
+    mcp = UnityMCP("test_plugin", on_duplicate="ignore")
     _atomic._command_owner["pre_existing_tool"] = "other_plugin"
 
     def register(m, send, args):

@@ -3,13 +3,14 @@ import ast
 import os
 from pathlib import Path
 from types import SimpleNamespace
+from fastmcp.tools import Tool
 from unittest.mock import AsyncMock, patch
 
 from unity_mcp.server import _filter_tools, mcp
 
 
 def _tool(name: str):
-    return SimpleNamespace(name=name, description=f"{name} tool.", input_schema={"type": "object"})
+    return Tool(name=name, description=f"{name} tool.", parameters={"type": "object"})
 
 
 ALL_TOOLS = [_tool("get_hierarchy"), _tool("scene"), _tool("shader"), _tool("get_enabled_tools")]
@@ -247,7 +248,7 @@ def test_filter_tools_hides_disabled():
     from unity_mcp.server_filtering import filter_tools
     import unity_mcp.tools.gating as gating
     gating.reset()
-    tools = [SimpleNamespace(name="screenshot", description="x", input_schema={})]
+    tools = [SimpleNamespace(name="screenshot", description="x", parameters={})]
     result = filter_tools(tools, {"screenshot"})
     assert not any(t.name == "screenshot" for t in result)
     gating.reset()
@@ -255,10 +256,18 @@ def test_filter_tools_hides_disabled():
 
 # --- test handler registration ---
 
-def test_request_handler_is_patched():
-    """Our wrapper must be installed for tools/list, not the original MCPServer handler."""
-    entry = mcp._lowlevel_server.get_request_handler("tools/list")
-    assert entry.handler.__name__ == "_filtered_tools_handler"
+async def test_mcp_catalog_applies_discovery_filter(monkeypatch):
+    """Normal listing applies Unity filtering. Full catalog stays available."""
+    from unity_mcp import server
+    from unity_mcp.tools import gating
+
+    gating.reset()
+    monkeypatch.setattr(server, "_disabled_tools_cache", {"screenshot"})
+    visible = {tool.name for tool in await mcp.list_tools()}
+    available = {tool.name for tool in await mcp.list_registered_tools()}
+    assert "get_hierarchy" in visible
+    assert "screenshot" in available
+    assert "screenshot" not in visible
 
 
 # --- TDD F4: handler strips deferred / preserves core ---
@@ -270,32 +279,32 @@ async def test_handler_strips_non_core_schema(monkeypatch):
 
     full = {"type": "object", "properties": {"x": {"type": "string"}}, "required": ["x"]}
     tool_core = _tool("get_hierarchy")
-    tool_core.input_schema = full
+    tool_core.parameters = full
     tool_noncore = _tool("animation")
-    tool_noncore.input_schema = full
+    tool_noncore.parameters = full
 
     monkeypatch.setattr(srv, "_disabled_tools_cache", None)
     result = await srv._filter_tools([tool_core, tool_noncore], None)
     names = {t.name: t for t in result}
     # get_hierarchy passes gating — verify its schema kept (if returned)
     if "get_hierarchy" in names:
-        assert names["get_hierarchy"].input_schema == full
+        assert names["get_hierarchy"].parameters == full
     # animation gets gated out by tier filter (not in TIER1 and not enabled)
     assert "animation" not in names
 
 
 async def test_handler_preserves_core_full_schema():
-    """Core tools keep their full input_schema after strip."""
+    """Core tools keep their full parameters after strip."""
     import unity_mcp.server as srv
     from unity_mcp.server import _strip_deferred_schemas
 
     full = {"type": "object", "properties": {"p": {"type": "string"}}, "required": ["p"]}
     tool = _tool("batch")
-    tool.input_schema = full
+    tool.parameters = full
 
     tools = [tool]
-    _strip_deferred_schemas(tools)
-    assert tools[0].input_schema == full
+    tools = _strip_deferred_schemas(tools)
+    assert tools[0].parameters == full
 
 
 # ---------------------------------------------------------------------------
@@ -316,7 +325,7 @@ def test_read_unity_port_pid_alive_candidate_always_included(tmp_path):
     port_file.write_text("12345\n/some/project\nMyProject", encoding="utf-8")
 
     with (
-        patch("biome_mcp.cli.resolver.is_pid_alive", return_value=True),  # all platforms
+        patch("biome_mcp.cli.ports.is_pid_alive", return_value=True),  # all platforms
         patch.object(Path, "home", return_value=tmp_path),
         patch.dict("os.environ", {}, clear=False),
     ):
@@ -342,7 +351,7 @@ def test_read_unity_port_cyrillic_project_path_parses_correctly(tmp_path):
 
     with (
         patch("unity_mcp.server_filtering._tcp_probe", return_value=True),
-        patch("biome_mcp.cli.resolver.is_pid_alive", return_value=True),  # all platforms
+        patch("biome_mcp.cli.ports.is_pid_alive", return_value=True),  # all platforms
         patch.object(Path, "home", return_value=tmp_path),
     ):
         from unity_mcp import server_filtering
@@ -399,15 +408,15 @@ async def test_push_catalog_omits_empty_categories():
 # ---------------------------------------------------------------------------
 
 def test_strip_uses_canonical_stub():
-    """Non-core tool's input_schema after strip must be the exact STUB_SCHEMA object."""
+    """Non-core tool's parameters after strip must be the exact STUB_SCHEMA object."""
     from types import SimpleNamespace
     from unity_mcp.server_filtering import _strip_deferred_schemas
     from unity_mcp.tools.schema_registry import STUB_SCHEMA
 
-    tool = SimpleNamespace(name="lighting", description="Control scene lighting.", input_schema={"type": "object", "properties": {}})
+    tool = Tool(name="lighting", description="Control scene lighting.", parameters={"type": "object", "properties": {}})
     tools = [tool]
-    _strip_deferred_schemas(tools)
-    assert tools[0].input_schema is STUB_SCHEMA
+    tools = _strip_deferred_schemas(tools)
+    assert tools[0].parameters is STUB_SCHEMA
 
 
 # ---------------------------------------------------------------------------
@@ -571,13 +580,13 @@ def test_strip_deferred_details_shortens_description_for_non_core_tool():
         "Supports ASSERT, ASSERT_CONSOLE_CLEAN, WAIT and other directives for verifying "
         "animation behavior end to end without manual clicking."
     )
-    tool = SimpleNamespace(name="lighting", description=long_desc,
-                           input_schema={"type": "object", "properties": {"clip": {"type": "string"}}})
+    tool = Tool(name="lighting", description=long_desc,
+                           parameters={"type": "object", "properties": {"clip": {"type": "string"}}})
     tools = [tool]
-    _strip_deferred_schemas(tools)
+    tools = _strip_deferred_schemas(tools)
     assert tools[0].description == _short_description(long_desc)
     assert tools[0].description != long_desc
-    assert tools[0].input_schema is STUB_SCHEMA
+    assert tools[0].parameters is STUB_SCHEMA
 
 
 def test_strip_deferred_details_preserves_full_description_for_core_tool():
@@ -588,11 +597,11 @@ def test_strip_deferred_details_preserves_full_description_for_core_tool():
         "GameObject, with component markers and active-state flags for quick inspection."
     )
     full_schema = {"type": "object", "properties": {"path": {"type": "string"}}}
-    tool = SimpleNamespace(name="get_hierarchy", description=long_desc, input_schema=full_schema)
+    tool = Tool(name="get_hierarchy", description=long_desc, parameters=full_schema)
     tools = [tool]
-    _strip_deferred_schemas(tools)
+    tools = _strip_deferred_schemas(tools)
     assert tools[0].description == long_desc
-    assert tools[0].input_schema == full_schema
+    assert tools[0].parameters == full_schema
 
 
 async def test_schema_registry_capture_stores_full_description_before_truncation():
@@ -606,17 +615,17 @@ async def test_schema_registry_capture_stores_full_description_before_truncation
         "Supports ASSERT, ASSERT_CONSOLE_CLEAN, WAIT and other directives for verifying "
         "animation behavior end to end without manual clicking."
     )
-    tool = SimpleNamespace(name="lighting", description=long_desc,
-                           input_schema={"type": "object", "properties": {"clip": {"type": "string"}}})
+    tool = Tool(name="lighting", description=long_desc,
+                           parameters={"type": "object", "properties": {"clip": {"type": "string"}}})
 
     registry = SchemaRegistry()
     # Mirror install_list_tools_filter's capture-before-strip ordering.
-    registry.capture(tool.name, tool.input_schema, tool.description)
-    _strip_deferred_schemas([tool])
+    registry.capture(tool.name, tool.parameters, tool.description)
+    [deferred] = _strip_deferred_schemas([tool])
 
-    # Live tool object is now truncated...
-    assert tool.description == _short_description(long_desc)
-    assert tool.description != long_desc
+    # The discovered copy is truncated while the callable tool stays intact.
+    assert deferred.description == _short_description(long_desc)
+    assert tool.description == long_desc
     # ...but the registry still holds the ORIGINAL full text.
     assert registry.get_full("lighting")["description"] == long_desc
 

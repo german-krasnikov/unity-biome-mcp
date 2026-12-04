@@ -1,4 +1,6 @@
 """Tests for capability gating (Part A)."""
+
+from helpers import registered_tools
 import pytest
 from unittest.mock import MagicMock, AsyncMock
 
@@ -667,7 +669,7 @@ def test_all_registered_tools_are_known_to_gating():
     never be surfaced to a filtered client."""
     from unity_mcp.tools import gating
     from unity_mcp.server import mcp
-    registered = {t.name for t in mcp._tool_manager.list_tools()}
+    registered = {t.name for t in registered_tools(mcp).values()}
     missing = registered - gating._ALL_KNOWN
     assert not missing, f"Tools registered but unknown to gating: {sorted(missing)}"
 
