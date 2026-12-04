@@ -130,6 +130,21 @@ async def test_refresh_removes_stale_uris():
     assert "biome://go/Root/Enemy" in {str(resource.uri) for resource in await r._mcp.list_resources()}
 
 
+async def test_refresh_removes_stale_percent_encoded_resource():
+    r = _setup_dynamic(AsyncMock(return_value="go\t/Root/Player One\tPlayer One"))
+    await r.refresh_dynamic()
+    uri = "biome://go/Root/Player%20One"
+    assert uri in {str(resource.uri) for resource in await r._mcp.list_resources()}
+
+    r._send = AsyncMock(return_value="object data")
+    await r._mcp.read_resource(uri)
+    r._send.assert_awaited_once_with("inspect", {"path": "Root/Player One"})
+
+    r._send = AsyncMock(return_value="")
+    await r.refresh_dynamic()
+    assert not await r._mcp.list_resources()
+
+
 async def test_refresh_skips_unknown_type_prefix():
     r = _setup_dynamic(AsyncMock(return_value="XX\t/Foo\tFoo"))
     await r.refresh_dynamic()

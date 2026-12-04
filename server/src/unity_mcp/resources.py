@@ -4,6 +4,7 @@ import time
 from collections.abc import Callable  # noqa: TC003
 
 from fastmcp.resources import FunctionResource
+from pydantic import AnyUrl
 
 from .console_levels import PROBLEM_LEVELS
 
@@ -70,7 +71,8 @@ async def refresh_dynamic() -> None:
         for uri in _parse_search_context(result):
             type_prefix, _, path = uri.removeprefix("biome://").partition("/")
             if type_prefix in _DISPATCH:
-                readers[uri] = (type_prefix, path)
+                # FastMCP stores canonical URIs. Keep the original Unity path for reads.
+                readers[str(AnyUrl(uri))] = (type_prefix, path)
 
         new_uris = set(readers)
         for uri in _dynamic_uris - new_uris:
