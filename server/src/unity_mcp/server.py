@@ -727,7 +727,13 @@ def main():
         try:
             if transport == "http":
                 port = int(os.environ.get("UNITY_MCP_HTTP_PORT", "8765"))
-                mcp.run(transport="http", host="127.0.0.1", port=port, show_banner=False)
+                mcp.run(
+                    transport="http",
+                    host="127.0.0.1",
+                    port=port,
+                    show_banner=False,
+                    host_origin_protection=True,
+                )
             else:
                 mcp.run(transport="stdio", show_banner=False)
         except BrokenPipeError:

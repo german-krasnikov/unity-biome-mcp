@@ -1387,13 +1387,17 @@ async def test_refresh_tools_cache_skips_when_lock_held():
 # ---------------------------------------------------------------------------
 
 def test_main_http_transport(monkeypatch):
-    """UNITY_MCP_TRANSPORT=http → mcp.run called with transport='streamable-http'."""
+    """The loopback HTTP entry point enables FastMCP's Host and Origin checks."""
     import unity_mcp.server as srv
     monkeypatch.setenv("UNITY_MCP_TRANSPORT", "http")
     with patch("unity_mcp.server.mcp.run") as mock_run:
         srv.main()
     mock_run.assert_called_once_with(
-        transport="http", host="127.0.0.1", port=8765, show_banner=False
+        transport="http",
+        host="127.0.0.1",
+        port=8765,
+        show_banner=False,
+        host_origin_protection=True,
     )
 
 

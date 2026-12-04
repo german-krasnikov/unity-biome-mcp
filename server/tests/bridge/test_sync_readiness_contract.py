@@ -106,7 +106,7 @@ async def test_actual_send_raw_uncertainty_never_cross_channel_replays(monkeypat
             monkeypatch.setattr(sync, '_send', server._send_raw)
             await sync.sync_unity(timeout=1)
         else:
-            await reload_ladder.run_ladder(server._send_raw, send_reload=fallback, deadline=time.monotonic()+.025)
+            await reload_ladder.run_ladder(server._send_raw, send_reload=fallback)
     assert recovery_barrier(error.value) is original
     assert bridge.send.await_count == (1 if route == 'fallback' else 2)
     fallback.assert_not_awaited()

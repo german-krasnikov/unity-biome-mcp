@@ -1,6 +1,5 @@
 // TDD: ConsoleCapture — comma-separated level filter fix.
 using System;
-using System.Threading.Tasks;
 using NUnit.Framework;
 using UnityEngine;
 using UnityMCP.Editor;
@@ -123,13 +122,11 @@ namespace UnityMCP.Editor.Tests
         }
 
         [Test]
-        public async Task GetErrorsSince_ReturnsErrorsAfterTimestamp()
+        public void GetErrorsSince_ReturnsErrorsAfterTimestamp()
         {
-            ConsoleCapture.InjectForTest("before-error", LogType.Error);
-            await Task.Delay(20);
-            var since = DateTime.Now;
-            await Task.Delay(20);
-            ConsoleCapture.InjectForTest("after-error", LogType.Error);
+            var since = DateTime.Now.AddMinutes(-1);
+            ConsoleCapture.InjectForTestAt("before-error", LogType.Error, since.AddSeconds(-1));
+            ConsoleCapture.InjectForTestAt("after-error", LogType.Error, since.AddSeconds(1));
 
             var result = ConsoleCapture.GetErrorsSince(since);
 
@@ -192,21 +189,18 @@ namespace UnityMCP.Editor.Tests
         }
 
         [Test]
-        public void GetLogs_EmptyBuffer_ReturnsSentinel()
+        public void GetConsole_EmptyBuffer_ReturnsSentinel()
         {
-            var result = ConsoleCapture.GetLogs();
-
-            Assert.AreEqual("(no console entries)", result);
+            Assert.IsEmpty(ConsoleCapture.GetLogs());
+            Assert.AreEqual("(no console entries)", CommandRouter.ExecGetConsole("{}"));
         }
 
         [Test]
-        public void GetLogs_SinceWindow_NoMatch_ReturnsSentinel()
+        public void GetConsole_SinceWindow_NoMatch_ReturnsSentinel()
         {
-            ConsoleCapture.InjectForTest("old entry", LogType.Log);
-            // sinceSeconds=0.001 → tiny window; entry already older after inject
-            System.Threading.Thread.Sleep(10);
-            var result = ConsoleCapture.GetLogs(sinceSeconds: 0.001f);
-
+            ConsoleCapture.InjectForTestAt("old entry", LogType.Log, DateTime.Now.AddMinutes(-1));
+            Assert.IsEmpty(ConsoleCapture.GetLogs(sinceSeconds: 0.001f));
+            var result = CommandRouter.ExecGetConsole("{\"since\":0.001}");
             Assert.AreEqual("(no console entries)", result);
         }
 
@@ -265,16 +259,15 @@ namespace UnityMCP.Editor.Tests
         // ── S5: sinceSeconds param ──────────────────────────────────────────────
 
         [Test]
-        public async Task GetLogs_SinceSeconds_FiltersOldEntries()
+        public void GetLogs_SinceSeconds_FiltersOldEntries()
         {
-            ConsoleCapture.InjectForTest("old entry", LogType.Log);
+            ConsoleCapture.InjectForTestAt("old entry", LogType.Log, DateTime.Now.AddMinutes(-1));
 
             // sinceSeconds=9999 → wide window, includes all recent entries
             var resultWide = ConsoleCapture.GetLogs(sinceSeconds: 9999f);
             StringAssert.Contains("old entry", resultWide);
 
             // sinceSeconds=0.001 → tiny window, entry is already older
-            await Task.Delay(10);
             var resultNarrow = ConsoleCapture.GetLogs(sinceSeconds: 0.001f);
             StringAssert.DoesNotContain("old entry", resultNarrow);
         }
@@ -310,12 +303,11 @@ namespace UnityMCP.Editor.Tests
         // ── G10: Console.Clear wipes problem-buffer ───────────────────────────────
 
         [Test]
-        public void AfterMcpClear_GetLogsReturnsSentinel()
+        public void AfterMcpClear_GetConsoleReturnsSentinel()
         {
             ConsoleCapture.InjectForTest("old error entry", LogType.Error);
             ConsoleCapture.Clear();
-            var result = ConsoleCapture.GetLogs(count: -1, level: "error");
-            // After Clear(), no entries → sentinel (not empty string — empty string is ambiguous)
+            var result = CommandRouter.ExecGetConsole("{\"level\":\"error\"}");
             Assert.AreEqual("(no console entries)", result);
         }
 
@@ -325,8 +317,7 @@ namespace UnityMCP.Editor.Tests
             // Simulates the user clicking "Clear" in Unity's Console window.
             ConsoleCapture.InjectForTest("unity-console error", LogType.Error);
             ConsoleCapture.SimulateUnityConsoleClearForTest();
-            var result = ConsoleCapture.GetLogs(count: -1, level: "error");
-            // After Unity Console.Clear, no entries → sentinel (not empty string)
+            var result = CommandRouter.ExecGetConsole("{\"level\":\"error\"}");
             Assert.AreEqual("(no console entries)", result);
         }
 
@@ -337,8 +328,7 @@ namespace UnityMCP.Editor.Tests
             ConsoleCapture.InjectForTest("persisted error", LogType.Error);
             ConsoleCapture.Clear();                        // wipes SessionState
             ConsoleCapture.SimulateDomainReloadForTest();  // wipes in-memory only
-            var result = ConsoleCapture.GetLogs(count: -1, level: "error");
-            // No error entries → sentinel returned (not empty string)
+            var result = CommandRouter.ExecGetConsole("{\"level\":\"error\"}");
             Assert.AreEqual("(no console entries)", result);
         }
 

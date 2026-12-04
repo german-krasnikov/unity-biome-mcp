@@ -148,7 +148,7 @@ namespace UnityMCP.Editor
                     return AppendDroppedSuffix(selected.Count.ToString());
 
                 if (selected.Count == 0)
-                    return "(no console entries)";
+                    return string.Empty;
 
                 var sb = new StringBuilder();
                 // Single-pass: output each unique run once with a repeat count suffix
