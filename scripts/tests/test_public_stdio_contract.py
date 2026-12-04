@@ -81,11 +81,13 @@ async def _public_session(
             async with stdio_client(parameters, errlog=error_stream) as (read, write), ClientSession(
                 read,
                 write,
-                read_timeout_seconds=10.0,
+                # Initialization includes loading FastMCP and the tool catalog.
+                read_timeout_seconds=20.0,
                 client_info=types.Implementation(name="contract-gauntlet", version="1"),
             ) as session:
                 initialized = await session.initialize()
-                yield session, initialized
+                async with asyncio.timeout(10.0):
+                    yield session, initialized
     finally:
         await _wait_for_peer_disconnect(peer)
         locks = list((isolated_home / ".unity-biome-mcp").glob("server-*.lock"))
