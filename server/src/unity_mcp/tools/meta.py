@@ -4,8 +4,8 @@ Moved out of server.py's composition root (M2) into the standard
 register(mcp, send, args) pattern used by every other tools/*.py module.
 """
 
-from mcp.server.mcpserver import Context  # noqa: TC002 — fastmcp eval_str=True requires runtime
-from mcp.server.mcpserver.exceptions import ToolError
+from fastmcp import Context  # noqa: TC002 — fastmcp eval_str=True requires runtime
+from fastmcp.exceptions import ToolError
 
 from ..doctor import format_report, run_doctor
 from ..llm_config import apply_config, parse_tcp_config

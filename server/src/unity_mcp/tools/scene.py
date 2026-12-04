@@ -5,7 +5,7 @@ import re
 import shutil
 import time
 
-from mcp.server.mcpserver.exceptions import ToolError
+from fastmcp.exceptions import ToolError
 
 from ._common import _guard_read_only, bind
 

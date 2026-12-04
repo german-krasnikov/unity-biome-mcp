@@ -14,10 +14,11 @@ classifiers = [
 ]
 requires-python = ">=3.14"
 dependencies = [
-    "mcp>=2.3.0,<3",
+    "fastmcp==4.2.6",
+    "mcp-types==2.3.0",
     "pydantic>=2.0",
     "Pillow>=10.0",
-    "biome-mcp[mcp] @ git+https://github.com/german-krasnikov/biome-mcp.git@140bf18",
+    "biome-mcp @ git+https://github.com/german-krasnikov/biome-mcp.git@51fc3ccaf4033718e2a3d3740b3beb74d0ac94be",
 ]
 
 [project.urls]
@@ -27,7 +28,7 @@ Issues = "https://github.com/german-krasnikov/unity-biome-mcp/issues"
 
 [project.optional-dependencies]
 core = [
-    "biome-editor-core",
+    "biome-editor-core @ git+https://github.com/german-krasnikov/biome-game-engine-core-mcp.git@c6f5865224e569eff2649d62c8e7dbe353f99379",
 ]
 dev = [
     "hypothesis>=6.1",
@@ -97,10 +98,6 @@ ignore = ["E501", "E402", "E701", "E741"]
 
 [tool.ruff.lint.isort]
 known-first-party = ["unity_mcp"]
-
-[tool.uv.sources]
-biome-mcp = { path = "../../biome-mcp" }
-biome-editor-core = { path = "../../biome-game-engine-core-mcp" }
 
 [tool.importlinter]
 root_package = "unity_mcp"

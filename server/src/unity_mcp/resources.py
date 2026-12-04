@@ -3,6 +3,8 @@ import asyncio
 import time
 from collections.abc import Callable  # noqa: TC003
 
+from fastmcp.resources import FunctionResource
+
 from .console_levels import PROBLEM_LEVELS
 
 _send = None
@@ -64,18 +66,19 @@ async def refresh_dynamic() -> None:
         result = await _safe_send("search_context", {"query": "", "limit": 200})
         if result.startswith("[disconnected"):
             return
-        new_uris = set(_parse_search_context(result))
-        rdict = _mcp._resource_manager._resources
+        readers = {}
+        for uri in _parse_search_context(result):
+            type_prefix, _, path = uri.removeprefix("biome://").partition("/")
+            if type_prefix in _DISPATCH:
+                readers[uri] = (type_prefix, path)
+
+        new_uris = set(readers)
         for uri in _dynamic_uris - new_uris:
-            rdict.pop(uri, None)
-        from mcp.server.mcpserver.resources import FunctionResource
-        for uri in new_uris - _dynamic_uris:
-            rest = uri[len("biome://"):]
-            slash = rest.index("/")
-            type_prefix, path = rest[:slash], rest[slash + 1:]
-            if type_prefix not in _DISPATCH:
-                continue
-            rdict[uri] = FunctionResource.from_function(_make_reader(type_prefix, path), uri=uri, name=path)
+            _mcp.local_provider.remove_resource(uri)
+        for uri in sorted(new_uris - _dynamic_uris):
+            type_prefix, path = readers[uri]
+            resource = FunctionResource.from_function(_make_reader(type_prefix, path), uri=uri, name=path)
+            _mcp.add_resource(resource)
         _dynamic_uris = new_uris
         _cache_ts = time.monotonic()
 

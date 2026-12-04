@@ -26,7 +26,7 @@ def live_sync_unity(host: str):
     hiccup that a harmless read should just retry."""
     async def run(port: int, project_path: str, *, timeout: float = 120.0) -> str:
         from biome_mcp.models.result import CommandResult, CommandStatus
-        from mcp.server.mcpserver.exceptions import ToolError
+        from fastmcp.exceptions import ToolError
 
         from unity_mcp.bridge import UnityBridge
         from unity_mcp.timeout_categories import get_timeout

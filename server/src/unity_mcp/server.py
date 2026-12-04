@@ -136,9 +136,9 @@ def _schedule_dormant(idle: float, timeout: float) -> None:
 
 from contextlib import asynccontextmanager, suppress
 
-from biome_mcp.mcp.compose import CompactMCP, inject_descriptions, inject_extras
+from biome_mcp.mcp.compose import inject_descriptions, inject_extras
 from biome_mcp.models.result import CommandResult, CommandStatus
-from mcp.server.mcpserver.exceptions import ToolError
+from fastmcp.exceptions import ToolError
 
 from . import __version__
 from .tools._param_descriptions import _COMMON, PARAM_DESCRIPTIONS, PARAM_SCHEMA_EXTRAS
@@ -160,6 +160,7 @@ from .connection_slot import ConnectionSlot
 from .decisions.guard_facts import Verdict, guard_verdict
 from .errors import UnityUnavailableError
 from .lockfile import acquire_lock, cleanup_stale_locks, release_lock, write_lock_metadata
+from .mcp_server import UnityMCP
 from .middleware import Middleware, wrap_send
 from .plugins import load_plugins
 from .server_filtering import (
@@ -651,7 +652,7 @@ async def lifespan(app):
             release_lock(lock_fd)
 
 
-mcp = CompactMCP(
+mcp = UnityMCP(
     "UnityMCP",
     schema_hooks=[
         _force_additional_properties_false,
@@ -659,11 +660,10 @@ mcp = CompactMCP(
         inject_extras(PARAM_SCHEMA_EXTRAS),
     ],
     reject_unknown_args=True,
+    version=__version__,
     lifespan=lifespan,
+    on_duplicate="ignore",
 )
-# MCPServer otherwise defaults initialize.serverInfo.version to the MCP SDK
-# version. Product identity must describe the launched package bytes instead.
-mcp._lowlevel_server.version = __version__
 
 register_all(mcp, _send, _args, get_slot=lambda: slot,
              get_middleware=lambda: _middleware,
@@ -717,9 +717,9 @@ def main():
         try:
             if transport == "http":
                 port = int(os.environ.get("UNITY_MCP_HTTP_PORT", "8765"))
-                mcp.run(transport="streamable-http", host="127.0.0.1", port=port)
+                mcp.run(transport="http", host="127.0.0.1", port=port, show_banner=False)
             else:
-                mcp.run(transport="stdio")
+                mcp.run(transport="stdio", show_banner=False)
         except BrokenPipeError:
             pass
         except OSError as e:

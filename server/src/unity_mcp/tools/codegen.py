@@ -1,6 +1,9 @@
 """C# code execution, schema introspection, and sampling-backed error fixing."""
 import re
 
+from fastmcp import Context as _Context  # noqa: TC002 — dependency injection requires the runtime type
+from mcp_types import SamplingMessage, TextContent
+
 from ..console_levels import PROBLEM_LEVELS
 from ..metrics import METRICS
 from ._common import bind
@@ -10,14 +13,6 @@ from .generated.catalog_tools import execute_code, get_schema, tools  # noqa: F4
 
 _send = None
 _args = None
-
-
-try:
-    from mcp.server.mcpserver import Context as _Context
-    _has_context = True
-except ImportError:
-    _Context = object
-    _has_context = False
 
 
 async def auto_fix(ctx: _Context) -> str:
@@ -40,8 +35,9 @@ async def auto_fix(ctx: _Context) -> str:
     error_text = "\n".join(errors)
     try:
         response = await ctx.session.create_message(
-            messages=[{"role": "user", "content": {"type": "text",
-                "text": f"Unity errors:\n{error_text}\n\nSuggest exact fix (file path + code change). Be specific."}}],
+            messages=[SamplingMessage(role="user", content=TextContent(
+                type="text", text=f"Unity errors:\n{error_text}\n\nSuggest exact fix (file path + code change). Be specific.",
+            ))],
             max_tokens=500,
         )
         METRICS.inc("codegen_calls")
@@ -56,8 +52,9 @@ async def smart_build(description: str, ctx: _Context) -> str:
     """Build scene objects from natural language description using MCP sampling + execute_code."""
     try:
         response = await ctx.session.create_message(
-            messages=[{"role": "user", "content": {"type": "text",
-                "text": f"Write Unity C# code (bare statements, no class) to: {description}\nUse: new GameObject(), AddComponent, transform.position, etc."}}],
+            messages=[SamplingMessage(role="user", content=TextContent(
+                type="text", text=f"Write Unity C# code (bare statements, no class) to: {description}\nUse: new GameObject(), AddComponent, transform.position, etc.",
+            ))],
             max_tokens=1000,
         )
         METRICS.inc("codegen_calls")

@@ -123,8 +123,9 @@ def wire_lines(names: frozenset[str] = frozenset()) -> list[str]:
     """`wire` lines of the first-party tools whose wrapper only forwards, sorted by name; `names` narrows them."""
     from unity_mcp.server import _args, mcp
 
-    found = [(name, wire_digest(tool.fn, _args)) for name, tool in sorted(mcp._tool_manager._tools.items())
-             if tool.fn.__module__.startswith("unity_mcp.") and (not names or name in names)]
+    tools = sorted(asyncio.run(mcp.list_registered_tools()), key=lambda tool: tool.name)
+    found = [(tool.name, wire_digest(tool.fn, _args)) for tool in tools
+             if tool.fn.__module__.startswith("unity_mcp.") and (not names or tool.name in names)]
     return [f"wire {name} {line}" for name, line in found if line]
 
 
@@ -134,7 +135,8 @@ def surface_lines(names: frozenset[str] = frozenset()) -> list[str]:
     from unity_mcp.tools.tool_specs import _SPECS
 
     lines = []
-    for name, tool in sorted(mcp._tool_manager._tools.items()):
+    for tool in sorted(asyncio.run(mcp.list_registered_tools()), key=lambda tool: tool.name):
+        name = tool.name
         if not tool.fn.__module__.startswith("unity_mcp.") or (names and name not in names):
             continue
         annotations = tool.annotations.model_dump(exclude_none=True, by_alias=True) if tool.annotations else None

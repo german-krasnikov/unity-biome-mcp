@@ -8,6 +8,7 @@ Usage:
 """
 
 import argparse
+import asyncio
 import hashlib
 import pathlib
 import sys
@@ -46,7 +47,7 @@ def _load_schemas() -> list[ConformanceToolSchema]:
     from unity_mcp.server import mcp  # noqa: PLC0415
     from unity_mcp.tools.tool_specs import _SPECS  # noqa: PLC0415
 
-    tools_map: dict = mcp._tool_manager._tools
+    tools_map = {tool.name: tool for tool in asyncio.run(mcp.list_registered_tools())}
     result = []
     for name, spec in sorted(_SPECS.items()):
         if spec.direct_only or spec.runtime_only or spec.category == "_INTERNAL":

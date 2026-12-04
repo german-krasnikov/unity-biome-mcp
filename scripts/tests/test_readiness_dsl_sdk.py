@@ -4,7 +4,7 @@ import json
 import pytest
 from gauntlet.readiness_canary import FIXTURES
 from gauntlet.readiness_dsl_sdk import decode_tool_response, qualify_receipt, run_phase, sdk_session
-from mcp.types import CallToolResult
+from mcp_types import CallToolResult
 
 
 def test_actual_live_expected_assert_error_is_decoded_and_qualified():

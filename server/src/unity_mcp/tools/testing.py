@@ -7,34 +7,12 @@ import math
 from pathlib import Path  # noqa: TC003 — get_type_hints() requires runtime (test_python314_compat)
 from typing import Any
 
-from mcp.server.mcpserver.exceptions import ToolError
+from fastmcp.exceptions import ToolError
 
 from ..compile_state import CompileStateProbe
 from ..generated.testrun_enums import Lifecycle, RunOutcome
 from . import run_disk_fallback
 from ._common import bind
-from .testing_parse import (  # P22: extracted pure parsing functions
-    _HEALTH_STREAK_TIMEOUT_THRESHOLD,
-    _TERMINAL_OUTCOMES,
-    _STARTED,  # noqa: F401 — re-export for tests
-    _REQUEST_STATUS,  # noqa: F401 — re-export for tests
-    _START_UNKNOWN,  # noqa: F401 — re-export for tests
-    _TERMINAL_ERROR_REASONS,  # noqa: F401 — re-export for tests
-    compact_snapshot as _compact_snapshot,
-    decode_snapshot as _decode_snapshot,
-    expected_count_facts as _expected_count_facts,
-    filter_has_regex_metachar as _filter_has_regex_metachar,
-    gather_terminal_facts as _gather_terminal_facts,
-    is_recoverable_prepared as _is_recoverable_prepared,
-    new_request_id as _new_request_id,
-    parse_correlated_start as _parse_correlated_start,
-    parse_fields as _parse_fields,  # noqa: F401 — re-export for tests
-    snapshot_matches_intent as _snapshot_matches_intent,
-    status_total_facts as _status_total_facts,
-    terminal_snapshot_error as _terminal_snapshot_error,
-    unknown_start as _unknown_start,
-    valid_identity as _valid_identity,
-)
 
 # Wrappers the tool catalog (dsl/tools.biome) generates; server.py and the tests import them from here.
 from .generated.catalog_tools import (  # noqa: F401
@@ -50,6 +28,56 @@ from .generated.catalog_tools import (  # noqa: F401
     tools,
 )
 from .run_handle import TestRunRegistry
+from .testing_parse import (  # P22: extracted pure parsing functions
+    _HEALTH_STREAK_TIMEOUT_THRESHOLD,
+    _REQUEST_STATUS,  # noqa: F401 — re-export for tests
+    _START_UNKNOWN,  # noqa: F401 — re-export for tests
+    _STARTED,  # noqa: F401 — re-export for tests
+    _TERMINAL_ERROR_REASONS,  # noqa: F401 — re-export for tests
+    _TERMINAL_OUTCOMES,
+)
+from .testing_parse import (
+    compact_snapshot as _compact_snapshot,
+)
+from .testing_parse import (
+    decode_snapshot as _decode_snapshot,
+)
+from .testing_parse import (
+    expected_count_facts as _expected_count_facts,
+)
+from .testing_parse import (
+    filter_has_regex_metachar as _filter_has_regex_metachar,
+)
+from .testing_parse import (
+    gather_terminal_facts as _gather_terminal_facts,
+)
+from .testing_parse import (
+    is_recoverable_prepared as _is_recoverable_prepared,
+)
+from .testing_parse import (
+    new_request_id as _new_request_id,
+)
+from .testing_parse import (
+    parse_correlated_start as _parse_correlated_start,
+)
+from .testing_parse import (
+    parse_fields as _parse_fields,  # noqa: F401 — re-export for tests
+)
+from .testing_parse import (
+    snapshot_matches_intent as _snapshot_matches_intent,
+)
+from .testing_parse import (
+    status_total_facts as _status_total_facts,
+)
+from .testing_parse import (
+    terminal_snapshot_error as _terminal_snapshot_error,
+)
+from .testing_parse import (
+    unknown_start as _unknown_start,
+)
+from .testing_parse import (
+    valid_identity as _valid_identity,
+)
 
 _send = None
 _args = None
