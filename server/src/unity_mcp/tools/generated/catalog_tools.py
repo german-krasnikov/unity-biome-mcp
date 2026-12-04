@@ -1,5 +1,5 @@
 # Generated from dsl/tools.biome
-# source-sha256=6de6b4caaca35bf930d6987f5702fc0a1ea4bfa2cd356e4abf9a93271f817036
+# source-sha256=18b64e1c4ab88290c467f3e9a2149670662d65054362b07bc19879b46af24edd
 # Edit the source, then run biome generate.
 
 from .. import _catalog_runtime as rt
@@ -4246,7 +4246,9 @@ async def validate_references(
     ignore_optional: bool = False,
 ) -> str:
     ("Validate all ObjectReference fields under path recursively."
-     "\n    Returns [ERROR]/[MISSING] for broken refs. Summary: \"N ERROR, M OK\"."
+     "\n    Returns JSON with integer missing_refs and errors. The total includes missing refs."
+     "\n    The details field retains [ERROR]/[MISSING] lines and the human-readable summary."
+     "\n    Use path=/ to scan the active scene."
      "\n    Use depth=1 for quick top-level scan, depth=3-5 for full subtree."
      "\n    verbose=True also shows [OK] lines (off by default to save tokens)."
      "\n    ignore_optional=True skips fields marked [Optional] (reduces noise)."

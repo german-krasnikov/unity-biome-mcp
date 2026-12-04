@@ -1,5 +1,5 @@
 # Generated from dsl/tools.biome
-# source-sha256=6de6b4caaca35bf930d6987f5702fc0a1ea4bfa2cd356e4abf9a93271f817036
+# source-sha256=18b64e1c4ab88290c467f3e9a2149670662d65054362b07bc19879b46af24edd
 # Edit the source, then run biome generate.
 
 # A literal success token (or an OR-list, pipe-separated) that confirms a

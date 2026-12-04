@@ -299,20 +299,18 @@ to inspect, not an automatic repair plan.
 
 ### `validate_references` {#validate_references}
 
-Inspect serialized `ObjectReference` fields below a scene path:
+Inspect serialized `ObjectReference` fields below a scene path. Pass `path="/"`
+to scan the active scene.
 
 ```python
-summary = await validate_references(path="/Player", depth=3)
-details = await validate_references(
-    path="/Player",
-    depth=5,
-    verbose=True,
-    ignore_optional=True,
-)
+import json
+
+report = json.loads(await validate_references(path="/Player", depth=3))
 ```
 
-The default output emphasizes broken and missing references. `verbose=True`
-also includes valid fields; `ignore_optional=True` skips fields marked optional.
+The report exposes integer `missing_refs` and `errors`. The total `errors`
+includes missing references. The `details` string contains diagnostics and the
+human-readable summary. Set `verbose=True` to include valid fields.
 
 ### `resolve_scene_refs` {#resolve_scene_refs}
 

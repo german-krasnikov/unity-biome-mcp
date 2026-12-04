@@ -95,7 +95,11 @@ def run_one_file(
     stem = _safe_stem(playtest_file)
     json_path = str(Path(work_dir) / f"{stem}.json")
     junit_path = str(Path(work_dir) / f"{stem}.xml")
-    argv = build_player_args(player, playtest_file, json_path, junit_path, extra_args)
+    # macOS Players resolve relative paths from inside the application bundle.
+    argv = build_player_args(
+        player, str(Path(playtest_file).resolve()), str(Path(json_path).resolve()),
+        str(Path(junit_path).resolve()), extra_args,
+    )
     try:
         proc = subprocess.run(argv, capture_output=True, text=True, encoding="utf-8", timeout=timeout)
     except subprocess.TimeoutExpired:

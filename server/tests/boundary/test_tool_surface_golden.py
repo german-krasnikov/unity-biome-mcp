@@ -48,6 +48,10 @@ INTENDED: dict[str, dict[str, str]] = {
                         "directly (not just as the group label of add_track/remove_track/...) but was never named "
                         "on its own. " + _MIGRATED,
     },
+    "validate_references": {
+        "description": "Documents the canonical missing_refs and errors fields, the details string, "
+                       "and path=/ for the active scene.",
+    },
     "scene": {
         "schema": "dsl-bottlenecks-2026-11: the `action` parameter's own schema description (a second, "
                    "ARG-level enumeration separate from the tool docstring) dropped `save_copy` "

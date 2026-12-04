@@ -201,7 +201,7 @@ def test_cwd_match_returns_matching_project_port(monkeypatch, tmp_path):
 
 
 def test_cwd_no_match_returns_newest_live_port(monkeypatch, tmp_path):
-    """The newest live port file wins when the CWD matches neither project."""
+    """Without a project match, the newest live port file wins (core port contract)."""
     monkeypatch.delenv("UNITY_MCP_PORT", raising=False)
     ports_dir = tmp_path / ".unity-biome-mcp" / "ports"
     ports_dir.mkdir(parents=True)

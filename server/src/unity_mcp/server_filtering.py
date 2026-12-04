@@ -120,7 +120,7 @@ def read_unity_port(skip_probe: bool = False) -> int | None:
 
     Returns None when skip_probe=True and no live candidates found (no silent 9500 drift).
     Returns 9500 when skip_probe=False and no candidates (cold-start backward compat).
-    Priority: env var → CWD project match (longest prefix) → first alphabetical → 9500.
+    Priority: env var → CWD project match (longest prefix) → newest live port file → 9500.
     skip_probe: if True, skip TCP connectivity check (useful during reconnect
                 when port may be transiently down due to domain reload).
     """

@@ -14,11 +14,9 @@ classifiers = [
 ]
 requires-python = ">=3.14"
 dependencies = [
-    "fastmcp==4.2.6",
-    "mcp-types==2.3.0",
+    "biome-editor-core @ git+https://github.com/german-krasnikov/biome-game-engine-core-mcp.git@9cae9129979fe08708178f3419c90b9b6219b4a1",
     "pydantic>=2.0",
     "Pillow>=10.0",
-    "biome-mcp @ git+https://github.com/german-krasnikov/biome-mcp.git@595fa241c579a3078a570d02f8087defdefd3073",
 ]
 
 [project.urls]
@@ -27,9 +25,6 @@ Repository = "https://github.com/german-krasnikov/unity-biome-mcp"
 Issues = "https://github.com/german-krasnikov/unity-biome-mcp/issues"
 
 [project.optional-dependencies]
-core = [
-    "biome-editor-core @ git+https://github.com/german-krasnikov/biome-game-engine-core-mcp.git@c6f5865224e569eff2649d62c8e7dbe353f99379",
-]
 dev = [
     "hypothesis>=6.1",
     # import-linter==2.15 pins grimp>=3.17, and grimp 3.16/3.17 ship no cp314
@@ -215,7 +210,7 @@ requires = ["hatchling"]
 build-backend = "hatchling.build"
 
 [tool.hatch.metadata]
-# biome-mcp is pinned to a git URL (no PyPI release yet); hatchling refuses
+# biome-editor-core is pinned to a git URL; hatchling refuses
 # direct references in [project.dependencies] unless this is explicitly opted in.
 allow-direct-references = true
 
