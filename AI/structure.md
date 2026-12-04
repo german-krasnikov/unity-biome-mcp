@@ -77,7 +77,7 @@ The installable package lives under `server/src/unity_mcp/`.
 | `server/src/unity_mcp/plugin_api.py` | Supported Python plugin facade. |
 | `server/src/unity_mcp/config/` | MCP client discovery, merge, backup, and validation. |
 | `server/src/unity_mcp/adapters/` | Chat backend protocol adapters and the core ABC adapters. |
-| `server/src/unity_mcp/adapters/core_adapters.py` | Unity adapters implement the required biome-editor-core interfaces. `register(send)` runs from `tools/__init__.py`. The getters return `None` before registration. |
+| `server/src/unity_mcp/adapters/core_adapters.py` | Unity adapters implement the required biome-editor-core interfaces. Core brings the shared MCP package into the runtime dependency tree. `register(send)` runs from `tools/__init__.py`. The getters return `None` before registration. |
 | `server/src/unity_mcp/chat_relay.py` | Chat relay process and backend lifecycle. |
 | `server/tests/` | Python unit, integration, conformance, and live tests. |
 | `server/tests/seams/` | Live conformance seam tests (round-trip, batch, surface, differential). |
