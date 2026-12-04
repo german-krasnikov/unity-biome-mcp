@@ -18,7 +18,7 @@ dependencies = [
     "mcp-types==2.3.0",
     "pydantic>=2.0",
     "Pillow>=10.0",
-    "biome-mcp @ git+https://github.com/german-krasnikov/biome-mcp.git@51fc3ccaf4033718e2a3d3740b3beb74d0ac94be",
+    "biome-mcp @ git+https://github.com/german-krasnikov/biome-mcp.git@595fa241c579a3078a570d02f8087defdefd3073",
 ]
 
 [project.urls]
