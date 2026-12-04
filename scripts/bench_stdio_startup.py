@@ -29,13 +29,13 @@ def cpu_load(workers):
     children = []
     worker = "print('ready', flush=True)\nwhile True: sum(range(10_000))"
     try:
-        for _ in range(workers):
-            children.append(
-                subprocess.Popen(
-                    [sys.executable, "-I", "-S", "-c", worker],
-                    stdout=subprocess.PIPE,
-                )
+        children.extend(
+            subprocess.Popen(
+                [sys.executable, "-I", "-S", "-c", worker],
+                stdout=subprocess.PIPE,
             )
+            for _ in range(workers)
+        )
         for proc in children:
             if proc.stdout.readline() != b"ready\n":
                 raise RuntimeError("CPU load worker failed to start")
