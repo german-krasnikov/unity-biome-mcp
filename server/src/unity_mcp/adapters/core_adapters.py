@@ -2,75 +2,35 @@
 
 Each adapter translates ABC method calls → bridge.send('tool', args) → parse response.
 No imports from unity_mcp.tools — just the send callable.
-Requires: pip install unity-biome-mcp[core]
 """
 from collections.abc import Callable, Coroutine
 from typing import Any
 
-try:
-    from biome_editor import (
-        IAnimationSystem,
-        IAssetManager,
-        IBatchSystem,
-        ICompileSystem,
-        IConsoleLog,
-        IEditorOps,
-        IFilesystem,
-        IMaterialSystem,
-        INodeOps,
-        IPlayMode,
-        IProjectSettings,
-        IPropertySystem,
-        ISceneGraph,
-        ISignalSystem,
-        ITestingSystem,
-        ITimelineSystem,
-        ITransformSystem,
-        IVFXSystem,
-        IVerifySystem,
-        IViewportCapture,
-        MaterialPropertyInfo,
-        MaterialPropertyType,
-    )
-except ImportError:  # noqa: B024
-    from abc import ABC  # type: ignore[assignment]
-    from dataclasses import dataclass as _dc
-    from enum import StrEnum
-
-    IAssetManager = ABC  # type: ignore[misc,assignment]
-    IMaterialSystem = ABC  # type: ignore[misc,assignment]
-    IAnimationSystem = ABC  # type: ignore[misc,assignment]
-    IVFXSystem = ABC  # type: ignore[misc,assignment]
-    ITimelineSystem = ABC  # type: ignore[misc,assignment]
-    ISceneGraph = ABC  # type: ignore[misc,assignment]
-    IPropertySystem = ABC  # type: ignore[misc,assignment]
-    IConsoleLog = ABC  # type: ignore[misc,assignment]
-    IViewportCapture = ABC  # type: ignore[misc,assignment]
-    ICompileSystem = ABC  # type: ignore[misc,assignment]
-    IPlayMode = ABC  # type: ignore[misc,assignment]
-    ISignalSystem = ABC  # type: ignore[misc,assignment]
-    INodeOps = ABC  # type: ignore[misc,assignment]
-    IFilesystem = ABC  # type: ignore[misc,assignment]
-    IProjectSettings = ABC  # type: ignore[misc,assignment]
-    IEditorOps = ABC  # type: ignore[misc,assignment]
-    ITransformSystem = ABC  # type: ignore[misc,assignment]
-    IBatchSystem = ABC  # type: ignore[misc,assignment]
-    IVerifySystem = ABC  # type: ignore[misc,assignment]
-    ITestingSystem = ABC  # type: ignore[misc,assignment]
-
-    class MaterialPropertyType(StrEnum):  # type: ignore[no-redef]
-        COLOR = "color"
-        FLOAT = "float"
-        TEXTURE = "texture"
-        VECTOR = "vector"
-        BOOL = "bool"
-        INT = "int"
-
-    @_dc(frozen=True)
-    class MaterialPropertyInfo:  # type: ignore[no-redef]
-        name: str
-        type: MaterialPropertyType
-        value: Any = None
+from biome_editor.interfaces import (
+    IAnimationSystem,
+    IAssetManager,
+    IBatchSystem,
+    ICompileSystem,
+    IConsoleLog,
+    IEditorOps,
+    IFilesystem,
+    IMaterialSystem,
+    INodeOps,
+    IPlayMode,
+    IProjectSettings,
+    IPropertySystem,
+    ISceneGraph,
+    ISignalSystem,
+    ITestingSystem,
+    ITimelineSystem,
+    ITransformSystem,
+    IVerifySystem,
+    IVFXSystem,
+    IViewportCapture,
+    MaterialPropertyInfo,
+    MaterialPropertyType,
+)
+from biome_editor.interfaces.verify import reference_report
 
 type SendFn = Callable[[str, dict[str, Any]], Coroutine[Any, Any, str]]
 
@@ -501,7 +461,7 @@ class UnityVerifyAdapter(IVerifySystem):
         self._send = send
 
     async def validate_references(self) -> dict:
-        return await self._send("validate_references", {})
+        return reference_report(await self._send("validate_references", {"path": "/"}))
 
     async def scan_scene(self) -> dict:
         return await self._send("scan_scene", {})

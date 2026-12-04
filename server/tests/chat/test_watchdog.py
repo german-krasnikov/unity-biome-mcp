@@ -2,9 +2,11 @@
 import asyncio
 import time
 from unittest.mock import AsyncMock
+
+import pytest
+
 from unity_mcp.console_levels import PROBLEM_LEVELS
 from unity_mcp.watchdog import ProactiveWatchdog
-
 
 # ── budget_gate ─────────────────────────────────────────────────────────────
 
@@ -233,3 +235,23 @@ async def test_watchdog_scan_dispatches_pings_concurrently():
     wd = ProactiveWatchdog(send_fn)
     await wd._scan()
     assert max_in_flight[0] == 2, "both probes must be in-flight together (gather, not serial)"
+
+
+@pytest.mark.parametrize(
+    ("report", "alert"),
+    [
+        (None, None),
+        ('{"missing_refs":0,"errors":0,"details":"0 ERROR, 1 OK"}', None),
+        ('{"missing_refs":true,"errors":1,"details":"1 ERROR"}', None),
+        ('{"missing_refs":1,"errors":1,"details":"[MISSING] /Object"}', "[ISSUES] [MISSING] /Object"),
+        ('{"missing_refs":1,"errors":1,"details":[]}', "[ISSUES] 1 reference errors"),
+    ],
+)
+async def test_scan_reference_report(report, alert):
+    async def send(cmd, _args, **_kwargs):
+        return report if cmd == "validate_references" else ""
+
+    watchdog = ProactiveWatchdog(send)
+    await watchdog._scan()
+
+    assert watchdog.consume_alert() == alert

@@ -7,6 +7,8 @@ import contextlib
 import time
 from collections.abc import Callable  # noqa: TC003
 
+from biome_editor.interfaces.verify import reference_report
+
 from .console_levels import PROBLEM_LEVELS
 from .middleware_types import BLAST_HIGH, BLAST_RADIUS, is_write
 
@@ -49,7 +51,15 @@ class ProactiveWatchdog:
             # logs. Applying it here could replace a real runtime error with a
             # stale compile-error dump. Trust get_console() output directly.
             issues = []
-            if "ERROR" in refs:
+            refs = refs or ""
+            if refs.lstrip().startswith("{"):
+                with contextlib.suppress(ValueError):
+                    report = reference_report(refs)
+                    if report["errors"]:
+                        details = report.get("details")
+                        lines = details.splitlines() if isinstance(details, str) else []
+                        issues.append(lines[0] if lines else f"{report['errors']} reference errors")
+            elif "ERROR" in refs:
                 issues.append(refs.split("\n")[0])
             if console.strip():
                 issues.append(f"console: {console.strip()[:80]}")

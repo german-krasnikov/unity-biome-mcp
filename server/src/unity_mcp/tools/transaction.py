@@ -8,6 +8,8 @@ import hashlib
 import re
 import time as _time
 
+from biome_editor.interfaces.verify import reference_report
+
 from ._common import bind
 from .editor_state import is_play_mode as _is_play_mode
 from .editor_state import parse_editor_field as _parse_editor_field
@@ -136,13 +138,21 @@ def _fresh_edit_mode_error(data: str | None) -> str | None:
     return None
 
 
-def _broken_reference_count(data: str) -> int | None:
+def _broken_reference_count(data: str | None) -> int | None:
     """Parse current and legacy validate_references summaries; None means unchecked."""
-    current = re.search(r"(\d+)[ \t]+ERROR\b", data or "", re.IGNORECASE)
+    data = data or ""
+    if data.lstrip().startswith("{"):
+        try:
+            return reference_report(data)["errors"]
+        except ValueError:
+            return None
+    current = re.search(r"(\d+)[ \t]+ERROR\b", data, re.IGNORECASE)
     if current:
-        missing = re.search(r"(\d+)[ \t]+MISSING\b", data or "", re.IGNORECASE)
+        # Legacy summaries listed separate MISSING counts. The later "(N missing ref(s), ...)"
+        # breakdown already contributed to ERROR, as does the canonical JSON total.
+        missing = re.search(r"(\d+)[ \t]+MISSING\b(?![ \t]+ref\(s\))", data, re.IGNORECASE)
         return int(current.group(1)) + (int(missing.group(1)) if missing else 0)
-    legacy = re.search(r"(\d+)[ \t]+broken\b", data or "", re.IGNORECASE)
+    legacy = re.search(r"(\d+)[ \t]+broken\b", data, re.IGNORECASE)
     return int(legacy.group(1)) if legacy else None
 
 
@@ -235,7 +245,7 @@ async def _verify_scene(plan_id: str) -> tuple[str, str, bool]:
     """Return (refs_status, console_status, verification_ok)."""
     try:
         target_path = _plans[plan_id].get("targets", "")
-        vr_args = {"path": target_path} if target_path else {}
+        vr_args = {"path": target_path or "/"}
         refs_data = await _send("validate_references", vr_args)
         broken = _broken_reference_count(refs_data)
         if broken is None:

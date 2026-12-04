@@ -2266,7 +2266,9 @@ TOOL validate_references VERIFY RO "Validate all ObjectReference fields under pa
   HANDLER register "CommandRouter.ExecValidateReferences"
   FORWARD
   FLAG tier1
-  DOC "Returns [ERROR]/[MISSING] for broken refs. Summary: \"N ERROR, M OK\"."
+  DOC "Returns JSON with integer missing_refs and errors. The total includes missing refs."
+  DOC "The details field retains [ERROR]/[MISSING] lines and the human-readable summary."
+  DOC "Use path=/ to scan the active scene."
   DOC "Use depth=1 for quick top-level scan, depth=3-5 for full subtree."
   DOC "verbose=True also shows [OK] lines (off by default to save tokens)."
   DOC "ignore_optional=True skips fields marked [Optional] (reduces noise)."

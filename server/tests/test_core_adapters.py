@@ -1,9 +1,12 @@
-"""TDD tests for core ABC adapters (16 adapters covering all applicable biome-editor-core ABCs)."""
+"""TDD tests for core ABC adapters (17 adapters covering all applicable biome-editor-core ABCs)."""
 import pytest
+from biome_editor.interfaces import ISceneGraph
+from biome_editor.reference_examples import check_reference_example
 
 from unity_mcp.adapters import core_adapters
 from unity_mcp.adapters.core_adapters import (
     UnityAnimationAdapter,
+    UnityAssetAdapter,
     UnityCompileAdapter,
     UnityConsoleAdapter,
     UnityEditorOpsAdapter,
@@ -17,9 +20,14 @@ from unity_mcp.adapters.core_adapters import (
     UnitySignalAdapter,
     UnityTimelineAdapter,
     UnityTransformAdapter,
+    UnityVerifyAdapter,
     UnityVFXAdapter,
     UnityViewportAdapter,
 )
+
+
+def test_scene_adapter_inherits_shared_contract():
+    assert issubclass(UnitySceneAdapter, ISceneGraph)
 
 
 class FakeSend:
@@ -32,6 +40,21 @@ class FakeSend:
     async def __call__(self, cmd: str, args: dict) -> str:
         self.calls.append((cmd, dict(args)))
         return self._responses.get(cmd, "ok")
+
+
+async def test_verify_adapter_returns_reference_report():
+    send = FakeSend({"validate_references": '{"missing_refs":0,"errors":0,"details":"0 ERROR, 1 OK"}'})
+    report = await UnityVerifyAdapter(send).validate_references()
+
+    assert send.calls == [("validate_references", {"path": "/"})]
+    check_reference_example("live_target", report)
+    assert report["details"] == "0 ERROR, 1 OK"
+
+
+async def test_verify_adapter_rejects_noncanonical_report():
+    send = FakeSend({"validate_references": '{"missing_refs":2,"errors":1}'})
+    with pytest.raises(ValueError):
+        await UnityVerifyAdapter(send).validate_references()
 
 
 # --- IMaterialSystem ---
@@ -589,3 +612,33 @@ class TestAdapterRegistry:
         adapter = core_adapters.get_material_system()
         await adapter.create_material("Assets/M.mat")
         assert send.calls[0][0] == "material"
+
+
+# --- IAssetManager ---
+
+
+class TestUnityAssetAdapter:
+    @pytest.fixture
+    def send(self):
+        return FakeSend({"asset": "found"})
+
+    @pytest.fixture
+    def adapter(self, send):
+        return UnityAssetAdapter(send)
+
+    async def test_list_assets(self, adapter, send):
+        await adapter.list_assets("Assets/Materials")
+        assert send.calls[0] == ("asset", {"action": "find", "folder": "Assets/Materials"})
+
+    async def test_list_assets_with_filter(self, adapter, send):
+        await adapter.list_assets("Assets/", filter_pattern="*.mat")
+        assert send.calls[0] == ("asset", {"action": "find", "folder": "Assets/", "name": "*.mat"})
+
+    async def test_get_asset_info(self, adapter, send):
+        await adapter.get_asset_info("Assets/M.mat")
+        assert send.calls[0] == ("asset", {"action": "get_info", "path": "Assets/M.mat"})
+
+    async def test_accessor(self):
+        core_adapters.register(FakeSend())
+        a = core_adapters.get_asset_manager()
+        assert isinstance(a, UnityAssetAdapter)

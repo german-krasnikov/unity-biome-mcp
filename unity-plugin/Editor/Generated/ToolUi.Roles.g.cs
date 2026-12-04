@@ -1,5 +1,5 @@
 // Generated from dsl/tools.biome
-// source-sha256=6de6b4caaca35bf930d6987f5702fc0a1ea4bfa2cd356e4abf9a93271f817036
+// source-sha256=53aa1cf01043636cf42d8bae43b5825e5fd52ce67c0b01b759e6219c5cff1f7b
 // Edit the source, then run biome generate.
 
 namespace UnityMCP.Editor

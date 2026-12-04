@@ -1,8 +1,9 @@
 """P-098: apply_scene_change validate_references arg threading + state field."""
 import time
-import pytest
-import unity_mcp.tools.transaction as tr
 
+import pytest
+
+import unity_mcp.tools.transaction as tr
 
 _EDIT_MODE_STATE = "playing:False\npaused:False\ncompiling:False"
 
@@ -31,6 +32,20 @@ def _insert_plan(targets: str = "") -> str:
     return plan_id
 
 
+@pytest.mark.parametrize(
+    ("response", "expected"),
+    [
+        (None, None),
+        ('{"missing_refs":true,"errors":1,"details":"1 ERROR"}', None),
+        ('{"missing_refs":1,"errors":2,"details":"100 ERROR, 10 MISSING"}', 2),
+        ("1 ERROR, 3 OK (1 missing ref(s), 0 broken script(s))", 1),
+        ("1 ERROR, 3 OK, 2 MISSING", 3),
+    ],
+)
+def test_broken_count_uses_canonical_total(response, expected):
+    assert tr._broken_reference_count(response) == expected
+
+
 class TestValidateRefsArgThreading:
     async def test_apply_passes_target_path_to_validate_refs(self, monkeypatch):
         """P-098: validate_references must receive path when plan has targets."""
@@ -48,8 +63,8 @@ class TestValidateRefsArgThreading:
         assert vr_calls, "validate_references was not called"
         assert vr_calls[0][1] == {"path": "/Root/Player"}
 
-    async def test_apply_verify_skips_validate_when_no_targets(self, monkeypatch):
-        """P-098: no targets → validate_references called with {} (no regression)."""
+    async def test_apply_verify_checks_active_scene_when_no_targets(self, monkeypatch):
+        """Missing targets use the explicit active-scene path."""
         plan_id = _insert_plan(targets="")
         calls: list[tuple] = []
 
@@ -62,7 +77,7 @@ class TestValidateRefsArgThreading:
 
         vr_calls = [(c, a) for c, a in calls if c == "validate_references"]
         assert vr_calls, "validate_references was not called"
-        assert vr_calls[0][1] == {}
+        assert vr_calls[0][1] == {"path": "/"}
 
 
 class TestStateField:

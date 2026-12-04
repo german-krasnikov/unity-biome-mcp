@@ -256,10 +256,7 @@ namespace UnityMCP.Editor.Tests
         [Test]
         public void ValidateReferences_SummaryFormat_ErrorsIncludeMissingCount()
         {
-            // Contract: summary always says "{errors + missing} ERROR, {ok} OK[, {missing} MISSING]".
-            // With a clean object (errors=0, missing=0): "0 ERROR, N OK" with no MISSING section.
-            // This test guards that totalErrors = errors + missing at the call site.
-            // (Forging missing refs in EditMode requires dangling assets — covered in live/conformance.)
+            // Clean objects keep the human-readable summary without a missing-reference detail.
             _go.AddComponent<AudioSource>();
             var path = ComponentSerializer.GetPath(_go);
 
@@ -269,38 +266,67 @@ namespace UnityMCP.Editor.Tests
             StringAssert.DoesNotContain("MISSING", result);
         }
 
-        // ── MissingRef_CountedInErrorTotal ───────────────────────────────────
-
         private class MissRefComp : MonoBehaviour
         {
             public GameObject wiredRef;
         }
 
         [Test]
-        public void ValidateReferences_MissingRef_CountedInErrorTotal()
+        public void ValidateReferences_ReportsLiveAndDeletedReference()
         {
-            // Arrange: wire a reference, then destroy the target.
-            // TransientObjectId.HasSerializedReference returns true while instanceId stays non-zero.
             var comp = _go.AddComponent<MissRefComp>();
             var target = new GameObject("MissRefTarget");
-            comp.wiredRef = target;
-            EditorUtility.SetDirty(comp);
-            Object.DestroyImmediate(target);
+            try
+            {
+                comp.wiredRef = target;
+                EditorUtility.SetDirty(comp);
+                var path = ComponentSerializer.GetPath(_go);
 
-            var path = ComponentSerializer.GetPath(_go);
-            var result = ValidateReferencesHelper.Validate(path, depth: 1, ignoreOptional: false);
+                var live = JsonUtility.FromJson<ValidateReferencesHelper.Report>(
+                    ValidateReferencesHelper.Validate(path, depth: 1, ignoreOptional: false));
+                Assert.Zero(live.missing_refs);
+                Assert.Zero(live.errors);
+                StringAssert.Contains("0 ERROR, 1 OK", live.details);
 
-            // Skip if Unity normalized instanceId to 0 (known EditMode limitation).
-            Assume.That(result, Does.Contain("[MISSING]"),
-                "Unity normalized instanceId to 0; MISSING detection requires non-zero id");
+                Object.DestroyImmediate(target);
 
-            // After fix: MISSING refs contribute to the ERROR total in the summary.
-            StringAssert.Contains("1 ERROR", result,
-                "MISSING ref must be counted in ERROR total — old '0 ERROR' was misleading");
-            StringAssert.Contains("1 missing", result,
-                "Sub-category '1 missing ref(s)' must remain visible in summary");
-            StringAssert.DoesNotContain("0 ERROR", result,
-                "Old behaviour ('0 ERROR' when MISSING exists) must no longer appear");
+                var deleted = JsonUtility.FromJson<ValidateReferencesHelper.Report>(
+                    ValidateReferencesHelper.Validate(path, depth: 1, ignoreOptional: false));
+                Assert.AreEqual(1, deleted.missing_refs);
+                Assert.AreEqual(deleted.missing_refs, deleted.errors);
+                StringAssert.Contains("[MISSING]", deleted.details);
+                StringAssert.Contains("1 ERROR", deleted.details);
+            }
+            finally
+            {
+                if (target != null) Object.DestroyImmediate(target);
+            }
+        }
+
+        [Test]
+        public void ValidateReferences_RootPathScansVisibleActiveSceneObjects()
+        {
+            var visible = _go.AddComponent<MissRefComp>();
+            var hidden = new GameObject("TemporaryReferenceSource") { hideFlags = HideFlags.HideAndDontSave };
+            var target = new GameObject("MissRefTarget");
+            try
+            {
+                var hiddenReference = hidden.AddComponent<MissRefComp>();
+                visible.wiredRef = target;
+                hiddenReference.wiredRef = target;
+                Object.DestroyImmediate(target);
+
+                var scene = JsonUtility.FromJson<ValidateReferencesHelper.Report>(
+                    ValidateReferencesHelper.Validate("/", depth: 1, ignoreOptional: false));
+                Assert.AreEqual(1, scene.missing_refs);
+                StringAssert.Contains(_go.name, scene.details);
+                StringAssert.DoesNotContain(hidden.name, scene.details);
+            }
+            finally
+            {
+                if (target != null) Object.DestroyImmediate(target);
+                Object.DestroyImmediate(hidden);
+            }
         }
 
         // ── RemapReferences_ChangesTargetPath ────────────────────────────────
