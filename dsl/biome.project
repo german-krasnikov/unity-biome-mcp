@@ -1,5 +1,5 @@
 # What unity-biome-mcp generates: the tool catalog (dsl/tools.biome printed through constructs/tool.construct), the decisions (dsl/decisions), the chat turn (dsl/chat) and the playtest grammar (constructs/playtest.construct).
-TOOLCHAIN 51e6137ba6f0ce6db3056ddc9df1620edc4ac8a1
+TOOLCHAIN b5466d2a4bff0cabfe30846567c4af92c0796d8f
 CONSTRUCTS constructs
 
 GENERATE py-specs  render {dir}/tools.biome pyspec   {dir}/../server/src/unity_mcp/tools/generated/catalog_specs.py
@@ -240,7 +240,7 @@ GENERATE cs-chateventkind data --contract chateventkind --rows KindNote {dir}/da
 # Error response format (Wave 3B): the "err: <message>" prefix that 121 C# sites return
 # and Python checks with startswith("err:"). One ERR_PREFIX constant replaces bare literals.
 CONTRACT errorformat FROM data/errorformat.data-contract
-GENERATE py-errorformat data --contract errorformat --rows ErrorFormat {dir}/data/errorformat.core-data --target py --out {dir}/../server/src/unity_mcp/generated/error_format.py
+GENERATE py-errorformat data --contract errorformat --rows ErrorFormat {dir}/data/errorformat.core-data --target py --out {dir}/../server/src/unity_mcp/generated/_error_format.py
 
 # Sync state vocabulary (Wave 1E-3): the state strings SyncHelper.cs writes and
 # sync_algorithm.py / sync.py read back. One ENUM replaces bare string literals.
