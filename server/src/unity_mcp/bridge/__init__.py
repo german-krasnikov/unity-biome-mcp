@@ -1,15 +1,12 @@
 import asyncio
-import enum
 import json
 import logging
 import os
 import random
-import re
 import socket
 import struct
 import time
 import uuid
-from dataclasses import dataclass
 from pathlib import Path
 
 from ..constants import DEFAULT_PORT, SESSION_TIMEOUT
@@ -40,6 +37,10 @@ from .editor_identity import EditorIdentity, _CandidateIdentityError
 from .heartbeat import BACKOFF_MIN_S, RELOAD_BACKOFF_S, HeartbeatMixin  # noqa: F401 — BACKOFF_MIN_S re-exported for tests
 from .lockfile import is_pid_alive
 from .protocol import (  # P22: extracted to bridge/protocol.py
+    _CAPACITY_RETRY_AFTER_DEFAULT_S,
+    _GUARDED_EDGES,
+    _STATE_FACT,
+    _UNGUARDED_TARGETS,
     CONNECT_TIMEOUT,
     MAX_RETRIES,
     MIN_RECONNECT_INTERVAL,
@@ -48,10 +49,6 @@ from .protocol import (  # P22: extracted to bridge/protocol.py
     BridgeState,
     ClientHelloPayload,
     VersionInfo,
-    _CAPACITY_RETRY_AFTER_DEFAULT_S,
-    _GUARDED_EDGES,
-    _STATE_FACT,
-    _UNGUARDED_TARGETS,
     _with_retry_op_id,
     check_protocol_version,
     parse_version_string,
@@ -70,7 +67,7 @@ from .socket_io import (
 __all__ = [
     "UnityBridge", "DomainReloadError", "BridgeState", "DeliveryState",
     "CommandStatus", "CommandLedger", "EditorIdentity",
-    "MIN_RECONNECT_INTERVAL", "DOMAIN_RELOAD_EXPIRY_S",
+    "STARTUP_GRACE_S", "MIN_RECONNECT_INTERVAL", "DOMAIN_RELOAD_EXPIRY_S",
     "apply_socket_options",
     "_TCP_KEEPALIVE_DARWIN", "_TCP_KEEPINTVL_DARWIN",
     "PROTOCOL_VERSION", "VersionInfo", "parse_version_string", "check_protocol_version",

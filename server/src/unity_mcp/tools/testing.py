@@ -5,12 +5,11 @@ import contextlib
 import json
 import math
 from pathlib import Path  # noqa: TC003 — get_type_hints() requires runtime (test_python314_compat)
-from typing import Any
 
 from fastmcp.exceptions import ToolError
 
 from ..compile_state import CompileStateProbe
-from ..generated.testrun_enums import Lifecycle, RunOutcome
+from ..generated.testrun_enums import Lifecycle
 from . import run_disk_fallback
 from ._common import bind
 
@@ -34,7 +33,9 @@ from .testing_parse import (  # P22: extracted pure parsing functions
     _START_UNKNOWN,  # noqa: F401 — re-export for tests
     _STARTED,  # noqa: F401 — re-export for tests
     _TERMINAL_ERROR_REASONS,  # noqa: F401 — re-export for tests
-    _TERMINAL_OUTCOMES,
+)
+from .testing_parse import (
+    _TERMINAL_OUTCOMES as _TERMINAL_OUTCOMES,
 )
 from .testing_parse import (
     compact_snapshot as _compact_snapshot,
@@ -43,13 +44,7 @@ from .testing_parse import (
     decode_snapshot as _decode_snapshot,
 )
 from .testing_parse import (
-    expected_count_facts as _expected_count_facts,
-)
-from .testing_parse import (
     filter_has_regex_metachar as _filter_has_regex_metachar,
-)
-from .testing_parse import (
-    gather_terminal_facts as _gather_terminal_facts,
 )
 from .testing_parse import (
     is_recoverable_prepared as _is_recoverable_prepared,
@@ -65,9 +60,6 @@ from .testing_parse import (
 )
 from .testing_parse import (
     snapshot_matches_intent as _snapshot_matches_intent,
-)
-from .testing_parse import (
-    status_total_facts as _status_total_facts,
 )
 from .testing_parse import (
     terminal_snapshot_error as _terminal_snapshot_error,

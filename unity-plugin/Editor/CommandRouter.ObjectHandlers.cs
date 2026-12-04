@@ -343,7 +343,8 @@ namespace UnityMCP.Editor
             var keyword   = GetConsoleArgs.Keyword(args);
             var countOnly = GetConsoleArgs.CountOnly(args);
             var since     = ExtractFloat(args, "since", 0f);
-            return ConsoleCapture.GetLogs(count, level, first, keyword, countOnly, since);
+            var logs = ConsoleCapture.GetLogs(count, level, first, keyword, countOnly, since);
+            return string.IsNullOrEmpty(logs) ? "(no console entries)" : logs;
         }
 
 
