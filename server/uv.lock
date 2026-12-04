@@ -65,7 +65,7 @@ source = { git = "https://github.com/german-krasnikov/biome-game-engine-core-mcp
 [[package]]
 name = "biome-mcp"
 version = "0.2.0"
-source = { git = "https://github.com/german-krasnikov/biome-mcp.git?rev=51fc3ccaf4033718e2a3d3740b3beb74d0ac94be#51fc3ccaf4033718e2a3d3740b3beb74d0ac94be" }
+source = { git = "https://github.com/german-krasnikov/biome-mcp.git?rev=595fa241c579a3078a570d02f8087defdefd3073#595fa241c579a3078a570d02f8087defdefd3073" }
 dependencies = [
     { name = "fastmcp" },
 ]
@@ -1277,7 +1277,7 @@ dev = [
 [package.metadata]
 requires-dist = [
     { name = "biome-editor-core", marker = "extra == 'core'", git = "https://github.com/german-krasnikov/biome-game-engine-core-mcp.git?rev=c6f5865224e569eff2649d62c8e7dbe353f99379" },
-    { name = "biome-mcp", git = "https://github.com/german-krasnikov/biome-mcp.git?rev=51fc3ccaf4033718e2a3d3740b3beb74d0ac94be" },
+    { name = "biome-mcp", git = "https://github.com/german-krasnikov/biome-mcp.git?rev=595fa241c579a3078a570d02f8087defdefd3073" },
     { name = "fastmcp", specifier = "==4.2.6" },
     { name = "grimp", marker = "extra == 'dev'", specifier = "<3.17" },
     { name = "hypothesis", marker = "extra == 'dev'", specifier = ">=6.1" },
