@@ -37,6 +37,7 @@ case "${1:-}" in
             echo "error: TOOLCHAIN_PIN_MISMATCH dsl/biome.project pins $pin, $BIOME_DSL_ROOT is at $toolchain_head (re-pin: biome generate --pin)" >&2
             exit 1
         fi
+        node "$biome" lock check --project dsl/biome.project
         node "$biome" generate --project dsl --check
         node "$biome" verify --construct-examples dsl/constructs/tool.examples
         node "$biome" verify --construct-examples dsl/constructs/record.examples

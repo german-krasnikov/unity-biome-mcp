@@ -5,8 +5,6 @@ running editor's MCP port. For a batch-mode editor, set UNITY_MCP_ENABLE_BATCHMO
 The check creates and deletes two temporary scene objects.
 """
 
-from __future__ import annotations
-
 import argparse
 import asyncio
 import json

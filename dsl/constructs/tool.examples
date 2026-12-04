@@ -717,3 +717,18 @@ EXAMPLE an ACTION's METHOD needs a DISPATCH tool
   SOURCE   ACTION get METHOD "Get"
   SOURCE END
   EXPECT diagnostic CONSTRUCT_ENSURE at 1:1
+
+EXAMPLE WIRE_OPTIONAL keeps the public path required while allowing direct editor calls to omit it
+  SOURCE TOOL sample MEDIA RO "Inspect an asset."
+  SOURCE   FORWARD
+  SOURCE   ARG path str WIRE_OPTIONAL
+  SOURCE END
+  EXPECT rendered.pytools path: str,
+  EXPECT rendered.csargs internal static string Path(string args) => JsonHelper.ExtractString(args, "path");
+  EXPECT unrendered.csargs internal static string Path(string args) => JsonHelper.RequireString(args, "path");
+
+EXAMPLE WIRE_OPTIONAL rejects a second default on the same argument
+  SOURCE TOOL sample MEDIA RO "Inspect an asset."
+  SOURCE   ARG path str DEFAULT None WIRE_OPTIONAL
+  SOURCE END
+  EXPECT diagnostic CONSTRUCT_ENSURE at 1:1

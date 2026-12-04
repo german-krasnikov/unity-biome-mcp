@@ -1,5 +1,5 @@
 // Generated from dsl/tools.biome
-// source-sha256=53aa1cf01043636cf42d8bae43b5825e5fd52ce67c0b01b759e6219c5cff1f7b
+// source-sha256=18b64e1c4ab88290c467f3e9a2149670662d65054362b07bc19879b46af24edd
 // Edit the source, then run biome generate.
 
 // identifier = PascalCase of the wire key of dsl/tools.biome; LOCAL args have no accessor.
@@ -980,8 +980,8 @@ internal static class TestStepArgs
 }
 internal static class TimelineArgs
 {
-    internal static string Path(string args) => JsonHelper.ExtractString(args, "path");
     internal static string Action(string args) => JsonHelper.RequireString(args, "action");
+    internal static string Path(string args) => JsonHelper.ExtractString(args, "path");
     internal static string Track(string args) => JsonHelper.ExtractString(args, "track");
     internal static string TrackType(string args) => JsonHelper.ExtractString(args, "track_type");
     internal static string Clip(string args) => JsonHelper.ExtractString(args, "clip");

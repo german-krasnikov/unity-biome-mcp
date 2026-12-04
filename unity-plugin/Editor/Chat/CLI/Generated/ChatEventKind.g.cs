@@ -70,14 +70,19 @@ namespace UnityMCP.Editor.Chat
     public sealed class KindNote
     {
         public readonly string Note;
-        public KindNote(string note) { this.Note = note; }
+        public KindNote(string note)
+        {
+            this.Note = note;
+        }
     }
 
     public static class KindNoteRows
     {
         public static readonly KindNote[] All =
         {
-            new KindNote(note: "tool_args_complete and auto_reply are internal protocol signals; all other values correspond to UI factory names in events.biome"),
+            new KindNote(
+                note: "tool_args_complete and auto_reply are internal protocol signals; all other values correspond to UI factory names in events.biome"
+            ),
         };
     }
 }

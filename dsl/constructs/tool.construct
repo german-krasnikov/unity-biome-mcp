@@ -40,11 +40,15 @@ CONSTRUCT TOOL VERSION 1 IR 1 SCOPE project
   ITEM DOC <line:string>
   ITEM READ <action:match([a-z][a-z0-9_]*) UNIQUE>
   ITEM ACTION <act:match([a-z][a-z0-9_]*(-[a-z0-9_]+)*) UNIQUE> [<read:enum(READ)>] [<hint:string>] [METHOD <method:string>]
-  ITEM ARG <aname:match([A-Za-z][A-Za-z0-9_]*) UNIQUE> <atype:enum(str|ostr|int|oint|float|ofloat|bool|obool|Any)> [DEFAULT <default:match([A-Za-z0-9_.+-]+)> [<omit:enum(OMIT)>]] [DEFAULT_TEXT <dtext:string> [<omit2:enum(OMIT)>]] [<raw:enum(RAW)>] [<local:enum(LOCAL)>] [WIRE <wname:string>] [EXAMPLE <example:string>] [ROLE <role:enum(target|prop|value|name|newname)>] [<adesc:string>]
+  ITEM ARG <aname:match([A-Za-z][A-Za-z0-9_]*) UNIQUE> <atype:enum(str|ostr|int|oint|float|ofloat|bool|obool|Any)> [DEFAULT <default:match([A-Za-z0-9_.+-]+)> [<omit:enum(OMIT)>]] [DEFAULT_TEXT <dtext:string> [<omit2:enum(OMIT)>]] [<raw:enum(RAW)>] [<local:enum(LOCAL)>] [WIRE <wname:string>] [<wireopt:enum(WIRE_OPTIONAL)>] [EXAMPLE <example:string>] [ROLE <role:enum(target|prop|value|name|newname)>] [<adesc:string>]
   ITEM VERB <vtext:string>
   ITEM EXPECT <mode:enum(token|bool_arg|arg_echo)> <tokens:string> [<strict:enum(STRICT)>] [ARG <argname:match([a-z][a-z0-9_]*)>]
   EXAMPLES tool.examples
   DECLARE
+  ENSURE (COUNT ARG WHERE it.has_wireopt AND it.atype != "str") == 0 ELSE "WIRE_OPTIONAL requires a public string argument"
+  ENSURE (COUNT ARG WHERE it.has_wireopt AND it.has_default) == 0 ELSE "WIRE_OPTIONAL is for required public arguments"
+  ENSURE (COUNT ARG WHERE it.has_wireopt AND it.has_dtext) == 0 ELSE "WIRE_OPTIONAL is for required public arguments"
+  ENSURE (COUNT ARG WHERE it.has_wireopt AND it.has_local) == 0 ELSE "WIRE_OPTIONAL requires a wire argument"
   ENSURE (COUNT ARG WHERE it.has_local AND it.has_wname) == 0 ELSE "ARG may not set both LOCAL and WIRE"
   ENSURE (COUNT ARG WHERE it.has_default AND it.has_dtext) == 0 ELSE "ARG may not set both DEFAULT and DEFAULT_TEXT"
   ENSURE effect == RO OR (ANY TAG WHERE it.tag IN {reflect_silent, reflect_noerror, reflect_custom}) OR COUNT EXPECT > 0 ELSE "a write tool needs a reflect decision: TAG reflect_silent/reflect_noerror/reflect_custom, or EXPECT"
@@ -253,11 +257,14 @@ CONSTRUCT TOOL VERSION 1 IR 1 SCOPE project
                             Runtime = true,
     END
                             Required = string.Join(",", new string[] {
-    EACH ARG WHERE NOT default AND NOT dtext AND NOT local
+    EACH ARG WHERE NOT default AND NOT dtext AND NOT local AND NOT wireopt
                                 "{?wname:{wname}}{!wname:{aname}}",
     END
                             }),
                             Optional = string.Join(",", new string[] {
+    EACH ARG WHERE wireopt AND NOT local
+                                "{?wname:{wname}}{!wname:{aname}}",
+    END
     EACH ARG WHERE default AND NOT local
                                 "{?wname:{wname}}{!wname:{aname}}",
     END
@@ -283,8 +290,11 @@ CONSTRUCT TOOL VERSION 1 IR 1 SCOPE project
   TEMPLATE csargs HEADER "// identifier = PascalCase of the wire key of dsl/tools.biome; LOCAL args have no accessor.\n// A required str/ostr/Any ARG (no DEFAULT/DEFAULT_TEXT) reads through JsonHelper.RequireString, which throws\n// instead of returning null; CommandRegistry's own Required-arg gate already rejects such a request before\n// the handler runs, so this only matters to a caller that invokes the accessor directly.\nnamespace UnityMCP.Editor\n{" FOOTER "}" ESCAPE data
         internal static class {name:PascalCase}Args
         {
-        EACH ARG WHERE NOT default AND NOT dtext AND NOT local
+        EACH ARG WHERE NOT default AND NOT dtext AND NOT local AND NOT wireopt
             {?atype=str:internal static string }{?atype=ostr:internal static string }{?atype=Any:internal static string }{?atype=int:internal static int }{?atype=oint:internal static int? }{?atype=float:internal static float }{?atype=ofloat:internal static float? }{?atype=bool:internal static bool }{?atype=obool:internal static bool? }{?wname:{wname:PascalCase}}{!wname:{aname:PascalCase}}{?atype=str:(string args) => JsonHelper.RequireString(args, "}{?atype=ostr:(string args) => JsonHelper.RequireString(args, "}{?atype=Any:(string args) => JsonHelper.RequireString(args, "}{?atype=int:(string args) => JsonHelper.ExtractInt(args, "}{?atype=oint:(string args) => JsonHelper.ParseOptInt(args, "}{?atype=float:(string args) => JsonHelper.ExtractFloat(args, "}{?atype=ofloat:(string args) => JsonHelper.ParseOptFloat(args, "}{?atype=bool:(string args) => JsonHelper.ExtractString(args, "}{?atype=obool:(string args) => JsonHelper.ParseOptBool(args, "}{?wname:{wname}}{!wname:{aname}}{?atype=str:");}{?atype=ostr:");}{?atype=Any:");}{?atype=int:");}{?atype=oint:");}{?atype=float:");}{?atype=ofloat:");}{?atype=bool:") == "true";}{?atype=obool:");}
+        END
+        EACH ARG WHERE wireopt AND NOT local
+            internal static string {?wname:{wname:PascalCase}}{!wname:{aname:PascalCase}}(string args) => JsonHelper.ExtractString(args, "{?wname:{wname}}{!wname:{aname}}");
         END
         EACH ARG WHERE default AND NOT local
             {?atype=str:internal static string }{?atype=ostr:internal static string }{?atype=Any:internal static string }{?atype=int:internal static int }{?atype=oint:internal static int? }{?atype=float:internal static float }{?atype=ofloat:internal static float? }{?atype=bool:internal static bool }{?atype=obool:internal static bool? }{?wname:{wname:PascalCase}}{!wname:{aname:PascalCase}}{?atype=str:(string args) => JsonHelper.ExtractString(args, "}{?atype=ostr:(string args) => JsonHelper.ExtractString(args, "}{?atype=Any:(string args) => JsonHelper.ExtractString(args, "}{?atype=int:(string args) => JsonHelper.ExtractInt(args, "}{?atype=oint:(string args) => JsonHelper.ParseOptInt(args, "}{?atype=float:(string args) => JsonHelper.ExtractFloat(args, "}{?atype=ofloat:(string args) => JsonHelper.ParseOptFloat(args, "}{?atype=bool:(string args) => JsonHelper.ExtractString(args, "}{?atype=obool:(string args) => JsonHelper.ParseOptBool(args, "}{?wname:{wname}}{!wname:{aname}}{?atype=str:");}{?atype=ostr:");}{?atype=Any:");}{?atype=int:", {default});}{?atype=oint:");}{?atype=float:");}{?atype=ofloat:");}{?atype=bool:") == "true";}{?atype=obool:");}
