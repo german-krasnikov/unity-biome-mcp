@@ -1,17 +1,37 @@
 # Unity Biome MCP
 
-Inspect and edit live Unity scenes from an MCP client or from chat inside Unity.
-Run Play Mode tests and capture screenshots without leaving the same workflow.
+Inspect and edit Unity scenes from your terminal with `ubiome`. The same tools
+are available to MCP clients and in-editor chat.
 
-## First result: read your scene hierarchy
+## Read your scene from the terminal
 
-With Unity open outside Prefab Mode and a client connected, ask:
+With the [Unity plugin installed](#quick-start) and your project open outside
+Prefab Mode, run:
 
-> Read the hierarchy of the loaded Unity scenes at depth 2 and summarize their root GameObjects.
+```sh
+ubiome get_scene_tree depth=2
+```
 
-The client calls `get_scene_tree(depth=2)` and reads the loaded scenes, including
-additive scenes, without changing them. To scope a multi-scene read to one loaded scene, pass its
-name with `get_scene_tree(depth=2, scene="Main")`.
+The command prints the loaded scene hierarchy. For example, a scene with two
+root objects can include these lines (names and references depend on your scene):
+
+```text
+Main Camera &1
+Directional Light &2
+```
+
+Install the CLI once with [uv](https://docs.astral.sh/uv/) and Git:
+
+```sh
+uv tool install 'git+https://github.com/german-krasnikov/unity-biome-mcp.git@master#subdirectory=server'
+```
+
+You can check the command before opening Unity:
+
+```console
+$ ubiome get_scene_tree depth=2 --dry-run
+[dry-run] get_scene_tree {'depth': 2}
+```
 
 [Quick Start](#quick-start) · [Documentation](https://german-krasnikov.github.io/unity-biome-mcp/) · [Browser demos](https://german-krasnikov.github.io/biome-html/unity/) · [Releases](https://github.com/german-krasnikov/unity-biome-mcp/releases)
 
@@ -26,12 +46,12 @@ separately for source development or optional Codex skill synchronization.
    ```text
    https://github.com/german-krasnikov/unity-biome-mcp.git?path=unity-plugin#master
    ```
-2. Wait for the package to compile. Open **MCP > Setup Wizard**, choose your client,
-   and follow its instructions. Before restarting the client, point its server
-   entry at the [development server](docs/getting-started/index.md#use-the-development-server).
-   The Wizard does not perform an end-to-end connection test.
-3. Keep the Unity project open and send the [first prompt](#first-result-read-your-scene-hierarchy).
-   If it fails, open **MCP > Status > Diagnose** in Unity.
+2. Wait for the package to compile. Keep the project open and run
+   `ubiome get_scene_tree depth=2` in your terminal. If the connection fails,
+   open **MCP > Status > Diagnose** in Unity or run `ubiome doctor`.
+3. To use a desktop MCP client as well, open **MCP > Setup Wizard**, choose your
+   client, and point its server entry at the [development server](docs/getting-started/index.md#use-the-development-server)
+   before restarting it. Ask the client to read the loaded scenes at depth 2.
 
 For manual setup, see the [client guides](docs/install/index.md). For in-editor
 chat, use the [local package setup](docs/getting-started/index.md#in-unity-chat)
@@ -39,19 +59,6 @@ so the relay runs the matching server. You do not need external-client
 configuration for this path. For manual OpenCode setup, use its client-specific
 configuration instead of the Wizard’s standard clipboard JSON. See the
 [OpenCode guide](docs/install/opencode.md#external-mcp-client).
-
-With an editor running, you can make the read-only call from a terminal instead:
-
-```bash
-uvx --from 'git+https://github.com/german-krasnikov/unity-biome-mcp.git@master#subdirectory=server' \
-  unity-biome-mcp call get_scene_tree depth=2
-```
-
-Append `--dry-run` to check the arguments without reaching Unity, or replace
-`call get_scene_tree depth=2` with `doctor` for diagnostics. See
-[Getting Started](docs/getting-started/index.md) for platform and recovery details.
-For frequent CLI use, install the same package source once with `uv tool install`
-to put `unity-biome-mcp` on your `PATH`.
 
 <details>
 <summary>Local source installation</summary>
