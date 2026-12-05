@@ -12,13 +12,39 @@ Prefab Mode, run:
 ubiome get_scene_tree depth=2
 ```
 
-The command prints the loaded scene hierarchy. For example, a scene with two
-root objects can include these lines (names and references depend on your scene):
+Output from the included SampleScene (first six lines; references vary by session):
 
 ```text
-Main Camera &1
-Directional Light &2
+Main Camera &asK
+Global Light 2D &asW
+House &axs
+│  ├─ Floor &arq
+│  ├─ WallBack &axC
+│  ├─ WallFrontL &ato
 ```
+
+<details>
+<summary>Watch five terminal tasks</summary>
+
+![Animated terminal session with five verified tasks](examples/terminal/terminal.svg)
+
+</details>
+
+<details>
+<summary>See the same tasks in a Claude Desktop conversation</summary>
+
+Illustrated conversations using recorded Unity tool results. The first response shows an excerpt.
+
+![Illustrated conversation using the captured results](examples/terminal/chat.svg)
+
+</details>
+
+<details>
+<summary>Copy the commands and read the complete output</summary>
+
+[Open the five text walkthroughs and their prerequisites](examples/terminal/README.md).
+
+</details>
 
 Install the CLI once with [uv](https://docs.astral.sh/uv/) and Git:
 
