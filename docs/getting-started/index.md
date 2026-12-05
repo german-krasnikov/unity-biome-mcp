@@ -30,7 +30,7 @@ The plugin starts on port `9500` by default and automatically selects another av
 3. Enter:
 
    ```text
-   https://github.com/german-krasnikov/unity-biome-mcp.git?path=unity-plugin#feature/core-abc-wiring
+   https://github.com/german-krasnikov/unity-biome-mcp.git?path=unity-plugin#master
    ```
 
 4. Wait for Unity to import the package and finish compiling.
@@ -51,8 +51,8 @@ The package starts the Unity-side server and maintains these project-local clien
 | Junie | `.junie/mcp/mcp.json` |
 
 Generated entries normally pin the server to the installed package version
-tag. This feature branch still declares the same version as an earlier tag,
-so follow [the feature server setup](#use-the-feature-branch-server) before
+tag. The development branch still declares the same version as an earlier tag,
+so follow [the development server setup](#use-the-development-server) before
 testing an external client. Unity checks generated ownership markers before
 refreshing a client entry and preserves unrelated server entries.
 
@@ -69,13 +69,13 @@ clients; it does not test the connection.
 
 Use the flow that matches your client.
 
-### Use the feature branch server
+### Use the development server
 
 After the Wizard configures an external client, edit only the server source
 in its Unity Biome MCP entry. Replace the URL after `--from` with:
 
 ```text
-git+https://github.com/german-krasnikov/unity-biome-mcp.git@feature/core-abc-wiring#subdirectory=server
+git+https://github.com/german-krasnikov/unity-biome-mcp.git@master#subdirectory=server
 ```
 
 Keep the client’s existing configuration format and other arguments, then
@@ -111,7 +111,7 @@ For a backend configured through its own settings UI, the Wizard shows the requi
 
 Use the CLI from a source checkout when you prefer a user-level configuration
 or when the client does not discover the project-local file. From the root
-of a checkout on `feature/core-abc-wiring`, run:
+of a checkout on `master`, run:
 
 ```bash
 uv run --project server unity-biome-mcp configure --tool claude-code
@@ -140,12 +140,12 @@ perform one.
 ### In-Unity Chat
 
 Git-package installs pin the Chat relay to the package version tag. To run
-Chat from this feature branch:
+Chat from the development checkout:
 
 1. Clone the branch:
 
    ```bash
-   git clone --branch feature/core-abc-wiring https://github.com/german-krasnikov/unity-biome-mcp.git
+   git clone --branch master https://github.com/german-krasnikov/unity-biome-mcp.git
    ```
 
 2. In Unity Package Manager, replace the Git package with **Add package from
@@ -166,7 +166,7 @@ an external client configuration. Continue with [Using MCP Chat](../chat/index.m
 
 Use the CLI for quick checks and scripts. Keep the Unity project open with the plugin running. The examples assume a build of this branch is on your `PATH`. Otherwise,
 prefix each command with `uvx --from '<feature-server-url>'` and substitute
-the [feature server URL](#use-the-feature-branch-server).
+the [development server URL](#use-the-development-server).
 
 ```bash
 unity-biome-mcp port                                  # print the active Unity port
@@ -208,7 +208,7 @@ Start in Unity:
 For a deeper terminal check, run:
 
 ```bash
-uvx --from 'git+https://github.com/german-krasnikov/unity-biome-mcp.git@feature/core-abc-wiring#subdirectory=server' \
+uvx --from 'git+https://github.com/german-krasnikov/unity-biome-mcp.git@master#subdirectory=server' \
   unity-biome-mcp doctor
 ```
 

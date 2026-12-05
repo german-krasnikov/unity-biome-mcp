@@ -24,18 +24,18 @@ separately for source development or optional Codex skill synchronization.
 
 1. In Unity, open **Window > Package Manager > + > Add package from git URL**:
    ```text
-   https://github.com/german-krasnikov/unity-biome-mcp.git?path=unity-plugin#feature/core-abc-wiring
+   https://github.com/german-krasnikov/unity-biome-mcp.git?path=unity-plugin#master
    ```
 2. Wait for the package to compile. Open **MCP > Setup Wizard**, choose your client,
    and follow its instructions. Before restarting the client, point its server
-   entry at the [feature branch](docs/getting-started/index.md#use-the-feature-branch-server).
+   entry at the [development server](docs/getting-started/index.md#use-the-development-server).
    The Wizard does not perform an end-to-end connection test.
 3. Keep the Unity project open and send the [first prompt](#first-result-read-your-scene-hierarchy).
    If it fails, open **MCP > Status > Diagnose** in Unity.
 
 For manual setup, see the [client guides](docs/install/index.md). For in-editor
 chat, use the [local package setup](docs/getting-started/index.md#in-unity-chat)
-so the relay runs this branch’s server. You do not need external-client
+so the relay runs the matching server. You do not need external-client
 configuration for this path. For manual OpenCode setup, use its client-specific
 configuration instead of the Wizard’s standard clipboard JSON. See the
 [OpenCode guide](docs/install/opencode.md#external-mcp-client).
@@ -43,7 +43,7 @@ configuration instead of the Wizard’s standard clipboard JSON. See the
 With an editor running, you can make the read-only call from a terminal instead:
 
 ```bash
-uvx --from 'git+https://github.com/german-krasnikov/unity-biome-mcp.git@feature/core-abc-wiring#subdirectory=server' \
+uvx --from 'git+https://github.com/german-krasnikov/unity-biome-mcp.git@master#subdirectory=server' \
   unity-biome-mcp call get_scene_tree depth=2
 ```
 
@@ -59,7 +59,7 @@ to put `unity-biome-mcp` on your `PATH`.
 Use Git and Python 3.14 or newer. From a new checkout:
 
 ```bash
-git clone --branch feature/core-abc-wiring https://github.com/german-krasnikov/unity-biome-mcp.git
+git clone --branch master https://github.com/german-krasnikov/unity-biome-mcp.git
 cd unity-biome-mcp
 python install.py setup
 python install.py configure --tool claude-code

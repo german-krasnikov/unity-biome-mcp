@@ -18,7 +18,7 @@ MCP-compatible AI clients.
 3. Enter:
 
    ```text
-   https://github.com/german-krasnikov/unity-biome-mcp.git?path=unity-plugin#feature/core-abc-wiring
+   https://github.com/german-krasnikov/unity-biome-mcp.git?path=unity-plugin#master
    ```
 
 4. Wait for Unity to finish importing and compiling the package.
@@ -27,7 +27,7 @@ MCP-compatible AI clients.
 For this development branch, use the same Git ref for the Python server. If
 your client configuration launches the server with `uvx --from`, set the
 package source to
-`git+https://github.com/german-krasnikov/unity-biome-mcp.git@feature/core-abc-wiring#subdirectory=server`.
+`git+https://github.com/german-krasnikov/unity-biome-mcp.git@master#subdirectory=server`.
 Unity's generated configuration normally selects a release tag by package version.
 
 For In-Unity Chat on this branch, clone the branch and choose **Add package
@@ -56,7 +56,7 @@ agents, and a Claude-to-Codex conversion script.
 The installer checks ownership and conflicts before replacement, preserves
 modified legacy files for review, and writes its version marker only after the
 requested installation and Codex sync succeed. Read the
-[AI Skills and Agents guide](https://github.com/german-krasnikov/unity-biome-mcp/blob/feature/core-abc-wiring/docs/install/ai-skills.md)
+[AI Skills and Agents guide](https://github.com/german-krasnikov/unity-biome-mcp/blob/master/docs/install/ai-skills.md)
 before overwriting existing project guidance.
 
 ## Main Editor Surfaces
@@ -70,10 +70,10 @@ before overwriting existing project guidance.
 
 ## Documentation
 
-- [Getting Started](https://github.com/german-krasnikov/unity-biome-mcp/blob/feature/core-abc-wiring/docs/getting-started/index.md)
-- [Client Guides](https://github.com/german-krasnikov/unity-biome-mcp/blob/feature/core-abc-wiring/docs/install/index.md)
-- [Tool Guide](https://github.com/german-krasnikov/unity-biome-mcp/blob/feature/core-abc-wiring/docs/features/tool-guide.md)
-- [Diagnostics](https://github.com/german-krasnikov/unity-biome-mcp/blob/feature/core-abc-wiring/docs/tools/diagnostics.md)
+- [Getting Started](https://github.com/german-krasnikov/unity-biome-mcp/blob/master/docs/getting-started/index.md)
+- [Client Guides](https://github.com/german-krasnikov/unity-biome-mcp/blob/master/docs/install/index.md)
+- [Tool Guide](https://github.com/german-krasnikov/unity-biome-mcp/blob/master/docs/features/tool-guide.md)
+- [Diagnostics](https://github.com/german-krasnikov/unity-biome-mcp/blob/master/docs/tools/diagnostics.md)
 
 ## Troubleshooting
 
@@ -86,4 +86,4 @@ before overwriting existing project guidance.
 
 The TCP bridge uses length-prefixed UTF-8 JSON over localhost. Protocol and
 extension details are documented in the repository's
-[developer guides](https://github.com/german-krasnikov/unity-biome-mcp/tree/feature/core-abc-wiring/docs/plugins).
+[developer guides](https://github.com/german-krasnikov/unity-biome-mcp/tree/master/docs/plugins).
