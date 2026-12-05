@@ -47,8 +47,8 @@ def _register_all_names(monkeypatch) -> list[str]:
 # One concrete tool name per excluded category (SCENE, COMPONENTS, ASSETS, MEDIA,
 # UITOOLKIT, UGUI) and one CORE witness, used as a spot check rather than re-deriving
 # the full 65-name list this test does not own.
-_GD_WITNESSES = ("delete_object", "wire_event", "material", "screenshot", "inspect_uitk", "create_ui")
-_CORE_WITNESS = "create_object"
+_GD_WITNESSES = ("delete_node", "wire_event", "material", "screenshot", "inspect_uitk", "create_ui")
+_CORE_WITNESS = "create_node"
 
 
 def test_register_all_boots_clean_with_gd_tools_default(monkeypatch):

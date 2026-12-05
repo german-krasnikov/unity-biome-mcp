@@ -8,14 +8,14 @@ MAX_LINES = 50
 
 
 def declared_paths(plan: str, scene_paths: set[str]) -> set[str]:
-    """Paths that exist in the scene, plus every path any create_object line of `plan` declares."""
+    """Paths that exist in the scene, plus every path any create_node line of `plan` declares."""
     declared: set[str] = set(scene_paths)
     for line in plan.strip().splitlines():
         line = line.strip()
         if not line:
             continue
         cmd, kv = _parse_line(line)
-        if cmd == "create_object":
+        if cmd == "create_node":
             name = kv.get("name", "")
             parent = kv.get("parent", "")
             parent_norm = (parent if parent.startswith("/") else f"/{parent}") if parent else ""
@@ -42,7 +42,7 @@ def plan_verdict(plan: str, scene_paths: set[str]) -> tuple[str, str | None]:
         allowed = cmd in ALLOWED and cmd not in FORBIDDEN
         sig = ALLOWED.get(cmd, {"required": set()})
         missing_required = sum(1 for req_key in sig["required"] if req_key not in kv)
-        is_create = cmd == "create_object"
+        is_create = cmd == "create_node"
         has_path = "path" in kv
         path_declared = has_path and kv.get("path") in declared
 

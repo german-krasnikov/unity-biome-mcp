@@ -6,7 +6,7 @@ from unittest.mock import AsyncMock, Mock, patch
 from fastmcp.exceptions import ToolError
 from unity_mcp.bridge import UnityBridge
 from unity_mcp.server import search_scene, scene
-from unity_mcp.tools.scene import get_hierarchy
+from unity_mcp.tools.scene import get_scene_tree
 
 
 def make_response(data=None, ok=True, err=None, msg_id="0001"):
@@ -125,7 +125,7 @@ async def test_scene_save_error_raises_tool_error(mock_bridge):
 
 
 async def test_get_hierarchy_error_raises_tool_error(mock_bridge):
-    """get_hierarchy raises ToolError when Unity returns ok=False."""
+    """get_scene_tree raises ToolError when Unity returns ok=False."""
     mock_bridge.send = AsyncMock(return_value={"ok": False, "err": "Scene not loaded"})
     with pytest.raises(ToolError, match="Scene not loaded"):
-        await get_hierarchy()
+        await get_scene_tree()

@@ -55,26 +55,26 @@ def test_core_tool_has_description(tool_name):
 
 
 def test_get_console_cross_refs_compile_errors():
-    """get_console docstring must mention compile_errors to avoid confusion with get_compile_errors."""
-    from unity_mcp.tools.console import get_console
-    assert "compile_error" in (get_console.__doc__ or "").lower(), (
-        "get_console docstring must cross-ref 'compile_errors' (use get_compile_errors for that)"
+    """get_console_logs docstring must mention compile_errors to avoid confusion with get_compile_errors."""
+    from unity_mcp.tools.console import get_console_logs
+    assert "compile_error" in (get_console_logs.__doc__ or "").lower(), (
+        "get_console_logs docstring must cross-ref 'compile_errors' (use get_compile_errors for that)"
     )
 
 
 def test_get_hierarchy_cross_refs_search_scene():
-    """get_hierarchy docstring must mention search_scene to guide filtering use-case."""
-    from unity_mcp.tools.scene import get_hierarchy
-    assert "search_scene" in (get_hierarchy.__doc__ or "").lower(), (
-        "get_hierarchy docstring must cross-ref 'search_scene' for filtered lookups"
+    """get_scene_tree docstring must mention search_scene to guide filtering use-case."""
+    from unity_mcp.tools.scene import get_scene_tree
+    assert "search_scene" in (get_scene_tree.__doc__ or "").lower(), (
+        "get_scene_tree docstring must cross-ref 'search_scene' for filtered lookups"
     )
 
 
 def test_do_cross_refs_batch():
     """do docstring must mention batch to clarify its implementation strategy."""
     from unity_mcp.tools.do_tool import do
-    assert "batch" in (do.__doc__ or "").lower(), (
-        "do docstring must mention 'batch' to distinguish from direct tool calls"
+    assert "execute_batch" in (do.__doc__ or "").lower(), (
+        "do docstring must mention 'execute_batch' to distinguish from direct tool calls"
     )
 
 

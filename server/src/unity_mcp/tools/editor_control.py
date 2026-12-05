@@ -13,7 +13,7 @@ from .generated.catalog_tools import (  # noqa: F401
     get_selection,
     ping_object,
     tools,
-    undo_last,
+    undo,
 )
 
 _send = None

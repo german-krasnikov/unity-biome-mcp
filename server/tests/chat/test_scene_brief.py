@@ -27,14 +27,14 @@ def test_scene_brief_enabled_by_env(monkeypatch):
 def test_scene_brief_should_inject_first_call():
     brief = _make_brief()
     brief.brief = "scene has 5 objects"
-    assert brief.should_inject("get_hierarchy")
+    assert brief.should_inject("get_scene_tree")
 
 
 def test_scene_brief_not_inject_second_call():
     brief = _make_brief()
     brief.brief = "scene has 5 objects"
     brief.mark_injected()
-    assert not brief.should_inject("get_hierarchy")
+    assert not brief.should_inject("get_scene_tree")
 
 
 def test_scene_brief_not_inject_meta_commands():
@@ -46,7 +46,7 @@ def test_scene_brief_not_inject_meta_commands():
 
 def test_scene_brief_not_inject_when_no_brief():
     brief = _make_brief()
-    assert not brief.should_inject("get_hierarchy")
+    assert not brief.should_inject("get_scene_tree")
 
 
 def test_scene_brief_reset_clears_cache():
@@ -55,7 +55,7 @@ def test_scene_brief_reset_clears_cache():
     brief.mark_injected()
     brief.reset()
     assert brief.brief is None
-    assert brief.should_inject("get_hierarchy") is False  # no brief to inject
+    assert brief.should_inject("get_scene_tree") is False  # no brief to inject
 
 
 async def test_scene_brief_ensure_calls_send_raw(monkeypatch):
@@ -70,8 +70,8 @@ async def test_scene_brief_ensure_calls_send_raw(monkeypatch):
 
     result = await brief.ensure(fake_send)
 
-    assert "get_hierarchy" in call_log
-    assert "get_console" in call_log
+    assert "get_scene_tree" in call_log
+    assert "get_console_logs" in call_log
     assert "editor" in call_log
     assert result is not None
     assert "HIERARCHY:" in result
@@ -80,13 +80,13 @@ async def test_scene_brief_ensure_calls_send_raw(monkeypatch):
 
 
 async def test_scene_brief_ensure_uses_problem_levels(monkeypatch):
-    """Issue 27: get_console call inside ensure() must scan Error+Exception+Assert."""
+    """Issue 27: get_console_logs call inside ensure() must scan Error+Exception+Assert."""
     monkeypatch.setenv("UNITY_MCP_SCENE_BRIEF", "1")
     brief = _make_brief()
     seen_args = {}
 
     async def fake_send(cmd, args, **kw):
-        if cmd == "get_console":
+        if cmd == "get_console_logs":
             seen_args["level"] = args["level"]
         return f"data:{cmd}"
 

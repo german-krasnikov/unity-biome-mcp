@@ -23,14 +23,14 @@ def test_lesson_store_load_corrupt_file_empty(tmp_path):
 def test_lesson_store_add_persists(tmp_path):
     p = tmp_path / "lessons.json"
     store = LessonStore(p)
-    lesson = Lesson("abc123", "set_property", "set_property path=X", "Error", "use correct path", 1, time.time())
+    lesson = Lesson("abc123", "set_component_property", "set_component_property path=X", "Error", "use correct path", 1, time.time())
     store.add(lesson)
     store.flush()
 
     store2 = LessonStore(p)
     found = store2.find_by_sig("abc123")
     assert found is not None
-    assert found.cmd == "set_property"
+    assert found.cmd == "set_component_property"
 
 
 def test_lesson_store_add_updates_hits_if_exists(tmp_path):
@@ -85,11 +85,11 @@ def test_lesson_store_hint_for_returns_known_pattern(tmp_path):
     # Compute correct sig for these exact args
     import hashlib
     args = {"path": "/X"}
-    sig = hashlib.md5(f"set_property:{json.dumps(args, sort_keys=True)}".encode()).hexdigest()[:12]
-    lesson = Lesson(sig, "set_property", "set_property on /X", "Error 42", "fix it", 3, time.time())
+    sig = hashlib.md5(f"set_component_property:{json.dumps(args, sort_keys=True)}".encode()).hexdigest()[:12]
+    lesson = Lesson(sig, "set_component_property", "set_component_property on /X", "Error 42", "fix it", 3, time.time())
     store.add(lesson)
 
-    hint = store.hint_for("set_property", args)
+    hint = store.hint_for("set_component_property", args)
     assert hint is not None
     assert "LESSON" in hint
     assert "fix it" in hint
@@ -100,10 +100,10 @@ def test_lesson_store_hint_for_low_hits_returns_none(tmp_path):
     store = LessonStore(p)
     import hashlib
     args = {"path": "/Y"}
-    sig = hashlib.md5(f"set_property:{json.dumps(args, sort_keys=True)}".encode()).hexdigest()[:12]
-    lesson = Lesson(sig, "set_property", "pattern", "err", "fix", 1, time.time())  # hits=1 < 2
+    sig = hashlib.md5(f"set_component_property:{json.dumps(args, sort_keys=True)}".encode()).hexdigest()[:12]
+    lesson = Lesson(sig, "set_component_property", "pattern", "err", "fix", 1, time.time())  # hits=1 < 2
     store.add(lesson)
-    assert store.hint_for("set_property", args) is None
+    assert store.hint_for("set_component_property", args) is None
 
 
 # ── LessonRecorder ──────────────────────────────────────────────────────────
@@ -113,9 +113,9 @@ def test_lesson_recorder_3_failures_emits_lesson(tmp_path):
     recorder = LessonRecorder(store)
     args = {"path": "/Bad"}
     for _ in range(3):
-        recorder.record("set_property", args, "Error: something failed", ok=False)
+        recorder.record("set_component_property", args, "Error: something failed", ok=False)
     import hashlib
-    sig = hashlib.md5(f"set_property:{json.dumps(args, sort_keys=True)}".encode()).hexdigest()[:12]
+    sig = hashlib.md5(f"set_component_property:{json.dumps(args, sort_keys=True)}".encode()).hexdigest()[:12]
     assert store.find_by_sig(sig) is not None
 
 
@@ -123,12 +123,12 @@ def test_lesson_recorder_success_resets_counter(tmp_path):
     store = LessonStore(tmp_path / "l.json")
     recorder = LessonRecorder(store)
     args = {"path": "/X"}
-    recorder.record("set_property", args, "Error", ok=False)
-    recorder.record("set_property", args, "Error", ok=False)
-    recorder.record("set_property", args, "ok result", ok=True)
+    recorder.record("set_component_property", args, "Error", ok=False)
+    recorder.record("set_component_property", args, "Error", ok=False)
+    recorder.record("set_component_property", args, "ok result", ok=True)
     # Only 2 failures before reset — no lesson yet
     import hashlib
-    sig = hashlib.md5(f"set_property:{json.dumps(args, sort_keys=True)}".encode()).hexdigest()[:12]
+    sig = hashlib.md5(f"set_component_property:{json.dumps(args, sort_keys=True)}".encode()).hexdigest()[:12]
     assert store.find_by_sig(sig) is None
 
 
@@ -180,10 +180,10 @@ def test_recent_fails_prune_after_1h(tmp_path):
     now = time.time()
     # Inject stale fail directly (2h ago)
     import hashlib, json as _json
-    sig = hashlib.md5(f"set_property:{_json.dumps(args, sort_keys=True)}".encode()).hexdigest()[:12]
+    sig = hashlib.md5(f"set_component_property:{_json.dumps(args, sort_keys=True)}".encode()).hexdigest()[:12]
     recorder._recent_fails[sig] = (2, now - 7201)  # count=2, ts=2h ago
     # Record a new success — prune happens during record()
-    recorder.record("set_property", args, "ok", ok=True)
+    recorder.record("set_component_property", args, "ok", ok=True)
     assert sig not in recorder._recent_fails
 
 
@@ -193,7 +193,7 @@ def test_recent_fails_not_pruned_within_1h(tmp_path):
     recorder = LessonRecorder(store)
     args = {"path": "/Y"}
     import hashlib, json as _json
-    sig = hashlib.md5(f"set_property:{_json.dumps(args, sort_keys=True)}".encode()).hexdigest()[:12]
+    sig = hashlib.md5(f"set_component_property:{_json.dumps(args, sort_keys=True)}".encode()).hexdigest()[:12]
     recorder._recent_fails[sig] = (2, time.time() - 1800)  # 30 min ago
-    recorder.record("set_property", {"path": "/other"}, "ok", ok=True)  # unrelated
+    recorder.record("set_component_property", {"path": "/other"}, "ok", ok=True)  # unrelated
     assert sig in recorder._recent_fails

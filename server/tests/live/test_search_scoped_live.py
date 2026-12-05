@@ -16,9 +16,9 @@ async def test_live_search_scene_scoped(bridge):
     child = f"Live_Scoped_Child_{uuid.uuid4().hex[:6]}"
     sibling = f"Live_Scoped_Sibling_{uuid.uuid4().hex[:6]}"
 
-    await bridge.send("create_object", {"name": parent})
-    await bridge.send("create_object", {"name": child, "parent": "/" + parent})
-    await bridge.send("create_object", {"name": sibling})
+    await bridge.send("create_node", {"name": parent})
+    await bridge.send("create_node", {"name": child, "parent": "/" + parent})
+    await bridge.send("create_node", {"name": sibling})
     try:
         result = await bridge.send("search_scene", {"query": "Live_Scoped_", "root": "/" + parent})
         data = strip_markers(result.get("data", "") if isinstance(result, dict) else str(result))

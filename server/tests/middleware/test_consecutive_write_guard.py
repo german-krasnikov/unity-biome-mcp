@@ -34,18 +34,18 @@ def test_transition_run_playtest_suite_does_not_increment_consecutive_writes():
 def test_transition_playtest_resets_write_count_after_real_write():
     """Playtest following a real write must reset the counter to 0."""
     mw = Middleware()
-    mw.transition("set_property", {})  # real write → count = 1
+    mw.transition("set_component_property", {})  # real write → count = 1
     assert mw._consecutive_writes == 1
     mw.transition("run_playtest", {})  # playtest → should reset
     assert mw._consecutive_writes == 0
 
 
 def test_transition_real_scene_mutations_still_trigger_guard():
-    """Actual scene mutations (set_property × 3) must still trigger the guard."""
+    """Actual scene mutations (set_component_property × 3) must still trigger the guard."""
     mw = Middleware()
-    mw.transition("set_property", {})
-    mw.transition("set_property", {})
-    result = mw.transition("set_property", {})
+    mw.transition("set_component_property", {})
+    mw.transition("set_component_property", {})
+    result = mw.transition("set_component_property", {})
     assert result is not None
     assert "consecutive writes" in result
 

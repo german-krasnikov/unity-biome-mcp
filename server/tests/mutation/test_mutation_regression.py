@@ -94,7 +94,7 @@ async def test_body_patch_retained_instance_202(owned_canary, mutation_sdk):
 
 async def test_ordinary_sync_blocked_while_active(owned_canary, mutation_sdk):
     """S13: with a patch applied and mutation ON, the ordinary public
-    sync_unity() route is denied outright -- typed BLOCKED reason, well
+    sync_compilation() route is denied outright -- typed BLOCKED reason, well
     under a second, epoch and compile stamp both untouched."""
     raw_send = make_raw_send(mutation_sdk.bridge)
     try:
@@ -111,10 +111,10 @@ async def test_ordinary_sync_blocked_while_active(owned_canary, mutation_sdk):
         epoch_before, _, _ = _parse_status(status_before)
         stamp_before = _parse_stamp(status_before)
 
-        # sync_unity's own wire command has no advisory-counter entry, so it
+        # sync_compilation's own wire command has no advisory-counter entry, so it
         # neither triggers nor needs a _quiet() reset here.
         started = time.monotonic()
-        result = await mutation_sdk.sync_unity(timeout=30)
+        result = await mutation_sdk.sync_compilation(timeout=30)
         elapsed = time.monotonic() - started
 
         assert result == _BLOCKED_REASON, result

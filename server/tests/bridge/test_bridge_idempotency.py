@@ -37,7 +37,7 @@ async def test_operation_id_present_in_payload():
 
     bridge._send_with_retry = capture
 
-    await bridge.send("get_hierarchy", {})
+    await bridge.send("get_scene_tree", {})
 
     assert captured, "No payload was sent"
     data = json.loads(captured[0].decode("utf-8"))
@@ -84,7 +84,7 @@ async def test_retry_includes_retry_op_id():
     """
     bridge = UnityBridge(
         port=9999,
-        is_retry_safe=lambda cmd: cmd == "get_hierarchy",
+        is_retry_safe=lambda cmd: cmd == "get_scene_tree",
     )
     writer = MagicMock()
     writer.is_closing.return_value = False
@@ -110,7 +110,7 @@ async def test_retry_includes_retry_op_id():
         return val
 
     payload = json.dumps({
-        "id": "0001", "cmd": "get_hierarchy", "args": {},
+        "id": "0001", "cmd": "get_scene_tree", "args": {},
         "op_id": "safe-op",
     }).encode("utf-8")
 
@@ -121,7 +121,7 @@ async def test_retry_includes_retry_op_id():
         patch.object(bridge_module.asyncio, "sleep", new_callable=AsyncMock),
     ):
         result = await bridge._send_with_retry(
-            "get_hierarchy", payload, "0001", 1.0,
+            "get_scene_tree", payload, "0001", 1.0,
             time.monotonic() + 60, "safe-op",
         )
 
@@ -143,7 +143,7 @@ async def test_retry_hint_promotes_op_id():
     replying with the hint, exactly like the exception-path SENT retry.
 
     Without this, C# DedupRegistry has no retry_op_id to look up on the
-    resend and cannot suppress re-execution, so a mutation (e.g. create_object)
+    resend and cannot suppress re-execution, so a mutation (e.g. create_node)
     may run twice.
 
     Red: the hint branch did `attempt += 1; continue` without rebuilding
@@ -151,7 +151,7 @@ async def test_retry_hint_promotes_op_id():
     """
     bridge = UnityBridge(
         port=9999,
-        is_retry_safe=lambda cmd: cmd == "get_hierarchy",
+        is_retry_safe=lambda cmd: cmd == "get_scene_tree",
     )
     writer = MagicMock()
     writer.is_closing.return_value = False
@@ -174,7 +174,7 @@ async def test_retry_hint_promotes_op_id():
         return read_results.pop(0)
 
     payload = json.dumps({
-        "id": "0001", "cmd": "get_hierarchy", "args": {},
+        "id": "0001", "cmd": "get_scene_tree", "args": {},
         "op_id": "hint-op",
     }).encode("utf-8")
 
@@ -185,7 +185,7 @@ async def test_retry_hint_promotes_op_id():
         patch.object(bridge_module.asyncio, "sleep", new_callable=AsyncMock),
     ):
         result = await bridge._send_with_retry(
-            "get_hierarchy", payload, "0001", 1.0,
+            "get_scene_tree", payload, "0001", 1.0,
             time.monotonic() + 60, "hint-op",
         )
 
@@ -272,8 +272,8 @@ async def test_different_op_ids_same_payload_both_execute():
 
     bridge._send_with_retry = capture
 
-    await bridge.send("set_property", {"path": "/Cube", "value": 42})
-    await bridge.send("set_property", {"path": "/Cube", "value": 42})  # identical args
+    await bridge.send("set_component_property", {"path": "/Cube", "value": 42})
+    await bridge.send("set_component_property", {"path": "/Cube", "value": 42})  # identical args
 
     assert len(set(op_ids)) == 2, f"Same payload must yield distinct op_ids; got {op_ids}"
 
@@ -289,7 +289,7 @@ async def test_same_op_id_returns_cached_result():
         return {"id": msg_id, "ok": True, "data": "cached-value"}
 
     bridge._send_with_retry = capture
-    await bridge.send("set_property", {"path": "/Cube", "value": 42})
+    await bridge.send("set_component_property", {"path": "/Cube", "value": 42})
 
     op_id = captured_op[0]
     status, result = bridge.get_command_status(op_id)
@@ -306,7 +306,7 @@ async def test_dedup_applied_flag_present():
         return {"id": msg_id, "ok": True, "data": "original", "dedup_applied": True}
 
     bridge._send_with_retry = return_dedup
-    result = await bridge.send("set_property", {"path": "/Cube", "value": 42})
+    result = await bridge.send("set_component_property", {"path": "/Cube", "value": 42})
 
     assert result.get("dedup_applied") is True, (
         "dedup_applied flag from C# response must be preserved in bridge output"

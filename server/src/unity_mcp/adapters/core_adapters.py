@@ -194,19 +194,19 @@ class UnitySceneAdapter(ISceneGraph):
         self._send = send
 
     async def get_tree(self, depth: int = -1) -> dict:
-        r = await self._send("get_hierarchy", {"depth": depth})
+        r = await self._send("get_scene_tree", {"depth": depth})
         return {"result": r}
 
     async def find_nodes(self, pattern: str) -> list[dict]:
-        r = await self._send("find_objects", {"pattern": pattern})
+        r = await self._send("find_nodes", {"pattern": pattern})
         return [{"result": r}]
 
     async def create_node(self, node_type: str, name: str, parent_path: str) -> dict:
-        r = await self._send("create_object", {"name": name, "type": node_type, "parent": parent_path})
+        r = await self._send("create_node", {"name": name, "type": node_type, "parent": parent_path})
         return {"result": r}
 
     async def delete_node(self, path: str) -> dict:
-        r = await self._send("delete_object", {"path": path})
+        r = await self._send("delete_node", {"path": path})
         return {"result": r}
 
     async def instance_scene(self, path: str, parent_path: str) -> dict:
@@ -231,7 +231,7 @@ class UnityPropertyAdapter(IPropertySystem):
         return {"result": r}
 
     async def set_property(self, node_path: str, prop: str, value: Any) -> dict:
-        r = await self._send("set_property", {"path": node_path, "prop": prop, "value": str(value)})
+        r = await self._send("set_component_property", {"path": node_path, "prop": prop, "value": str(value)})
         return {"result": r}
 
 
@@ -240,14 +240,14 @@ class UnityConsoleAdapter(IConsoleLog):
         self._send = send
 
     async def get_logs(self, count: int = 50, level: str = "all") -> list[dict]:
-        r = await self._send("get_console", {"count": count, "level": level})
+        r = await self._send("get_console_logs", {"count": count, "level": level})
         return [{"raw": r}]
 
     async def mark(self) -> str:
-        return await self._send("console_mark", {})
+        return await self._send("mark_console", {})
 
     async def get_since(self, mark_id: str) -> list[dict]:
-        r = await self._send("get_console_since", {"mark_id": mark_id})
+        r = await self._send("get_console_logs_since", {"mark_id": mark_id})
         return [{"raw": r}]
 
 
@@ -346,18 +346,18 @@ class UnityNodeOpsAdapter(INodeOps):
         self._send = send
 
     async def rename(self, path: str, new_name: str) -> dict:
-        r = await self._send("rename_object", {"path": path, "name": new_name})
+        r = await self._send("rename_node", {"path": path, "name": new_name})
         return {"result": r}
 
     async def reparent(self, path: str, new_parent: str) -> dict:
-        r = await self._send("set_parent", {"path": path, "parent": new_parent})
+        r = await self._send("reparent_node", {"path": path, "parent": new_parent})
         return {"result": r}
 
     async def duplicate(self, path: str, new_name: str | None = None) -> dict:
         raise NotImplementedError("duplicate not exposed in Unity MCP tools")
 
     async def describe(self, path: str) -> dict:
-        r = await self._send("get_object_detail", {"path": path})
+        r = await self._send("describe_node", {"path": path})
         return {"result": r}
 
     async def call_method(self, path: str, method: str, args: list[Any] | None = None) -> dict:
@@ -399,7 +399,7 @@ class UnityEditorOpsAdapter(IEditorOps):
         self._send = send
 
     async def undo(self) -> dict:
-        r = await self._send("undo_last", {})
+        r = await self._send("undo", {})
         return {"result": r}
 
     async def get_selection(self) -> list[str]:
@@ -432,15 +432,15 @@ class UnityTransformAdapter(ITransformSystem):
         if position:
             args["prop"] = "localPosition"
             args["value"] = f"{position[0]},{position[1]},{position[2]}"
-            await self._send("set_property", args)
+            await self._send("set_component_property", args)
         if rotation:
             args["prop"] = "localEulerAngles"
             args["value"] = f"{rotation[0]},{rotation[1]},{rotation[2]}"
-            await self._send("set_property", args)
+            await self._send("set_component_property", args)
         if scale:
             args["prop"] = "localScale"
             args["value"] = f"{scale[0]},{scale[1]},{scale[2]}"
-            await self._send("set_property", args)
+            await self._send("set_component_property", args)
         return {"result": "ok"}
 
     async def get_spatial_context(self, path: str) -> dict:
@@ -453,7 +453,7 @@ class UnityBatchAdapter(IBatchSystem):
         self._send = send
 
     async def execute_batch(self, commands: list[dict]) -> dict:
-        return await self._send("batch", {"commands": commands})
+        return await self._send("execute_batch", {"commands": commands})
 
 
 class UnityVerifyAdapter(IVerifySystem):

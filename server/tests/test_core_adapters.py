@@ -252,7 +252,7 @@ class TestUnityTimelineAdapter:
 class TestUnitySceneAdapter:
     @pytest.fixture
     def send(self):
-        return FakeSend({"get_hierarchy": "Root\n  Child", "scene": "ok", "find_objects": "/Cube", "create_object": "created", "delete_object": "deleted"})
+        return FakeSend({"get_scene_tree": "Root\n  Child", "scene": "ok", "find_nodes": "/Cube", "create_node": "created", "delete_node": "deleted"})
 
     @pytest.fixture
     def adapter(self, send):
@@ -260,19 +260,19 @@ class TestUnitySceneAdapter:
 
     async def test_get_tree(self, adapter, send):
         await adapter.get_tree(depth=3)
-        assert send.calls[-1] == ("get_hierarchy", {"depth": 3})
+        assert send.calls[-1] == ("get_scene_tree", {"depth": 3})
 
     async def test_find_nodes(self, adapter, send):
         await adapter.find_nodes("Cube*")
-        assert send.calls[-1] == ("find_objects", {"pattern": "Cube*"})
+        assert send.calls[-1] == ("find_nodes", {"pattern": "Cube*"})
 
     async def test_create_node(self, adapter, send):
         await adapter.create_node("Cube", "MyCube", "/Root")
-        assert send.calls[-1] == ("create_object", {"name": "MyCube", "type": "Cube", "parent": "/Root"})
+        assert send.calls[-1] == ("create_node", {"name": "MyCube", "type": "Cube", "parent": "/Root"})
 
     async def test_delete_node(self, adapter, send):
         await adapter.delete_node("/MyCube")
-        assert send.calls[-1] == ("delete_object", {"path": "/MyCube"})
+        assert send.calls[-1] == ("delete_node", {"path": "/MyCube"})
 
     async def test_open_scene(self, adapter, send):
         await adapter.open_scene("Assets/Scenes/Main.unity")
@@ -289,7 +289,7 @@ class TestUnitySceneAdapter:
 class TestUnityPropertyAdapter:
     @pytest.fixture
     def send(self):
-        return FakeSend({"get_component": "Health: 100", "set_property": "ok"})
+        return FakeSend({"get_component": "Health: 100", "set_component_property": "ok"})
 
     @pytest.fixture
     def adapter(self, send):
@@ -301,7 +301,7 @@ class TestUnityPropertyAdapter:
 
     async def test_set_property(self, adapter, send):
         await adapter.set_property("/Player", "health", 100)
-        assert send.calls[-1] == ("set_property", {"path": "/Player", "prop": "health", "value": "100"})
+        assert send.calls[-1] == ("set_component_property", {"path": "/Player", "prop": "health", "value": "100"})
 
 
 # --- IConsoleLog ---
@@ -310,7 +310,7 @@ class TestUnityPropertyAdapter:
 class TestUnityConsoleAdapter:
     @pytest.fixture
     def send(self):
-        return FakeSend({"get_console": "log line 1\nlog line 2", "console_mark": "mark_123", "get_console_since": "new entry"})
+        return FakeSend({"get_console_logs": "log line 1\nlog line 2", "mark_console": "mark_123", "get_console_logs_since": "new entry"})
 
     @pytest.fixture
     def adapter(self, send):
@@ -318,17 +318,17 @@ class TestUnityConsoleAdapter:
 
     async def test_get_logs(self, adapter, send):
         result = await adapter.get_logs(count=10, level="error")
-        assert send.calls[-1] == ("get_console", {"count": 10, "level": "error"})
+        assert send.calls[-1] == ("get_console_logs", {"count": 10, "level": "error"})
         assert len(result) == 1
 
     async def test_mark(self, adapter, send):
         result = await adapter.mark()
-        assert send.calls[-1] == ("console_mark", {})
+        assert send.calls[-1] == ("mark_console", {})
         assert result == "mark_123"
 
     async def test_get_since(self, adapter, send):
         await adapter.get_since("mark_123")
-        assert send.calls[-1] == ("get_console_since", {"mark_id": "mark_123"})
+        assert send.calls[-1] == ("get_console_logs_since", {"mark_id": "mark_123"})
 
 
 # --- IViewportCapture ---
@@ -443,7 +443,7 @@ class TestUnitySignalAdapter:
 class TestUnityNodeOpsAdapter:
     @pytest.fixture
     def send(self):
-        return FakeSend({"rename_object": "ok", "set_parent": "ok", "get_object_detail": "MeshFilter, BoxCollider"})
+        return FakeSend({"rename_node": "ok", "reparent_node": "ok", "describe_node": "MeshFilter, BoxCollider"})
 
     @pytest.fixture
     def adapter(self, send):
@@ -451,11 +451,11 @@ class TestUnityNodeOpsAdapter:
 
     async def test_rename(self, adapter, send):
         await adapter.rename("/OldName", "NewName")
-        assert send.calls[-1] == ("rename_object", {"path": "/OldName", "name": "NewName"})
+        assert send.calls[-1] == ("rename_node", {"path": "/OldName", "name": "NewName"})
 
     async def test_reparent(self, adapter, send):
         await adapter.reparent("/Child", "/NewParent")
-        assert send.calls[-1] == ("set_parent", {"path": "/Child", "parent": "/NewParent"})
+        assert send.calls[-1] == ("reparent_node", {"path": "/Child", "parent": "/NewParent"})
 
     async def test_duplicate_raises(self, adapter):
         with pytest.raises(NotImplementedError):
@@ -463,7 +463,7 @@ class TestUnityNodeOpsAdapter:
 
     async def test_describe(self, adapter, send):
         await adapter.describe("/Cube")
-        assert send.calls[-1] == ("get_object_detail", {"path": "/Cube"})
+        assert send.calls[-1] == ("describe_node", {"path": "/Cube"})
 
     async def test_call_method_raises(self, adapter):
         with pytest.raises(NotImplementedError):
@@ -515,7 +515,7 @@ class TestUnityProjectSettingsAdapter:
 class TestUnityEditorOpsAdapter:
     @pytest.fixture
     def send(self):
-        return FakeSend({"undo_last": "ok", "get_selection": "/Cube\n/Sphere", "set_selection": "ok", "describe_class": "MonoBehaviour"})
+        return FakeSend({"undo": "ok", "get_selection": "/Cube\n/Sphere", "set_selection": "ok", "describe_class": "MonoBehaviour"})
 
     @pytest.fixture
     def adapter(self, send):
@@ -523,7 +523,7 @@ class TestUnityEditorOpsAdapter:
 
     async def test_undo(self, adapter, send):
         await adapter.undo()
-        assert send.calls[-1] == ("undo_last", {})
+        assert send.calls[-1] == ("undo", {})
 
     async def test_get_selection(self, adapter, send):
         result = await adapter.get_selection()
@@ -545,7 +545,7 @@ class TestUnityEditorOpsAdapter:
 class TestUnityTransformAdapter:
     @pytest.fixture
     def send(self):
-        return FakeSend({"set_property": "ok", "get_spatial_context": "nearby: Sphere"})
+        return FakeSend({"set_component_property": "ok", "get_spatial_context": "nearby: Sphere"})
 
     @pytest.fixture
     def adapter(self, send):
@@ -553,7 +553,7 @@ class TestUnityTransformAdapter:
 
     async def test_set_transform_position(self, adapter, send):
         await adapter.set_transform("/Cube", position=[1.0, 2.0, 3.0])
-        assert send.calls[-1][0] == "set_property"
+        assert send.calls[-1][0] == "set_component_property"
         assert send.calls[-1][1]["prop"] == "localPosition"
         assert send.calls[-1][1]["value"] == "1.0,2.0,3.0"
 

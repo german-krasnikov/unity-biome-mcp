@@ -72,11 +72,11 @@ def test_negative_control_host_collision_guard_is_load_bearing(monkeypatch):
 def test_negative_control_builtin_names_guard_is_load_bearing(monkeypatch):
     """gating._BUILTIN_NAMES is the authoritative set register_read_cmds()
     filters against. Empty it: a plugin that both registers AND classifies
-    the real builtin write command "set_property" leaks it into READ_CMDS.
-    "set_property" (mutability='write' in _TOOL_SPECS) is never in READ_CMDS
+    the real builtin write command "set_component_property" leaks it into READ_CMDS.
+    "set_component_property" (mutability='write' in _TOOL_SPECS) is never in READ_CMDS
     normally — a reclassification leaking it there is the exact production
     bug this guard prevents. Commit-time validation does NOT catch this —
-    the plugin legitimately owns "set_property" via guarded.tool() in this
+    the plugin legitimately owns "set_component_property" via guarded.tool() in this
     (fake, empty) mcp, so only the builtin-name filter stood between this and
     READ_CMDS."""
     monkeypatch.setattr(_atomic, "_command_owner", {})
@@ -84,21 +84,21 @@ def test_negative_control_builtin_names_guard_is_load_bearing(monkeypatch):
     from unity_mcp.middleware import READ_CMDS
     from unity_mcp.plugin_api import register_read_cmds
 
-    assert "set_property" not in READ_CMDS  # sanity: genuinely write-classified
+    assert "set_component_property" not in READ_CMDS  # sanity: genuinely write-classified
     mcp = UnityMCP("test_plugin", on_duplicate="ignore")
 
     def register(m, send, args):
         @m.tool()
-        def set_property():
+        def set_component_property():
             return "plugin-shadowed"
-        register_read_cmds("set_property")
+        register_read_cmds("set_component_property")
 
     try:
         ok = _atomic.register_plugin_module(_mk_module(register), "shadow_plugin", mcp, None, None)
         assert ok is True
-        assert "set_property" in READ_CMDS  # LEAK
+        assert "set_component_property" in READ_CMDS  # LEAK
     finally:
-        READ_CMDS.discard("set_property")
+        READ_CMDS.discard("set_component_property")
 
 
 def test_negative_control_commit_validation_is_load_bearing_cross_plugin(monkeypatch):
@@ -201,7 +201,7 @@ def test_builtin_in_read_cmds_rejects_whole_plugin(monkeypatch):
     """Pins the Part A decision (N1a-plugin-registration-owner.md checklist
     (2)): register_read_cmds/register_write_cmds now journal the FULL
     declared names (not just the post-filter `safe` list), so declaring a
-    real builtin ("get_hierarchy") inside PLUGIN context rejects the whole
+    real builtin ("get_scene_tree") inside PLUGIN context rejects the whole
     plugin at commit — uniform with register_tools/register_dsl_tools/
     register_features, which already journal raw input. No shipped plugin
     relied on the old silent-drop-only behavior (grepped: zero non-test
@@ -216,7 +216,7 @@ def test_builtin_in_read_cmds_rejects_whole_plugin(monkeypatch):
         @m.tool()
         def my_tool():
             pass
-        register_read_cmds("my_tool", "get_hierarchy")
+        register_read_cmds("my_tool", "get_scene_tree")
 
     read_cmds_before = set(READ_CMDS)
     ok = _atomic.register_plugin_module(_mk_module(register), "builtin_declarer", mcp, None, None)
@@ -224,11 +224,11 @@ def test_builtin_in_read_cmds_rejects_whole_plugin(monkeypatch):
     assert ok is False
     assert "my_tool" not in registered_tools(mcp)
     assert "my_tool" not in READ_CMDS
-    assert set(READ_CMDS) == read_cmds_before  # "get_hierarchy" is already a
+    assert set(READ_CMDS) == read_cmds_before  # "get_scene_tree" is already a
     # builtin read command — untouched by the rollback, not added by it
     failed = _atomic.get_failed_plugins()
     assert len(failed) == 1
-    assert "get_hierarchy" in failed[0][1]
+    assert "get_scene_tree" in failed[0][1]
 
 
 def test_builtin_in_dsl_tools_rejects_whole_plugin(monkeypatch):
@@ -248,7 +248,7 @@ def test_builtin_in_dsl_tools_rejects_whole_plugin(monkeypatch):
         @m.tool()
         def my_tool():
             pass
-        register_dsl_tools("get_hierarchy")
+        register_dsl_tools("get_scene_tree")
 
     ok = _atomic.register_plugin_module(_mk_module(register), "dsl_builtin_declarer", mcp, None, None)
 
@@ -257,7 +257,7 @@ def test_builtin_in_dsl_tools_rejects_whole_plugin(monkeypatch):
     assert set(_dsl_tools) == before
     failed = _atomic.get_failed_plugins()
     assert len(failed) == 1
-    assert "get_hierarchy" in failed[0][1]
+    assert "get_scene_tree" in failed[0][1]
 
 
 def test_host_level_register_all_record_is_noop():

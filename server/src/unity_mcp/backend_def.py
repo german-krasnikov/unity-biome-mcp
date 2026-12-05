@@ -20,6 +20,7 @@ from dataclasses import dataclass
 from . import mcp_config_writer
 from .config.merger import SERVER_NAME
 from .generated.timing_constants import TIMING_ROWS as _TR
+from .tool_names import public_name
 
 if sys.platform == "win32":
     import winreg
@@ -269,7 +270,7 @@ class ClaudeDef(BackendDef):
             argv += ["--allowedTools", MCP_BLANKET]
         elif allowed_mcp_tools:
             argv += ["--allowedTools",
-                     ",".join(MCP_TOOL_PREFIX + t for t in allowed_mcp_tools)]
+                     ",".join(MCP_TOOL_PREFIX + t for t in dict.fromkeys(map(public_name, allowed_mcp_tools)))]
 
         if session_id:
             argv += ["--resume", session_id]

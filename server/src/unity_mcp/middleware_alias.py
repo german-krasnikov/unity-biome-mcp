@@ -14,7 +14,7 @@ _COMMA_KEYS = frozenset({"paths", "queries", "checks_before", "checks_after"})
 
 
 def parse_aliases_from_hierarchy(text: str) -> dict[str, str] | None:
-    """Parse '--- ALIASES ---' block from get_hierarchy response.
+    """Parse '--- ALIASES ---' block from get_scene_tree response.
 
     Returns dict of {name: pipe_path} or None if no block found.
     Partitions on first '=' so values may contain '='.
@@ -129,7 +129,7 @@ def _resolve_one(val: str, key: str, cache: dict[str, str]) -> str:
 from biome_mcp.hooks import register_post  # noqa: E402
 
 
-@register_post("get_hierarchy")
+@register_post("get_scene_tree")
 def _hook_alias_from_hierarchy(cmd: str, args: dict, result: str, mw) -> str:
     parsed = parse_aliases_from_hierarchy(result)
     if parsed is not None:

@@ -30,6 +30,7 @@ from unity_mcp.metrics import METRICS
 
 from ..reload.compile_state import CompileStateProbe
 from ..reload.reload_state import DOMAIN_RELOAD_EXPIRY_S, DomainReloadTracker
+from ..tool_names import editor_payload
 from .cassette import record as _record_cassette
 from .command_ledger import CommandLedger, CommandStatus, DeliveryState, _LedgerEntry  # noqa: F401
 from .crash_log import CrashLogger
@@ -326,8 +327,9 @@ class UnityBridge(HeartbeatMixin):
         msg_id = f"{self._counter:04x}"
         operation_id = str(uuid.uuid4())  # P-322: idempotency key for dedup
         self._ledger.record(operation_id, CommandStatus.SENT)  # MCP-TRANS-008
+        wire_cmd, wire_args = editor_payload(cmd, args)
         payload = json.dumps(
-            {"id": msg_id, "cmd": cmd, "args": args, "op_id": operation_id},
+            {"id": msg_id, "cmd": wire_cmd, "args": wire_args, "op_id": operation_id},
             ensure_ascii=False,
         ).encode("utf-8")
         if len(payload) > _MAX_FRAME_BYTES:

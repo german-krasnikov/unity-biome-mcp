@@ -21,7 +21,7 @@ async def auto_fix(ctx: Annotated[_Context, CurrentContext()]) -> str:
     """Analyze recent Unity errors and ask MCP client sampling for a fix suggestion.
     This read-only tool does not edit files or apply the suggested change."""
     from .. import editor_log
-    console = await _send("get_console", {"count": 10, "level": PROBLEM_LEVELS})
+    console = await _send("get_console_logs", {"count": 10, "level": PROBLEM_LEVELS})
     compile_errors = editor_log.corroborate(await _send("get_compile_errors", {}))
     if "No compilation errors" in compile_errors and not console:
         return "No errors to fix."

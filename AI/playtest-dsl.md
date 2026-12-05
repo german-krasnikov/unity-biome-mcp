@@ -614,10 +614,10 @@ LOG Combat finished
 Execute an MCP command through the CommandRouter, capturing output into an optional result variable for later assertions.
 
 ```
-MCP create_object name=TestCube primitive=Cube
-MCP get_hierarchy depth=2 INTO $tree
+MCP create_node name=TestCube primitive=Cube
+MCP get_scene_tree depth=2 INTO $tree
 ASSERT $tree contains TestCube
-MCP set_property path=/TestCube component=Transform prop=position value=1,2,3
+MCP set_component_property path=/TestCube component=Transform prop=position value=1,2,3
 ASSERT /TestCube|Transform|position.x == 1
 ```
 
@@ -633,21 +633,21 @@ ASSERT $result contains "position"
 
 **System variable `$RUN_ID`:** Automatically injected parallel-safe unique ID per playtest run (hexadecimal, fixed length). Use in object names to avoid collisions:
 ```
-MCP create_object name=obj_$RUN_ID primitive=Cube
-MCP delete_object path=/obj_$RUN_ID
+MCP create_node name=obj_$RUN_ID primitive=Cube
+MCP delete_node path=/obj_$RUN_ID
 ```
 
 **EXPECT_FAIL modifier (single step):** Expect a step to fail (error, missing path, type mismatch). Inverts pass/fail for that step only; console errors are still checked unless EXPECT_FAIL precedes:
 ```
 EXPECT_FAIL
-MCP set_property path=/NonexistentObject component=Transform prop=position value=1,2,3
+MCP set_component_property path=/NonexistentObject component=Transform prop=position value=1,2,3
 ```
 
 **MCP Command Restrictions (enforced at compile time):**
 - Play Mode gate: MCP steps require Play Mode unless the script has `# @needs editmode` header
 - EditMode execution policy: `# @needs editmode` scripts may call MCP commands only if the target tools support EditMode dispatch
 - Denied commands (9): `play`, `stop`, `pause`, `step`, `set_timescale`, `editor(action='play')`, `editor(action='stop')`, `editor(action='play_single')` (mode-transition and timing-control commands always require Play Mode state transition)
-- Runtime mutation guard: mutations (`set_property`, `set_active`, `create_object`, etc.) are rejected at dispatch time if called during Play Mode simulation
+- Runtime mutation guard: mutations (`set_component_property`, `set_active`, `create_node`, etc.) are rejected at dispatch time if called during Play Mode simulation
 
 **Format and receipts:**
 - Default format is text (human-readable report)

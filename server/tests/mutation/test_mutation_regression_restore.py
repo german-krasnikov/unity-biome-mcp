@@ -136,7 +136,7 @@ async def test_exact_source_restore_101(owned_canary, mutation_sdk, tmp_path):
     """S15: continuing the S14 shape (enable -> patch 202 -> disable), restore
     the exact original 101 bytes through the ordinary Off-route asset write
     (SourcePatchHost.WriteText only routes through the provider while OnReady),
-    then an ordinary sync_unity() recompiles it -- DSL 101 passes, DSL 202 now
+    then an ordinary sync_compilation() recompiles it -- DSL 101 passes, DSL 202 now
     fails, and the on-disk bytes/sha256 match the pre-patch original exactly."""
     raw_send = make_raw_send(mutation_sdk.bridge)
     # Captured before any mutation -- read-only source of truth for the exact
@@ -169,7 +169,7 @@ async def test_exact_source_restore_101(owned_canary, mutation_sdk, tmp_path):
             content=edit.before.decode("utf-8"))
         assert write_101.startswith("ok:write"), write_101
 
-        synced = await mutation_sdk.sync_unity(timeout=120)
+        synced = await mutation_sdk.sync_compilation(timeout=120)
         assert synced == "sync clean", synced
 
         clean = await mutation_sdk.diagnose(expected_compile=False)

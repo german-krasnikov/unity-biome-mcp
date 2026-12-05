@@ -31,7 +31,7 @@ def classify_symptom(symptom: str) -> tuple[list[str], list[str]]:
     for keyword, comp_list in SYMPTOM_MAP.items():
         if keyword in symptom_lower:
             components.extend(comp_list)
-    tools = ["inspect", "get_console"]
+    tools = ["inspect", "get_console_logs"]
     return tools, list(set(components))
 
 
@@ -43,11 +43,11 @@ def build_commands(tools: list[str], path: str, components: list[str] | None = N
             comp_str = f" components={','.join(components)}" if components else ""
             lines.append(f"inspect paths={path}{comp_str}")
         else:
-            lines.append("get_hierarchy")
+            lines.append("get_scene_tree")
     if "screenshot" in tools:
         lines.append("screenshot")
-    if "get_console" in tools:
-        lines.append("get_console count=10")
+    if "get_console_logs" in tools:
+        lines.append("get_console_logs count=10")
     return "\n".join(lines)
 
 
@@ -67,7 +67,7 @@ async def _debug_body(symptom: str = "", path: str = "", gather: str = "") -> st
 
     symptom: Natural language description ("enemy doesn't move", "button not clickable")
     path: Optional target object path ("/Enemy_01")
-    gather: Override comma-separated batch-safe tool names ("inspect,get_console")
+    gather: Override comma-separated batch-safe tool names ("inspect,get_console_logs")
 
     Returns structured diagnostic text for LLM analysis.
     """
@@ -82,7 +82,7 @@ async def _debug_body(symptom: str = "", path: str = "", gather: str = "") -> st
             "a direct typed call; call screenshot separately"
         )
     commands = build_commands(tools, path, components)
-    result = await _send("batch", {"commands": commands, "on_error": "continue"})
+    result = await _send("execute_batch", {"commands": commands, "on_error": "continue"})
     return format_diagnostic(result, symptom, path)
 
 

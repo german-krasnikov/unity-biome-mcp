@@ -1,4 +1,4 @@
-"""TDD tests for transfer_object tool and create_object scene param."""
+"""TDD tests for transfer_object tool and create_node scene param."""
 from unittest.mock import AsyncMock
 
 
@@ -63,10 +63,10 @@ async def test_transfer_no_target_scene_omitted(mock_bridge):
 
 
 async def test_create_object_scene_forwarded(mock_bridge):
-    """scene param is forwarded to create_object command."""
+    """scene param is forwarded to create_node command."""
     mock_bridge.send.return_value = {"ok": True, "data": "Created /Enemy"}
-    from unity_mcp.tools.objects import create_object
-    await create_object(name="Enemy", scene="AdditiveScene")
+    from unity_mcp.tools.objects import create_node
+    await create_node(name="Enemy", scene="AdditiveScene")
     sent = mock_bridge.send.call_args[0][1]
     assert sent["scene"] == "AdditiveScene"
     assert sent["name"] == "Enemy"
@@ -75,8 +75,8 @@ async def test_create_object_scene_forwarded(mock_bridge):
 async def test_create_object_no_scene_omitted(mock_bridge):
     """Regression: scene=None must NOT appear in args (single-scene unchanged behavior)."""
     mock_bridge.send.return_value = {"ok": True, "data": "Created /Obj"}
-    from unity_mcp.tools.objects import create_object
-    await create_object(name="Obj")
+    from unity_mcp.tools.objects import create_node
+    await create_node(name="Obj")
     sent = mock_bridge.send.call_args[0][1]
     assert "scene" not in sent
     assert sent["name"] == "Obj"

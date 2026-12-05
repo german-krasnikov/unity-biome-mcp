@@ -101,7 +101,7 @@ def test_coordinator_creates_on_first_receipt():
     from unity_mcp.changeset_coordinator import ChangeSetCoordinator
     coord = ChangeSetCoordinator(get_session_id=lambda: "sess-1", _no_journal=True)
     assert coord.get_current() is None
-    coord.append("set_property", {"path": "/P", "op": "modify", "t": "property"})
+    coord.append("set_component_property", {"path": "/P", "op": "modify", "t": "property"})
     cs = coord.get_current()
     assert cs is not None
     assert cs.status == "open"
@@ -111,14 +111,14 @@ def test_coordinator_appends_multiple():
     from unity_mcp.changeset_coordinator import ChangeSetCoordinator
     coord = ChangeSetCoordinator(get_session_id=lambda: "sess-1", _no_journal=True)
     for _ in range(3):
-        coord.append("set_property", {"path": "/P", "op": "modify", "t": "property"})
+        coord.append("set_component_property", {"path": "/P", "op": "modify", "t": "property"})
     assert len(coord.get_current().operations) == 3
 
 
 def test_coordinator_finalize_sets_status():
     from unity_mcp.changeset_coordinator import ChangeSetCoordinator
     coord = ChangeSetCoordinator(get_session_id=lambda: "sess-1", _no_journal=True)
-    coord.append("set_property", {"path": "/P"})
+    coord.append("set_component_property", {"path": "/P"})
     coord.finalize()
     cs = coord.get_current()
     assert cs.status == "finalized"
@@ -129,11 +129,11 @@ def test_coordinator_new_session_opens_new_cs():
     from unity_mcp.changeset_coordinator import ChangeSetCoordinator
     session = ["sess-A"]
     coord = ChangeSetCoordinator(get_session_id=lambda: session[0], _no_journal=True)
-    coord.append("set_property", {"path": "/P"})
+    coord.append("set_component_property", {"path": "/P"})
     first_id = coord.get_current().changeset_id
 
     session[0] = "sess-B"
-    coord.append("set_property", {"path": "/Q"})
+    coord.append("set_component_property", {"path": "/Q"})
     assert coord.get_current().changeset_id != first_id
     assert coord.get_current().session_id == "sess-B"
 
@@ -242,11 +242,11 @@ async def test_middleware_extracts_receipt_and_feeds_coordinator():
 
     mw = _make_test_mw()
     # _explicit_path skips live path resolution; _no_reflect skips asymmetric reflection
-    mw.reroute_cmd.return_value = ("set_property", {"path": "/P"})
+    mw.reroute_cmd.return_value = ("set_component_property", {"path": "/P"})
 
     with patch("unity_mcp.changeset_coordinator.get_coordinator", return_value=coord):
         wrapped = wrap_send(send_fn, mw=mw)
-        await wrapped("set_property", {"path": "/P", "_explicit_path": True, "_no_reflect": True})
+        await wrapped("set_component_property", {"path": "/P", "_explicit_path": True, "_no_reflect": True})
 
     cs = coord.get_current()
     assert cs is not None
@@ -262,11 +262,11 @@ async def test_middleware_no_receipt_no_coordinator_call():
     send_fn = AsyncMock(return_value=raw)
 
     mw = _make_test_mw()
-    mw.reroute_cmd.return_value = ("set_property", {"path": "/Q"})
+    mw.reroute_cmd.return_value = ("set_component_property", {"path": "/Q"})
 
     with patch("unity_mcp.changeset_coordinator.get_coordinator", return_value=mock_coord):
         wrapped = wrap_send(send_fn, mw=mw)
-        await wrapped("set_property", {"path": "/Q", "_explicit_path": True, "_no_reflect": True})
+        await wrapped("set_component_property", {"path": "/Q", "_explicit_path": True, "_no_reflect": True})
 
     mock_coord.append.assert_not_called()
 
@@ -314,11 +314,11 @@ def test_coordinator_append_after_finalize_starts_new_cs():
     from unity_mcp.changeset_coordinator import ChangeSetCoordinator
 
     coord = ChangeSetCoordinator(get_session_id=lambda: "sess-1", _no_journal=True)
-    coord.append("set_property", {"path": "/A"})
+    coord.append("set_component_property", {"path": "/A"})
     coord.finalize()
     first_id = coord.get_current().changeset_id
 
-    coord.append("set_property", {"path": "/B"})
+    coord.append("set_component_property", {"path": "/B"})
 
     cs = coord.get_current()
     assert cs.changeset_id != first_id

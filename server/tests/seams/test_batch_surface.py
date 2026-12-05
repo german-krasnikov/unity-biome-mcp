@@ -62,12 +62,12 @@ async def test_tool_reachable_via_batch(seam_bridge, seam_worker, cmd, args_str)
     prove the handler exists. Only 'Unknown command' indicates routing failure.
     """
     line = f"{cmd} {args_str}".strip()
-    resp = await seam_bridge.send("batch", {"commands": line})
+    resp = await seam_bridge.send("execute_batch", {"commands": line})
     text = resp.get("data", "") or resp.get("err", "")
 
     # Scope the routing-failure check to the [0] body line's own status and
     # detail rather than a blind substring search across the whole
-    # response: a payload-returning tool like get_console can legitimately
+    # response: a payload-returning tool like get_console_logs can legitimately
     # embed the literal text "Unknown command" inside its OWN console-log
     # data (e.g. another probe's deliberate invalid-command test still in
     # the rolling console buffer), which a whole-text search misreports as

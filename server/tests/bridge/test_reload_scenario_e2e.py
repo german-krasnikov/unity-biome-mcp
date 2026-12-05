@@ -69,7 +69,7 @@ async def test_happy_path_sync_compile_test_results():
 
     with patch("unity_mcp.tools.sync.read_reload_port", return_value=None), \
          patch("unity_mcp.editor_log.get_corroborated_errors", new=AsyncMock(return_value="")):
-        result = await _sync.sync_unity()
+        result = await _sync.sync_compilation()
 
     assert result == "sync clean"
 
@@ -92,7 +92,7 @@ async def test_reload_during_sync_bridge_reconnects():
 
     with patch("unity_mcp.tools.sync.read_reload_port", return_value=None), \
          patch("unity_mcp.editor_log.get_corroborated_errors", new=AsyncMock(return_value="")):
-        result = await _sync.sync_unity()
+        result = await _sync.sync_compilation()
 
     assert result == "sync clean"
     assert "REIMPORT" not in result
@@ -188,7 +188,7 @@ async def test_double_reload_stale_epoch_skipped():
 
     with patch("unity_mcp.tools.sync.read_reload_port", return_value=None), \
          patch("unity_mcp.editor_log.get_corroborated_errors", new=AsyncMock(return_value="")):
-        result = await _sync.sync_unity()
+        result = await _sync.sync_compilation()
 
     assert result == "sync clean"
 
@@ -209,7 +209,7 @@ async def test_wedge_recovery_force_refresh_heals(monkeypatch):
     monkeypatch.setattr(_sync, "_FOCUS_HINT_AFTER", 0)
     monkeypatch.setattr(_sync, "_RECOVERY_POLL", 0)
     monkeypatch.setattr(_sync, "read_reload_port", lambda: None)
-    result = await _sync.sync_unity()
+    result = await _sync.sync_compilation()
     assert result == "sync clean"
     assert [call.args[0] for call in send.await_args_list] == [
         "sync_status", "sync", "sync_status", "force_refresh", "sync_status",

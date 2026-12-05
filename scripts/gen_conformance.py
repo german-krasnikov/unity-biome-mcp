@@ -105,7 +105,7 @@ class SchemaTestGenerator:
         }
         # Write tools that create objects need cleanup
         if schema.mutability == "write" and "name" in args and "$NS$" in str(args.get("name", "")):
-            case["cleanup"] = [{"cmd": "delete_object", "args": {"path": f"/${args['name']}"}}]
+            case["cleanup"] = [{"cmd": "delete_node", "args": {"path": f"/${args['name']}"}}]
         return [case]
 
     def generate_invalid(self, schema: ConformanceToolSchema) -> list[dict]:
@@ -183,66 +183,66 @@ class SeamTestGenerator:
         {
             "id": "seam_create_hierarchy",
             "steps": [
-                {"cmd": "create_object", "args": {"name": "$NS$_cth"}, "expect_ok": True},
-                {"cmd": "get_hierarchy", "args": {"depth": 1},
+                {"cmd": "create_node", "args": {"name": "$NS$_cth"}, "expect_ok": True},
+                {"cmd": "get_scene_tree", "args": {"depth": 1},
                  "expect_ok": True, "expect_data_contains": "$NS$_cth"},
             ],
-            "cleanup": [{"cmd": "delete_object", "args": {"path": "/$NS$_cth"}}],
+            "cleanup": [{"cmd": "delete_node", "args": {"path": "/$NS$_cth"}}],
         },
         {
             "id": "seam_set_property_readback",
             "steps": [
-                {"cmd": "create_object", "args": {"name": "$NS$_spr"}, "expect_ok": True},
-                {"cmd": "set_property", "args": {
+                {"cmd": "create_node", "args": {"name": "$NS$_spr"}, "expect_ok": True},
+                {"cmd": "set_component_property", "args": {
                     "path": "/$NS$_spr", "component": "Transform",
                     "prop": "m_LocalPosition", "value": "3,5,7"
                 }, "expect_ok": True},
                 {"cmd": "get_component", "args": {"path": "/$NS$_spr", "type": "Transform"},
                  "expect_ok": True, "expect_data_contains": "3"},
             ],
-            "cleanup": [{"cmd": "delete_object", "args": {"path": "/$NS$_spr"}}],
+            "cleanup": [{"cmd": "delete_node", "args": {"path": "/$NS$_spr"}}],
         },
         {
             "id": "seam_manage_component",
             "steps": [
-                {"cmd": "create_object", "args": {"name": "$NS$_mc"}, "expect_ok": True},
+                {"cmd": "create_node", "args": {"name": "$NS$_mc"}, "expect_ok": True},
                 {"cmd": "manage_component", "args": {
                     "path": "/$NS$_mc", "type": "Rigidbody", "action": "add"
                 }, "expect_ok": True},
                 {"cmd": "get_component", "args": {"path": "/$NS$_mc", "type": "Rigidbody"},
                  "expect_ok": True},
             ],
-            "cleanup": [{"cmd": "delete_object", "args": {"path": "/$NS$_mc"}}],
+            "cleanup": [{"cmd": "delete_node", "args": {"path": "/$NS$_mc"}}],
         },
         {
             "id": "seam_set_active_false",
             "steps": [
-                {"cmd": "create_object", "args": {"name": "$NS$_sa"}, "expect_ok": True},
+                {"cmd": "create_node", "args": {"name": "$NS$_sa"}, "expect_ok": True},
                 {"cmd": "set_active", "args": {"path": "/$NS$_sa", "active": "false"},
                  "expect_ok": True},
-                {"cmd": "get_hierarchy", "args": {"depth": 1},
+                {"cmd": "get_scene_tree", "args": {"depth": 1},
                  "expect_ok": True, "expect_data_contains": "$NS$_sa"},
             ],
-            "cleanup": [{"cmd": "delete_object", "args": {"path": "/$NS$_sa"}}],
+            "cleanup": [{"cmd": "delete_node", "args": {"path": "/$NS$_sa"}}],
         },
         {
             "id": "seam_rename",
             "steps": [
-                {"cmd": "create_object", "args": {"name": "$NS$_old"}, "expect_ok": True},
-                {"cmd": "rename_object", "args": {
+                {"cmd": "create_node", "args": {"name": "$NS$_old"}, "expect_ok": True},
+                {"cmd": "rename_node", "args": {
                     "path": "/$NS$_old", "name": "$NS$_renamed"
                 }, "expect_ok": True},
-                {"cmd": "get_hierarchy", "args": {"depth": 1},
+                {"cmd": "get_scene_tree", "args": {"depth": 1},
                  "expect_ok": True, "expect_data_contains": "$NS$_renamed"},
             ],
-            "cleanup": [{"cmd": "delete_object", "args": {"path": "/$NS$_renamed"}}],
+            "cleanup": [{"cmd": "delete_node", "args": {"path": "/$NS$_renamed"}}],
         },
         {
             "id": "seam_delete_absent",
             "steps": [
-                {"cmd": "create_object", "args": {"name": "$NS$_del"}, "expect_ok": True},
-                {"cmd": "delete_object", "args": {"path": "/$NS$_del"}, "expect_ok": True},
-                {"cmd": "find_objects", "args": {"name": "$NS$_del"},
+                {"cmd": "create_node", "args": {"name": "$NS$_del"}, "expect_ok": True},
+                {"cmd": "delete_node", "args": {"path": "/$NS$_del"}, "expect_ok": True},
+                {"cmd": "find_nodes", "args": {"name": "$NS$_del"},
                  "expect_ok": True, "expect_data_not_contains": "$NS$_del"},
             ],
             "cleanup": [],
@@ -275,7 +275,7 @@ class BatchTestGenerator:
         {
             "id": "batch_count_three",
             "cmd": "batch",
-            "args": {"commands": "get_status\nget_compile_errors\nget_hierarchy depth=1"},
+            "args": {"commands": "get_status\nget_compile_errors\nget_scene_tree depth=1"},
             "expect_ok": True,
             "expect_result_count": 3,
         },
@@ -295,7 +295,7 @@ class BatchTestGenerator:
         {
             "id": "batch_hierarchy",
             "cmd": "batch",
-            "args": {"commands": "get_hierarchy depth=2"},
+            "args": {"commands": "get_scene_tree depth=2"},
             "expect_ok": True,
         },
         {

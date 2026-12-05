@@ -169,6 +169,6 @@ async def test_snapshot_get_console_uses_count():
 
     mod._send = fake_send
     await mod.snapshot(path="/Go", label="t")
-    console_calls = [c for c in calls if c[0] == "get_console"]
+    console_calls = [c for c in calls if c[0] == "get_console_logs"]
     assert console_calls
     assert console_calls[0][1].get("count") == 10

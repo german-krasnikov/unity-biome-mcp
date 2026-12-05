@@ -1,7 +1,7 @@
-"""C5 regression guard: ProactiveWatchdog._scan must NOT run get_console output
+"""C5 regression guard: ProactiveWatchdog._scan must NOT run get_console_logs output
 through editor_log.corroborate(). That helper is scoped to compile-error
 corroboration; applying it to runtime console logs could replace a real
-runtime error with a stale compile-error dump. Trust get_console() directly.
+runtime error with a stale compile-error dump. Trust get_console_logs() directly.
 """
 from unittest.mock import AsyncMock, patch
 
@@ -27,7 +27,7 @@ async def test_scan_does_not_corroborate_console_text():
 
 async def test_scan_alerts_on_raw_console_text_uncorroborated():
     """A stale compile-error corroborate() result must not suppress a real runtime
-    console alert — _scan must use get_console()'s raw text as-is."""
+    console alert — _scan must use get_console_logs()'s raw text as-is."""
     async def send(cmd, args, **kw):
         if cmd == "validate_references":
             return ""

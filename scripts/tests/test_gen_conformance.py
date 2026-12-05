@@ -253,7 +253,7 @@ class TestGenerateValid:
 
     def test_ns_in_write_tool_string_args(self):
         schema = FakeConformanceToolSchema(
-            name="create_object",
+            name="create_node",
             required=["name"],
             properties={"name": {"type": "string"}},
             mutability="write",
@@ -263,7 +263,7 @@ class TestGenerateValid:
 
     def test_ns_not_in_read_tool_args(self):
         schema = FakeConformanceToolSchema(
-            name="get_hierarchy",
+            name="get_scene_tree",
             required=["depth"],
             properties={"depth": {"type": "integer"}},
             mutability="read",
@@ -364,7 +364,7 @@ class TestBatchTestGenerator:
 # ---------------------------------------------------------------------------
 
 def test_yaml_round_trip():
-    cases = [{"id": "foo", "cmd": "get_hierarchy", "args": {"depth": 1}, "expect_ok": True}]
+    cases = [{"id": "foo", "cmd": "get_scene_tree", "args": {"depth": 1}, "expect_ok": True}]
     text = yaml.dump({"tests": cases})
     loaded = yaml.safe_load(text)
     assert loaded["tests"] == cases

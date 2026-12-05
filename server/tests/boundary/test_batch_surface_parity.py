@@ -24,13 +24,13 @@ def test_get_changeset_direct_only():
     assert _SPECS['get_changeset'].direct_only is True
 
 
-# ── R2: undo_last docstring must mention file-system limitation ───────────────
+# ── R2: undo docstring must mention file-system limitation ───────────────
 
 def test_undo_last_docstring_mentions_filesystem():
-    from unity_mcp.tools.editor_control import undo_last
-    doc = undo_last.__doc__ or ""
+    from unity_mcp.tools.editor_control import undo
+    doc = undo.__doc__ or ""
     assert "file" in doc.lower(), (
-        "undo_last docstring must warn about file-system operations not being undoable"
+        "undo docstring must warn about file-system operations not being undoable"
     )
 
 

@@ -29,7 +29,7 @@ def test_core_tool_keeps_full_schema_after_strip():
     from unity_mcp.server import _strip_deferred_schemas
     import unity_mcp.tools.gating as gating
     full = _full_schema()
-    tool = _tool("get_hierarchy", "Core tool", full)
+    tool = _tool("get_scene_tree", "Core tool", full)
     result = _strip_deferred_schemas([tool])
     assert result[0].parameters == full
 
@@ -53,8 +53,8 @@ def test_stub_keeps_description_and_name():
 def test_core_tools_survive_strip():
     """CORE tools keep full schema through the strip pipeline."""
     from unity_mcp.server import _strip_deferred_schemas
-    # 'batch' is core (core=True in tool_specs.py); discover_tools demoted to SYSTEM tier1 in Phase 2
-    tool = _tool("batch", "Batch", _full_schema())
+    # 'execute_batch' is core (core=True in tool_specs.py); discover_tools demoted to SYSTEM tier1 in Phase 2
+    tool = _tool("execute_batch", "Batch", _full_schema())
     result = _strip_deferred_schemas([tool])
     # batch is core — schema always kept full
     assert result[0].parameters == _full_schema()
@@ -65,7 +65,7 @@ def test_stripped_list_char_count_less_than_full():
     from unity_mcp.server import _strip_deferred_schemas
     import json
     tools = [
-        _tool("get_hierarchy", "Core", _full_schema()),
+        _tool("get_scene_tree", "Core", _full_schema()),
         _tool("animation", "Anim", _full_schema()),
         _tool("shader", "Shader", _full_schema()),
         _tool("timeline", "Timeline", _full_schema()),
@@ -130,9 +130,9 @@ async def test_resolve_unknown_graceful():
 async def test_resolve_core_tool_works():
     from unity_mcp.server import resolve_tool_schema
     from unity_mcp.tools.schema_registry import _registry
-    _registry.capture("batch", _full_schema(), "Execute batch commands")
-    result = await resolve_tool_schema("batch")
-    assert "== batch ==" in result
+    _registry.capture("execute_batch", _full_schema(), "Execute batch commands")
+    result = await resolve_tool_schema("execute_batch")
+    assert "== execute_batch ==" in result
 
 
 async def test_resolve_output_is_plain_text_not_json():
@@ -243,10 +243,10 @@ async def test_filter_tools_applies_strip():
     orig_cache = srv._disabled_tools_cache
     try:
         srv._disabled_tools_cache = None
-        tools = [_tool("get_hierarchy", "Core", _full_schema()),
+        tools = [_tool("get_scene_tree", "Core", _full_schema()),
                  _tool("animation", "Anim", _full_schema())]
         result = await srv._filter_tools(tools, None)
-        core = next(t for t in result if t.name == "get_hierarchy")
+        core = next(t for t in result if t.name == "get_scene_tree")
         assert core.parameters == _full_schema()
     finally:
         srv._disabled_tools_cache = orig_cache

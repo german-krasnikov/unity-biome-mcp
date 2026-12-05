@@ -264,10 +264,10 @@ async def test_installed_entrypoint_serves_public_stdio(
 ) -> None:
     async with _installed_session(tmp_path, built_wheel, scripted_peer) as (session, initialized):
         tools = await session.list_tools()
-        result = await session.call_tool("get_hierarchy", {"depth": 1})
+        result = await session.call_tool("get_scene_tree", {"depth": 1})
 
     assert initialized.server_info.version == PRODUCT_VERSION
-    assert any(tool.name == "get_hierarchy" for tool in tools.tools)
+    assert any(tool.name == "get_scene_tree" for tool in tools.tools)
     assert result.is_error is False
     assert "Synthetic" in result.content[0].text
     assert scripted_peer.unexpected_commands == []

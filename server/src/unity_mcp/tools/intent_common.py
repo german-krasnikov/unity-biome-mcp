@@ -70,5 +70,5 @@ async def run_intent_pipeline(
     batch_text = "\n".join(lines)
     if dry_run:
         return batch_text
-    result = await send("batch", {"commands": batch_text})
+    result = await send("execute_batch", {"commands": batch_text})
     return f"{feature}: {len(lines)} ops\n{result}"

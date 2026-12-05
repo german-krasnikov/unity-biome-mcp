@@ -117,10 +117,14 @@ class _GuardedMcp:
         self._owners = owners
 
     def tool(self, name_or_fn=None, **kwargs):
+        from unity_mcp.tool_names import is_retired_name
+
         def decorator(fn):
             name = kwargs.get("name") or name_or_fn or fn.__name__
             if callable(name):
                 name = fn.__name__
+            if is_retired_name(name):
+                raise PluginLoadError(f"retired public tool name '{name}'")
             owner = self._owners.get(name)
             if owner is not None and owner != self._identity:
                 raise PluginLoadError(f"duplicate command '{name}': owned by '{owner}'")

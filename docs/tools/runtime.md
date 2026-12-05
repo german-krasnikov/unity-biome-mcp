@@ -200,7 +200,7 @@ context = await debug(
 )
 ```
 
-Pass `gather="inspect,get_console"` only when you need to override the automatic
+Pass `gather="inspect,get_console_logs"` only when you need to override the automatic
 selection. Capture visual evidence separately, because `screenshot` writes a
 project-local PNG:
 

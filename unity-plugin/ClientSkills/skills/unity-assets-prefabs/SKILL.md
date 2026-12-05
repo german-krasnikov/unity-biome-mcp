@@ -32,7 +32,7 @@ Use `name`, `type`, and `folder` for search. Do not invent a `query` argument.
 ## Prefabs
 
 ```text
-batch(
+execute_batch(
   commands="""
 prefab action=save path=/Player asset_path=Assets/Prefabs/Player.prefab mode=new
 prefab action=get_overrides path=/Player format=structured

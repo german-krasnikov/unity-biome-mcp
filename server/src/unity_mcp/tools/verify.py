@@ -3,7 +3,7 @@
 Additive gates — only enabled ones run:
   1. await_compile  (always)
   2. get_compile_errors  (always)
-  3. get_console_since mark_id  (if mark_id provided)
+  3. get_console_logs_since mark_id  (if mark_id provided)
   4. run_tests_wait mode filter  (if run_tests_mode provided)
   5. run_playtest_suite paths  (if playtests provided)
 
@@ -189,7 +189,7 @@ async def _gate_errors(skip: list[str]) -> tuple[str, str]:
 
 async def _gate_console(mark_id: str, skip: list[str]) -> tuple[str, str]:
     try:
-        result = await _con.get_console_since(mark_id, level="error,exception,assert")
+        result = await _con.get_console_logs_since(mark_id, level="error,exception,assert")
         if result.startswith("err: overflow:"):
             return "", _fail("console_overflow", result, skip)
         filtered = _DROPPED_RE.sub("", result).strip()
@@ -295,7 +295,7 @@ async def _verify_after_change_body(
     Gates are additive — only enabled ones run:
     1. await_compile (always)
     2. get_compile_errors (always)
-    3. get_console_since mark_id (if mark_id provided)
+    3. get_console_logs_since mark_id (if mark_id provided)
     4. run_tests_wait mode filter (if run_tests_mode provided)
     5. run_playtest_suite paths (if playtests provided)
     Returns PASS only when ALL enabled gates pass.

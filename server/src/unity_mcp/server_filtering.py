@@ -71,6 +71,8 @@ async def push_catalog(bridge_) -> None:
     Skip-if-locked: prevents parallel invocations from piling up.
     """
     import asyncio
+
+    from .tool_names import roster_name
     global _push_catalog_lock
     if _push_catalog_lock is None:
         _push_catalog_lock = asyncio.Lock()
@@ -82,7 +84,7 @@ async def push_catalog(bridge_) -> None:
         try:
             categories = get_catalog()["categories"]
             catalog_str = "\n".join(
-                f"{cat}:{','.join(tools)}"
+                f"{cat}:{','.join(roster_name(tool) for tool in tools)}"
                 for cat, tools in categories.items()
                 if tools
             )

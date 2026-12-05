@@ -189,33 +189,34 @@ from .server_filtering import (
     read_unity_port as _read_unity_port,
 )
 from .server_lifespan import build_middleware, init_budget, wire_circuit_breaker
+from .tool_names import public_name, public_tool_names
 from .tools import register_all
 from .tools.animation import animation, animator, particle, timeline  # noqa: F401
 from .tools.animator_intent_tool import animator_intent  # noqa: F401
 from .tools.asset import asset, get_enabled_tools, material, prefab, project_settings, scriptable_object  # noqa: F401
 from .tools.autobatch import configure_objects, set_properties, setup_objects  # noqa: F401
-from .tools.batch import batch, references, validate_references  # noqa: F401
+from .tools.batch import execute_batch, references, validate_references  # noqa: F401
 from .tools.code_intel import compile_preflight  # noqa: F401
 from .tools.codegen import auto_fix, execute_code, get_schema, smart_build  # noqa: F401
 from .tools.connection import list_connections, reconnect_unity  # noqa: F401
-from .tools.console import get_compile_errors, get_console, recompile  # noqa: F401
+from .tools.console import get_compile_errors, get_console_logs, recompile  # noqa: F401
 from .tools.editor_control import checkpoint, editor  # noqa: F401
 from .tools.meta import discover_tools, doctor, resolve_tool_schema, set_llm_config  # noqa: F401
 from .tools.metrics_tool import get_metrics  # noqa: F401
 from .tools.objects import (  # noqa: F401
-    create_object,
-    delete_object,
-    find_objects,
+    create_node,
+    delete_node,
+    describe_node,
+    find_nodes,
     get_component,
-    get_components_list,
-    get_object_detail,
     inspect,
+    list_components,
     manage_component,
     object_diff,
+    reparent_node,
     set_active,
+    set_component_property,
     set_material,
-    set_parent,
-    set_property,
     set_property_delta,
     set_sibling_index,
     unwire_event,
@@ -242,7 +243,7 @@ from .tools.scene import (  # noqa: F401
     compress_hierarchy,
     fingerprint,
     get_changes,
-    get_hierarchy,
+    get_scene_tree,
     load_session,
     save_session,
     scene,
@@ -302,7 +303,7 @@ async def _refresh_tools_cache(bridge_) -> None:
             result = await bridge_.send("get_disabled_tools", {}, timeout=5.0)
             if result.get("ok"):
                 data = result.get("data", "").strip()
-                new_cache = set(data.split(",")) if data else set()
+                new_cache = {public_name(name) for name in data.split(",")} if data else set()
                 changed = new_cache != _disabled_tools_cache
                 _disabled_tools_cache = new_cache
                 if changed:
@@ -342,9 +343,9 @@ async def _warm_cmd_flags(bridge_) -> None:
     from .middleware_types import _RUNTIME_ONLY_CMDS, WRITE_CMDS
     for line in data.splitlines():
         if line.startswith("mutating_cmds:"):
-            WRITE_CMDS.update(c for c in line[14:].split(",") if c)
+            WRITE_CMDS.update(public_name(c) for c in line[14:].split(",") if c)
         elif line.startswith("runtime_cmds:"):
-            _RUNTIME_ONLY_CMDS.update(c for c in line[13:].split(",") if c)
+            _RUNTIME_ONLY_CMDS.update(public_name(c) for c in line[13:].split(",") if c)
 
 
 async def _filter_tools(tools: list, bridge_) -> list:
@@ -468,7 +469,7 @@ async def _send_raw(cmd: str, args: dict, timeout: float = 0) -> str:
     cr = CommandResult.from_raw(result)
     if cr.status != CommandStatus.OK:
         raise ToolError(result.get("err", "Unknown error"))
-    data = cr.data
+    data = public_tool_names(cmd, cr.data)
     if "file" in result:
         file_msg = f"Data saved to: {result['file']}"
         text = f"{data}\n{file_msg}" if data else file_msg

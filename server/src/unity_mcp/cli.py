@@ -119,12 +119,17 @@ def _build_cli(cli_port: int | None = None):
 
     import biome_mcp.transport.persistent as _persistent
     from biome_mcp.cli import BiomeCLI
+    from biome_mcp.cli._constants import BUILTIN_DESCS, BUILTIN_USAGE
     from biome_mcp.cli.follow_policy import FollowPolicy
     from biome_mcp.cli.provider import MCPToolProvider
     from biome_mcp.cli.resolver import ConnectionResolver
+    from biome_mcp.errors import BiomeError, ErrorCode
 
     from unity_mcp import __version__
     from unity_mcp.server import mcp as server_mcp
+
+    from .tool_names import editor_payload, is_retired_name, public_tool_names
+    from .tools.batch import batch_name_error
 
     profile = _make_profile()
     spec = ConnectionResolver(profile).resolve(cli_port=cli_port)
@@ -165,10 +170,31 @@ def _build_cli(cli_port: int | None = None):
                 await self._session._connect()
             return self._session
 
+        @staticmethod
+        def _validate_batch(name, args):
+            commands = args.get("commands")
+            if name != "execute_batch" or not isinstance(commands, str):
+                return
+            for line in commands.splitlines():
+                tokens = line.strip().split(maxsplit=1)
+                if tokens and not tokens[0].startswith("#") and (error := batch_name_error(tokens[0])):
+                    raise BiomeError(ErrorCode.COMMAND_NOT_FOUND, error)
+
+        def call_tool_sync(self, name, args):
+            if is_retired_name(name) or self.get_tool(name) is None:
+                raise BiomeError(ErrorCode.COMMAND_NOT_FOUND, f"Unknown tool '{name}'")
+            self._validate_batch(name, args)
+            return super().call_tool_sync(name, args)
+
         async def _call_async(self, name, args):
             import json
             import uuid
 
+            if is_retired_name(name) or await self._mcp.get_tool(name) is None:
+                raise BiomeError(ErrorCode.COMMAND_NOT_FOUND, f"Unknown tool '{name}'")
+            self._validate_batch(name, args)
+            public_command = name
+            name, args = editor_payload(name, args)
             session = await self._ensure_session()
             msg_id = f"cli-{uuid.uuid4().hex[:8]}"
             payload = json.dumps({"id": msg_id, "cmd": name, "args": args},
@@ -177,7 +203,7 @@ def _build_cli(cli_port: int | None = None):
             resp = json.loads(raw)
             if not resp.get("ok"):
                 raise RuntimeError(resp.get("err", "unknown error"))
-            data = resp.get("data", "")
+            data = public_tool_names(public_command, resp.get("data", ""))
             if "file" in resp:
                 file_msg = f"Data saved to: {resp['file']}"
                 return f"{data}\n{file_msg}" if data else file_msg
@@ -203,6 +229,30 @@ def _build_cli(cli_port: int | None = None):
         ),
     )
 
+    cli.add("execute_batch", cli.registry.pop("batch"))
+    generic_help = cli.registry["help"]
+
+    def _help(argv):
+        if argv:
+            if argv[0] == "batch":
+                print("error: unknown subcommand 'batch'", file=sys.stderr)
+                return 1
+            if argv[0] == "execute_batch":
+                print(f"Usage: unity-biome-mcp {BUILTIN_USAGE['batch'].replace('batch', 'execute_batch', 1)}")
+                return 0
+            return generic_help(argv)
+
+        print("Usage: unity-biome-mcp <command|tool> [args]\n")
+        print("Commands:")
+        for name, description in BUILTIN_DESCS.items():
+            name = "execute_batch" if name == "batch" else name
+            print(f"  {name:<14} {description}")
+        print("\nApp commands:")
+        for name in _SUBCOMMANDS:
+            print(f"  {name}")
+        return 0
+
+    cli.add("help", _help)
     cli.add("configure", _cmd_configure)
     cli.add("doctor", _cmd_doctor)
     cli.add("version", _cmd_version)

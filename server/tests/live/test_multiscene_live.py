@@ -91,8 +91,8 @@ async def additive_obj(bridge, additive_scene):
 # ---------------------------------------------------------------------------
 
 async def test_hierarchy_shows_scene_headers(bridge, additive_obj, additive_scene):
-    """get_hierarchy should show scene name headers with bracket notation."""
-    r = await bridge.send("get_hierarchy", {})
+    """get_scene_tree should show scene name headers with bracket notation."""
+    r = await bridge.send("get_scene_tree", {})
     data = _ok(r)
     assert "[" in data, f"No scene headers found:\n{data}"
     assert additive_scene in data, f"Additive scene '{additive_scene}' not in hierarchy:\n{data}"
@@ -127,7 +127,7 @@ async def test_ambiguity_error(bridge, additive_obj, additive_scene):
     """Same object name in two scenes should trigger an ambiguity error."""
     obj_name, _ = additive_obj
     # Create same name in active (GridTest) scene
-    await bridge.send("create_object", {"name": obj_name})
+    await bridge.send("create_node", {"name": obj_name})
     try:
         r = await bridge.send("get_component", {"path": f"/{obj_name}", "type": "Transform"})
         err = r.get("err", "") or r.get("data", "")

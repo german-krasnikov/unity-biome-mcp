@@ -6,7 +6,7 @@ prevent a trim from silently dropping enum values the LLM needs to avoid halluci
 from unity_mcp.tools.screenshot import screenshot
 from unity_mcp.tools.code_intel import compile_preflight
 from unity_mcp.tools.runtime import run_playtest
-from unity_mcp.tools.batch import batch
+from unity_mcp.tools.batch import execute_batch as batch
 from unity_mcp.tools._param_descriptions import PARAM_DESCRIPTIONS
 
 
@@ -89,7 +89,7 @@ def test_every_audited_generic_collision_has_a_source_override():
         ("uitk_element", "name"): "VisualElement name",
         ("timeline", "name"): "Timeline",
         ("timeline", "value"): "Timeline value",
-        ("get_console", "level"): "assert",
+        ("get_console_logs", "level"): "assert",
     }
 
     for (tool, param), token in expected.items():

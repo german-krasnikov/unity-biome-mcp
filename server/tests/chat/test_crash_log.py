@@ -22,13 +22,13 @@ def test_creates_log_dir_and_file(tmp_path):
 
 def test_log_disconnect_writes_jsonl(tmp_path):
     logger = CrashLogger(log_dir=tmp_path)
-    logger.log_disconnect(cmd="set_property", retry=0, error_type="ConnectionError",
+    logger.log_disconnect(cmd="set_component_property", retry=0, error_type="ConnectionError",
                           unity_busy=False, port=9500)
     lines = (tmp_path / "crash.jsonl").read_text(encoding="utf-8").strip().splitlines()
     assert len(lines) == 1
     entry = json.loads(lines[0])
     assert entry["ev"] == "disconnect"
-    assert entry["cmd"] == "set_property"
+    assert entry["cmd"] == "set_component_property"
     assert entry["retry"] == 0
     assert entry["err"] == "ConnectionError"
     assert entry["busy"] is False

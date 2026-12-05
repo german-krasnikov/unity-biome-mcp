@@ -1,5 +1,5 @@
 # Generated from dsl/tools.biome
-# source-sha256=18b64e1c4ab88290c467f3e9a2149670662d65054362b07bc19879b46af24edd
+# source-sha256=75c7b93d85eabd3e4a271d24824956aef2edb686212a94a61548368ae88b29ec
 # Edit the source, then run biome generate.
 
 ARG_EXAMPLES: dict[str, dict[str, str]] = {
@@ -30,7 +30,7 @@ ARG_EXAMPLES: dict[str, dict[str, str]] = {
     },
     'bake': {
     },
-    'batch': {
+    'execute_batch': {
         'commands': "get_status",
     },
     'build': {
@@ -45,7 +45,7 @@ ARG_EXAMPLES: dict[str, dict[str, str]] = {
     },
     'compile_preflight': {
     },
-    'create_object': {
+    'create_node': {
         'name': "__seam_surface_probe",
     },
     'create_ui': {
@@ -56,7 +56,7 @@ ARG_EXAMPLES: dict[str, dict[str, str]] = {
     },
     'debug_physics': {
     },
-    'delete_object': {
+    'delete_node': {
         'path': "/__seam_nonexistent",
     },
     'diagnose': {
@@ -68,7 +68,7 @@ ARG_EXAMPLES: dict[str, dict[str, str]] = {
     },
     'export_playtest_aliases_to_defs': {
     },
-    'find_objects': {
+    'find_nodes': {
         'name': "__seam_surface_nonexistent",
     },
     'fingerprint': {
@@ -83,21 +83,21 @@ ARG_EXAMPLES: dict[str, dict[str, str]] = {
         'path': "/__seam_nonexistent",
         'type': "Transform",
     },
-    'get_components_list': {
+    'list_components': {
         'id': "999999999",
     },
-    'get_console': {
+    'get_console_logs': {
     },
     'get_enabled_tools': {
     },
     'get_frame_stats': {
     },
-    'get_hierarchy': {
+    'get_scene_tree': {
         'depth': "1",
     },
     'get_memory': {
     },
-    'get_object_detail': {
+    'describe_node': {
         'id': "999999999",
     },
     'get_schema': {
@@ -194,7 +194,7 @@ ARG_EXAMPLES: dict[str, dict[str, str]] = {
     'region_clear': {
         'vertices': "0,0 1,0 1,1 0,1",
     },
-    'rename_object': {
+    'rename_node': {
         'path': "/__seam_nonexistent",
         'name': "__seam_renamed",
     },
@@ -244,11 +244,11 @@ ARG_EXAMPLES: dict[str, dict[str, str]] = {
         'path': "/__seam_nonexistent",
         'color': "#FFFFFF",
     },
-    'set_parent': {
+    'reparent_node': {
         'path': "/__seam_nonexistent",
         'parent': "/",
     },
-    'set_property': {
+    'set_component_property': {
         'path': "/__seam_nonexistent",
         'component': "Transform",
         'prop': "m_LocalPosition",
@@ -290,7 +290,7 @@ ARG_EXAMPLES: dict[str, dict[str, str]] = {
     },
     'uitk_file': {
     },
-    'undo_last': {
+    'undo': {
     },
     'unwire_event': {
         'path': "/__seam_nonexistent",

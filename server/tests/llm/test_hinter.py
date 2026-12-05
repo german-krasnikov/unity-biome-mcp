@@ -20,7 +20,7 @@ def gc(path: str, component: str = "Health") -> tuple:
 
 
 def sp(path: str, component: str = "Health", prop: str = "value") -> tuple:
-    return ("set_property", {"path": path, "component": component, "prop": prop, "value": "1"})
+    return ("set_component_property", {"path": path, "component": component, "prop": prop, "value": "1"})
 
 
 def observe_seq(h: ToolHinter, calls: list[tuple]) -> list:
@@ -48,7 +48,7 @@ def test_inspect_loop_fires():
 # ── Test 2: batch-writes same target fires ────────────────────────────────────
 
 def test_batch_writes_same_target_fires():
-    """3 set_property on same (path, component), different props → 3rd returns hint."""
+    """3 set_component_property on same (path, component), different props → 3rd returns hint."""
     h = make_hinter()
     results = observe_seq(h, [
         sp("/A", "Health", "value"),
@@ -64,7 +64,7 @@ def test_batch_writes_same_target_fires():
 # ── Test 3: batch-writes different targets → no hint (FP guard) ───────────────
 
 def test_batch_writes_different_target_no_hint():
-    """3 set_property on DIFFERENT paths → no hint."""
+    """3 set_component_property on DIFFERENT paths → no hint."""
     h = make_hinter()
     results = observe_seq(h, [
         sp("/A", "Health", "value"),
@@ -77,7 +77,7 @@ def test_batch_writes_different_target_no_hint():
 # ── Test 4: screenshot spam with intervening write → no hint ──────────────────
 
 def test_screenshot_spam_with_intervening_write_no_hint():
-    """screenshot, screenshot, set_property, screenshot → no hint at the 3rd screenshot."""
+    """screenshot, screenshot, set_component_property, screenshot → no hint at the 3rd screenshot."""
     h = make_hinter()
     results = observe_seq(h, [
         ("screenshot", {}),
@@ -244,13 +244,13 @@ async def test_skip_on_degraded_marker():
 # ── Test 11: console-poll pattern ────────────────────────────────────────────
 
 def test_console_poll_pattern():
-    """recompile, get_console, get_console, get_console → hint on last."""
+    """recompile, get_console_logs, get_console_logs, get_console_logs → hint on last."""
     h = make_hinter()
     results = observe_seq(h, [
         ("recompile", {}),
-        ("get_console", {}),
-        ("get_console", {}),
-        ("get_console", {}),
+        ("get_console_logs", {}),
+        ("get_console_logs", {}),
+        ("get_console_logs", {}),
     ])
     assert results[3] is not None
     assert "[HINT:" in results[3]
@@ -261,10 +261,10 @@ def test_console_poll_pattern():
 # ── Test 12: redundant verify read ────────────────────────────────────────────
 
 def test_redundant_verify_read():
-    """set_property /A Health, then get_component /A Health → hint."""
+    """set_component_property /A Health, then get_component /A Health → hint."""
     h = make_hinter()
     with patch.dict(os.environ, {"UNITY_MCP_REFLECT": "1"}):
-        h.observe("set_property", {"path": "/A", "component": "Health", "prop": "value", "value": "100"})
+        h.observe("set_component_property", {"path": "/A", "component": "Health", "prop": "value", "value": "100"})
         result = h.observe("get_component", {"path": "/A", "type": "Health"})
     assert result is not None
     assert "[HINT:" in result
@@ -312,9 +312,9 @@ async def test_predicate_exception_caught():
 # ── Test 14: find-then-read pattern ──────────────────────────────────────────
 
 def test_find_then_read_pattern():
-    """find_objects followed by get_component → hint suggesting inspect."""
+    """find_nodes followed by get_component → hint suggesting inspect."""
     h = make_hinter()
-    h.observe("find_objects", {"name": "Enemy"})
+    h.observe("find_nodes", {"name": "Enemy"})
     result = h.observe("get_component", {"path": "/Enemy", "type": "Health"})
     assert result is not None
     assert "[HINT:" in result
@@ -402,22 +402,22 @@ def test_screenshot_spam_fires():
 # ── Zone #29 gap tests ────────────────────────────────────────────────────────
 
 def test_console_poll_no_hint_without_recompile():
-    """get_console × 3 WITHOUT prior recompile → NO console-poll hint."""
+    """get_console_logs × 3 WITHOUT prior recompile → NO console-poll hint."""
     h = make_hinter()
     results = observe_seq(h, [
-        ("get_console", {}),
-        ("get_console", {}),
-        ("get_console", {}),
+        ("get_console_logs", {}),
+        ("get_console_logs", {}),
+        ("get_console_logs", {}),
     ])
     assert all(r is None for r in results), f"Expected no hint but got: {results}"
 
 
 def test_redundant_verify_no_hint_when_reflect_off():
-    """set_property → get_component should NOT fire hint when UNITY_MCP_REFLECT=0."""
+    """set_component_property → get_component should NOT fire hint when UNITY_MCP_REFLECT=0."""
     import os
     from unittest.mock import patch
     h = make_hinter()
     with patch.dict(os.environ, {"UNITY_MCP_REFLECT": "0"}):
-        h.observe("set_property", {"path": "/A", "component": "Health", "prop": "value", "value": "100"})
+        h.observe("set_component_property", {"path": "/A", "component": "Health", "prop": "value", "value": "100"})
         result = h.observe("get_component", {"path": "/A", "type": "Health"})
     assert result is None, f"Expected no hint with REFLECT=0, got: {result}"

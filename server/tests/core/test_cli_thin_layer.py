@@ -1,15 +1,16 @@
 """Tests for thin BiomeCLI layer in unity_mcp.cli."""
-import sys
-import json
 import asyncio
-import pytest
-from unittest.mock import AsyncMock, MagicMock, patch, call
+import json
+import sys
+from unittest.mock import AsyncMock, MagicMock, call, patch
 
+import pytest
 
 # ─── _build_cli ───────────────────────────────────────────────────────────────
 
 def test_build_cli_returns_biome_cli_instance():
     from biome_mcp.cli import BiomeCLI
+
     from unity_mcp.cli import _build_cli
     cli = _build_cli()
     assert isinstance(cli, BiomeCLI)
@@ -31,9 +32,24 @@ def test_build_cli_has_builtin_list_registered():
     assert "list" in cli._registry
 
 
+def test_batch_script_subcommand_uses_the_canonical_name(capsys):
+    from unity_mcp.cli import _build_cli
+
+    cli = _build_cli()
+    assert "execute_batch" in cli.registry
+    assert "batch" not in cli.registry
+    assert cli.dispatch_one(["help"]) == 0
+    commands = {line.strip().split()[0] for line in capsys.readouterr().out.splitlines() if line.startswith("  ")}
+    assert "execute_batch" in commands
+    assert "batch" not in commands
+    assert cli.dispatch_one(["help", "batch"]) == 1
+    assert cli.dispatch_one(["help", "execute_batch"]) == 0
+
+
 def test_build_cli_wires_on_connect_into_tcp_session():
     """TcpSession in biome_mcp.transport.persistent must have on_connect wired."""
     import biome_mcp.transport.persistent as _p
+
     from unity_mcp.cli import _build_cli, _on_connect
     _build_cli()
     # After _build_cli(), TcpSession is subclassed and injects _on_connect by default
@@ -51,8 +67,9 @@ def test_build_cli_passes_spec_to_biome_cli():
 # ─── _cmd_port ────────────────────────────────────────────────────────────────
 
 def test_cmd_port_prints_resolved_port(capsys, monkeypatch):
-    from unity_mcp.cli import _cmd_port
     from biome_mcp.cli import ConnectionSpec
+
+    from unity_mcp.cli import _cmd_port
 
     fake_spec = ConnectionSpec(
         host="127.0.0.1", port=9501,
@@ -167,8 +184,8 @@ def test_extract_port_absent():
 # ─── main() with BiomeCLI ─────────────────────────────────────────────────────
 
 def test_main_version_exits_zero(monkeypatch):
-    from unity_mcp import cli
     import unity_mcp
+    from unity_mcp import cli
     monkeypatch.setattr(unity_mcp, "__version__", "1.2.3")
     monkeypatch.setattr("sys.argv", ["unity-biome-mcp", "version"])
 
@@ -187,14 +204,14 @@ def test_main_list_outputs_tools(monkeypatch, capsys):
     assert exc_info.value.code == 0
     out = capsys.readouterr().out
     # Both well-known tools must be present in the listing
-    assert "batch" in out
-    assert "get_hierarchy" in out
+    assert "execute_batch" in out
+    assert "get_scene_tree" in out
 
 
 def test_main_port_flag_accepted(monkeypatch):
     """--port N must be extracted before dispatch without error."""
-    from unity_mcp import cli
     import unity_mcp
+    from unity_mcp import cli
     monkeypatch.setattr(unity_mcp, "__version__", "1.0.0")
     monkeypatch.setattr("sys.argv", ["unity-biome-mcp", "--port", "9999", "version"])
 

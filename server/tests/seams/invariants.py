@@ -98,8 +98,8 @@ async def assert_round_trip(
 ) -> None:
     """CORE pattern: execute mutation, readback, verify semantically.
 
-    Use for: create_object, set_property, manage_component, set_active,
-    delete_object, set_parent, rename_object, set_property_delta.
+    Use for: create_node, set_component_property, manage_component, set_active,
+    delete_node, reparent_node, rename_node, set_property_delta.
 
     1. Sends mutate_cmd. Asserts ok=True.
     2. Sends read_cmd. Asserts ok=True.
@@ -143,7 +143,7 @@ async def assert_batch_report_accurate(
         if line.strip() and not line.strip().startswith("#")
     )
 
-    resp = await bridge.send("batch", {"commands": commands_str})
+    resp = await bridge.send("execute_batch", {"commands": commands_str})
     text = resp.get("data", "") or resp.get("err", "")
 
     assert "ok:" in text, f"No summary line in batch response:\n{text[:500]}"
@@ -189,7 +189,7 @@ async def assert_surface_consistency(
     # Serialize args to key=value string for batch
     args_str = " ".join(f"{k}={v}" for k, v in args.items())
     batch_line = f"{cmd} {args_str}".strip()
-    batch_resp = await bridge.send("batch", {"commands": batch_line})
+    batch_resp = await bridge.send("execute_batch", {"commands": batch_line})
     batch_text = batch_resp.get("data", "") or batch_resp.get("err", "")
 
     assert "Unknown command" not in batch_text, (

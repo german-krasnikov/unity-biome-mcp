@@ -3,6 +3,7 @@ TOOLCHAIN 3f74e7c491fd988029e712ba03f0ee6e3186adbe
 CONSTRUCTS constructs
 
 GENERATE py-specs  render {dir}/tools.biome pyspec   {dir}/../server/src/unity_mcp/tools/generated/catalog_specs.py
+GENERATE py-wire render {dir}/tools.biome pywire {dir}/../server/src/unity_mcp/generated/public_wire_names.py
 GENERATE py-params render {dir}/tools.biome pyparams {dir}/../server/src/unity_mcp/tools/generated/catalog_params.py
 GENERATE py-examples render {dir}/tools.biome pyexamples {dir}/../server/src/unity_mcp/tools/generated/catalog_examples.py
 GENERATE py-tools  render {dir}/tools.biome pytools  {dir}/../server/src/unity_mcp/tools/generated/catalog_tools.py
@@ -149,6 +150,7 @@ GENERATE cs-card  render {dir}/tools.biome cscard {dir}/../unity-plugin/Editor/G
 GENERATE cs-next  render {dir}/tools.biome csnext {dir}/../unity-plugin/Editor/Generated/ToolUi.Next.g.cs
 GENERATE cs-deny  render {dir}/tools.biome csdeny {dir}/../unity-plugin/Editor/Generated/ToolUi.Deny.g.cs
 GENERATE cs-role  render {dir}/tools.biome csrole {dir}/../unity-plugin/Editor/Generated/ToolUi.Roles.g.cs
+GENERATE cs-wire render {dir}/tools.biome cswire {dir}/../unity-plugin/Editor/Generated/ToolWireNames.g.cs
 GENERATE cs-bindings render {dir}/tools.biome csbindings {dir}/../unity-plugin/Editor/Generated/ToolBindings.g.cs
 GENERATE cs-args  render {dir}/tools.biome csargs {dir}/../unity-plugin/Editor/Generated/ToolArgs.g.cs
 

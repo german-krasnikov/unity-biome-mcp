@@ -33,7 +33,7 @@ class Executor:
         original_intent: str = "",
         scene_paths: set[str] | None = None,
     ) -> str:
-        result = await self._send("batch", {"commands": plan, "on_error": "continue"})
+        result = await self._send("execute_batch", {"commands": plan, "on_error": "continue"})
         result_str = str(result)
 
         failed_lines = _count_failures(result_str)
@@ -57,5 +57,5 @@ class Executor:
         if fix_apply(empty=not fixed, verdict=verdict) != "send_fix":
             return result_str
 
-        retry = await self._send("batch", {"commands": fixed, "on_error": "continue"})
+        retry = await self._send("execute_batch", {"commands": fixed, "on_error": "continue"})
         return str(retry)

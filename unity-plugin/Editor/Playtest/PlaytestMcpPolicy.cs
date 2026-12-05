@@ -32,6 +32,24 @@ namespace UnityMCP.Editor
         // Phase 5.3: injectable seam — decouples PlaytestMcpPolicy from CommandRegistry (monolith).
         // MCPServer() wires this to CommandRegistry.IsRuntime; tests can inject a stub.
         internal static Func<string, bool> IsRuntimeCommand;
+        internal static Func<string, string> ResolveWireCommand;
+        internal static Func<string, string> ResolvePublicCommand;
+
+        internal static string RetiredCommandError(string command)
+        {
+            var publicName = ResolvePublicCommand?.Invoke(command) ?? command;
+            return publicName == command ? null : $"retired command '{command}'; use '{publicName}'";
+        }
+
+        internal static bool HasRetiredCommand(IEnumerable<PlaytestStep> steps)
+        {
+            foreach (var step in steps)
+                if (step.Type == StepType.Mcp && RetiredCommandError(step.Method) != null)
+                    return true;
+            return false;
+        }
+
+        internal static string WireCommand(string cmd) => ResolveWireCommand?.Invoke(cmd) ?? cmd;
 
         internal const string HardDenialReason =
             "denied — reload/recursive/mode-transition command not allowed inside a playtest";
@@ -42,7 +60,7 @@ namespace UnityMCP.Editor
         /// dispatch (belt and suspenders for a step that was constructed directly and never
         /// went through Validate/parsing).
         /// </summary>
-        internal static bool IsHardDenied(string cmd) => _hardDenylist.Contains(cmd);
+        internal static bool IsHardDenied(string cmd) => _hardDenylist.Contains(WireCommand(cmd));
 
         /// <summary>
         /// Validates every MCP step in <paramref name="steps"/>. Appends one message per
@@ -71,7 +89,9 @@ namespace UnityMCP.Editor
         /// </summary>
         internal static string CheckStep(PlaytestStep step, bool isEditModeRun)
         {
-            var cmd = step.Method;
+            var retired = RetiredCommandError(step.Method);
+            if (retired != null) return retired;
+            var cmd = WireCommand(step.Method);
             if (_hardDenylist.Contains(cmd))
                 return HardDenialReason;
             if (cmd == "editor")

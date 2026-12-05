@@ -66,7 +66,7 @@ def test_underscore_args_excluded_from_key():
 
 
 def test_gate_priors_set_property():
-    fn = GATE_PRIORS["set_property"]
+    fn = GATE_PRIORS["set_component_property"]
     pred = fn({"path": "/Player", "component": "Health", "prop": "hp", "value": "100"})
     assert pred == ("get_component", {"path": "/Player", "type": "Health"})
 
@@ -92,7 +92,7 @@ def test_stats_tracks_operations():
 
 
 def test_gate_priors_set_property_missing_path_returns_none():
-    fn = GATE_PRIORS["set_property"]
+    fn = GATE_PRIORS["set_component_property"]
     assert fn({"component": "Health", "prop": "hp", "value": "100"}) is None
     assert fn({"path": "", "component": "Health"}) is None
     assert fn({"path": "/A", "component": ""}) is None
@@ -114,7 +114,7 @@ def test_gate_priors_manage_component_remove_returns_none():
     assert fn({"type": "Rigidbody", "action": "add"}) is None
     # add with path → returns tuple
     result = fn({"path": "/A", "type": "Rigidbody", "action": "add"})
-    assert result == ("get_components_list", {"path": "/A"})
+    assert result == ("list_components", {"path": "/A"})
 
 
 # ─── F03-ttl: default TTL is 12s ─────────────────────────────────────────────
@@ -152,12 +152,12 @@ def test_prefetch_cache_evicts_oldest_not_newest():
 def test_invalidate_by_path_matches_id_arg():
     """P-416: invalidate_by_path drops entries where ANY arg value == path (incl. id key)."""
     c = PrefetchCache()
-    c.put("get_components_list", {"id": "/Player"}, "Transform\nRigidbody")
+    c.put("list_components", {"id": "/Player"}, "Transform\nRigidbody")
     c.put("get_component", {"path": "/Player", "type": "Health"}, "hp=100")
     c.put("get_component", {"path": "/Enemy", "type": "Health"}, "hp=50")
     dropped = c.invalidate_by_path("/Player")
     assert dropped == 2
-    assert c.get("get_components_list", {"id": "/Player"}) is None
+    assert c.get("list_components", {"id": "/Player"}) is None
     assert c.get("get_component", {"path": "/Player", "type": "Health"}) is None
     assert c.get("get_component", {"path": "/Enemy", "type": "Health"}) == "hp=50"
 

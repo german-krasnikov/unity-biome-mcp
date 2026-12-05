@@ -28,7 +28,7 @@ async def test_generate_returns_text_on_success(monkeypatch):
 
 async def test_auto_fix_no_errors(mock_bridge):
     mock_bridge.send.side_effect = [
-        {"ok": True, "data": ""},                         # get_console
+        {"ok": True, "data": ""},                         # get_console_logs
         {"ok": True, "data": "No compilation errors"},    # get_compile_errors
     ]
     ctx = _make_ctx()
@@ -38,7 +38,7 @@ async def test_auto_fix_no_errors(mock_bridge):
 
 async def test_auto_fix_with_errors_no_sampling(mock_bridge):
     mock_bridge.send.side_effect = [
-        {"ok": True, "data": "[Error] NullRef in Player.cs:42"},  # get_console
+        {"ok": True, "data": "[Error] NullRef in Player.cs:42"},  # get_console_logs
         {"ok": True, "data": "Assets/Player.cs(5,3): error CS0001"},  # get_compile_errors
     ]
     ctx = _make_ctx(sampling_error=NotImplementedError("sampling not supported"))

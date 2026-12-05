@@ -1,5 +1,5 @@
 # Generated from dsl/tools.biome
-# source-sha256=18b64e1c4ab88290c467f3e9a2149670662d65054362b07bc19879b46af24edd
+# source-sha256=75c7b93d85eabd3e4a271d24824956aef2edb686212a94a61548368ae88b29ec
 # Edit the source, then run biome generate.
 
 # A literal success token (or an OR-list, pipe-separated) that confirms a
@@ -8,16 +8,16 @@
 EXPECT_RULES: dict[str, tuple] = {
     'auto_wire': ('token', 'Wired:', False, None),
     'autofit_collider': ('token', 'fitted', False, None),
-    'create_object': ('token', 'Created', False, None),
+    'create_node': ('token', 'Created', False, None),
     'create_ui': ('token', 'Created', False, None),
-    'delete_object': ('token', 'deleted', True, None),
+    'delete_node': ('token', 'deleted', True, None),
     'manage_component': ('token', 'Added|Removed', False, None),
     'recompile': ('token', 'ok', False, None),
     'region_clear': ('bool_arg', 'DRY|DELETED', False, 'dry_run'),
     'set_active': ('token', 'active=', False, None),
     'set_material': ('arg_echo', 'shader|color', False, None),
     'transfer_object': ('token', 'Moved|→', False, None),
-    'undo_last': ('token', 'reverted|nothing', False, None),
+    'undo': ('token', 'reverted|nothing', False, None),
     'unwire_event': ('token', 'Cleared|Removed', False, None),
     'wire_event': ('token', 'wired|connected', True, None),
 }

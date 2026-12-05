@@ -23,9 +23,9 @@ async def test_brief_build_all_kinds_default():
     with patch.object(brief_tool, "_send", recording_send):
         await brief_tool.brief_build()
 
-    assert "get_console" in calls
+    assert "get_console_logs" in calls
     assert "get_compile_errors" in calls
-    assert "get_hierarchy" in calls
+    assert "get_scene_tree" in calls
 
 
 async def test_brief_build_custom_kinds():
@@ -39,8 +39,8 @@ async def test_brief_build_custom_kinds():
     with patch.object(brief_tool, "_send", recording_send):
         result = await brief_tool.brief_build(kinds="console")
 
-    assert "get_console" in calls
-    assert "get_hierarchy" not in calls
+    assert "get_console_logs" in calls
+    assert "get_scene_tree" not in calls
     assert "get_compile_errors" not in calls
     assert "[Project Brief]" in result
 

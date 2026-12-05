@@ -114,7 +114,7 @@ async def test_3_scenes_all_hierarchy_headers(bridge, unity_state_owner):
     async with _make_scenes(bridge, unity_state_owner, 3) as scenes:
         for s in scenes:
             await _create_objects(bridge, s, "Hdr", 1)
-        r = await bridge.send("get_hierarchy", {})
+        r = await bridge.send("get_scene_tree", {})
         data = _ok(r)
         for s in scenes:
             assert s in data, f"Scene header '{s}' missing from hierarchy"

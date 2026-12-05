@@ -19,8 +19,8 @@ def _setup(monkeypatch):
 async def test_ref_component_type_embeds_in_value(monkeypatch):
     """P-258b: ref_component_type embeds as '::TypeName' suffix in the value sent to C#."""
     mock = _setup(monkeypatch)
-    from unity_mcp.tools.objects import set_property
-    await set_property(path="/Hero", component="HeroController",
+    from unity_mcp.tools.objects import set_component_property
+    await set_component_property(path="/Hero", component="HeroController",
                        prop="m_Target", value="/Enemy",
                        ref_component_type="BoxCollider")
     call_args = mock.call_args[0][1]
@@ -32,8 +32,8 @@ async def test_ref_component_type_embeds_in_value(monkeypatch):
 async def test_ref_component_type_none_no_change(monkeypatch):
     """P-258b: ref_component_type=None → value is unchanged (backward compat)."""
     mock = _setup(monkeypatch)
-    from unity_mcp.tools.objects import set_property
-    await set_property(path="/Player", component="Transform",
+    from unity_mcp.tools.objects import set_component_property
+    await set_component_property(path="/Player", component="Transform",
                        prop="m_LocalPosition", value="(1,2,3)")
     call_args = mock.call_args[0][1]
     assert call_args.get("value") == "(1,2,3)"
@@ -44,8 +44,8 @@ async def test_ref_component_type_none_no_change(monkeypatch):
 async def test_ref_component_type_empty_no_change(monkeypatch):
     """P-258b: empty string ref_component_type treated as None — value unchanged."""
     mock = _setup(monkeypatch)
-    from unity_mcp.tools.objects import set_property
-    await set_property(path="/Player", component="HeroController",
+    from unity_mcp.tools.objects import set_component_property
+    await set_component_property(path="/Player", component="HeroController",
                        prop="m_Target", value="/Enemy",
                        ref_component_type="")
     call_args = mock.call_args[0][1]
@@ -57,8 +57,8 @@ async def test_ref_component_type_empty_no_change(monkeypatch):
 async def test_ref_component_type_works_with_find_type(monkeypatch):
     """P-258b: ref_component_type embeds correctly alongside find_type bulk mode."""
     mock = _setup(monkeypatch)
-    from unity_mcp.tools.objects import set_property
-    await set_property(find_type="HeroController", prop="m_Target",
+    from unity_mcp.tools.objects import set_component_property
+    await set_component_property(find_type="HeroController", prop="m_Target",
                        value="/Enemy", ref_component_type="BoxCollider")
     call_args = mock.call_args[0][1]
     assert call_args.get("value") == "/Enemy::BoxCollider"
@@ -70,9 +70,9 @@ async def test_ref_component_type_works_with_find_type(monkeypatch):
 async def test_ref_component_type_already_has_wire_id_no_double_embed(monkeypatch):
     """P-258b: if value already has '::' (wire format), don't embed again."""
     mock = _setup(monkeypatch)
-    from unity_mcp.tools.objects import set_property
+    from unity_mcp.tools.objects import set_component_property
     wire_value = "/Enemy::BoxCollider #12345"
-    await set_property(path="/Hero", component="HeroController",
+    await set_component_property(path="/Hero", component="HeroController",
                        prop="m_Target", value=wire_value,
                        ref_component_type="Rigidbody")
     call_args = mock.call_args[0][1]

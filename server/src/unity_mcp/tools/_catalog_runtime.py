@@ -6,6 +6,8 @@ import importlib
 import inspect
 from typing import Any
 
+from biome_editor.public_names import validate_public_catalog
+
 from . import tool_specs
 from ._annotations import derive
 
@@ -89,6 +91,9 @@ class ToolSet:
         self._session = {}     # name -> SESSION flag, read by derive() when registering
         self._body_modules = {}  # name -> module name (unity_mcp.tools.<module>) of a BODY tool's hand-written _<name>_body
         self._action_hints = {}  # name -> ((action, hint), ...) of a tool's declared ACTION lines
+
+    def validate_public_catalog(self) -> None:
+        validate_public_catalog("unity", self._expected)
 
     def expect(self, name, effect, summary, params, session=False):
         """The catalog states a tool: its effect, the first line of its description and its parameters, (name, type[, default]) in order."""

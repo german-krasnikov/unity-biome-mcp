@@ -11,7 +11,7 @@ If it is not already loaded, read
 that is inspected before acceptance.
 
 ```text
-batch(
+execute_batch(
   commands="""
 particle action=create path=/Effects name=Impact preset=sparks
 particle action=set path=/Effects/Impact module=main prop=startLifetime value=0.6

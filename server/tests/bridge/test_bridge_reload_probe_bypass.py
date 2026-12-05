@@ -46,7 +46,7 @@ async def test_send_retry_safe_probe_bypasses_active_reload_guard():
 
 
 async def test_send_non_retry_safe_command_still_blocked_during_reload():
-    """set_property is a mutating write, never retry-safe: an active reload
+    """set_component_property is a mutating write, never retry-safe: an active reload
     must raise DomainReloadError immediately without touching the transport
     at all (S8 no-unsafe-send-during-reload negative control)."""
     reader = AsyncMock()
@@ -59,7 +59,7 @@ async def test_send_non_retry_safe_command_still_blocked_during_reload():
 
         raised = None
         try:
-            await bridge.send("set_property", {"path": "/Foo", "field": "x", "value": "1"})
+            await bridge.send("set_component_property", {"path": "/Foo", "field": "x", "value": "1"})
         except DomainReloadError as exc:
             raised = exc
 

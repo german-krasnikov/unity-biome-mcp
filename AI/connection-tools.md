@@ -170,7 +170,7 @@ the directory when multiple Editors are open.
 
 2. **Cross-check errors if the verdict is unexpected:**
    ```python
-   await get_console(level='error')
+   await get_console_logs(level='error')
    ```
 
 3. **Reconnect only when diagnostics identify a connection problem:**
@@ -183,10 +183,10 @@ the directory when multiple Editors are open.
 Use the canonical reload sequence:
 
 ```python
-await sync_unity()
+await sync_compilation()
 ```
 
-`sync_unity` refreshes assets, waits for compilation/domain reload, and invokes
+`sync_compilation` refreshes assets, waits for compilation/domain reload, and invokes
 the recovery ladder when the assembly stays stale. Run tests only after it
 returns a clean result. If it returns `STOP:`, `REIMPORT-NEEDED:`, or
 `MANUAL-REQUIRED:`, continue with the constraints in
@@ -257,7 +257,7 @@ Python discovery and session helpers do not necessarily touch the Unity socket.
 
 ```python
 await reconnect_unity(port=0)  # auto-discover
-result = await get_hierarchy()  # now connected
+result = await get_scene_tree()  # now connected
 ```
 
 ---

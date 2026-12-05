@@ -99,8 +99,8 @@ _CS_CALL = re.compile(r'CommandRegistry\.(?:Register|RegisterAsync|RegisterActio
 # absent (None here), the two false literals, the true literals of the wire, and values only a caller of the function can pass
 _SWITCH_VALUES = [None, "false", "true", "future", "", "False", "0", "1", False, True, 0, 1]
 _SWITCHES = [("wait_until", "abort_on_fail"), ("get_changes", "clear"), ("doctor", "fix"), ("get_metrics", "reset")]
-_ORDINARY = [("inspect", {"paths": "/Foo"}), ("set_property", {"path": "/Foo", "value": "1"}), ("run_playtest", {"script": "ASSERT_CONSOLE_CLEAN"}),
-             ("batch", {"commands": "get_hierarchy"}), ("execute_code", {}), ("totally_unregistered_xyz", {}), ("nonexistent_cmd", {})]
+_ORDINARY = [("inspect", {"paths": "/Foo"}), ("set_component_property", {"path": "/Foo", "value": "1"}), ("run_playtest", {"script": "ASSERT_CONSOLE_CLEAN"}),
+             ("execute_batch", {"commands": "get_scene_tree"}), ("execute_code", {}), ("totally_unregistered_xyz", {}), ("nonexistent_cmd", {})]
 
 
 def _plugin_commands() -> set[str]:
@@ -231,15 +231,15 @@ def verdict_lines() -> list[str]:
 
 
 # the calls that tell a write from a read to the read-only guards: reads, writes, a command nobody knows, the switches, an action either way
-_GUARDED_CALLS = [("get_hierarchy", {}), ("inspect", {"paths": "/a"}), ("get_status", {}), ("set_property", {"path": "/a", "value": "1"}), ("delete_object", {"path": "/a"}),
-                  ("create_object", {}), ("batch", {"commands": "get_hierarchy"}), ("execute_code", {"code": "1"}), ("run_playtest", {"script": "LOG x"}),
+_GUARDED_CALLS = [("get_scene_tree", {}), ("inspect", {"paths": "/a"}), ("get_status", {}), ("set_component_property", {"path": "/a", "value": "1"}), ("delete_node", {"path": "/a"}),
+                  ("create_node", {}), ("execute_batch", {"commands": "get_scene_tree"}), ("execute_code", {"code": "1"}), ("run_playtest", {"script": "LOG x"}),
                   ("editor", {"action": "state"}), ("editor", {"action": "play"}), ("editor", {"action": "mutation_mode"}),
                   ("editor", {"action": "mutation_mode", "enable": "true"}), ("scene", {"action": "list"}), ("scene", {"action": "open", "path": "a.unity"}),
                   ("navmesh", {"action": "status"}), ("navmesh", {"action": "bake"}), ("wait_until", {}), ("wait_until", {"abort_on_fail": "true"}),
                   ("get_changes", {}), ("get_changes", {"clear": "false"}), ("doctor", {}), ("doctor", {"fix": True}), ("get_metrics", {}),
                   ("get_metrics", {"reset": "true"}), ("totally_unregistered_xyz", {}), ("source_patch_write", {}), ("screenshot", {})]
-_BATCHES = ["", "get_hierarchy\nset_property path=/a value=1", "discover_tools", "console_mark text=x", "watch name=a", "run_tests mode=edit",
-            "# a comment\n\nget_hierarchy\nconsole_mark text=x\nget_hierarchy", "screenshot\nbuild", "get_hierarchy depth=1\nset_active path=/a active=false"]
+_BATCHES = ["", "get_scene_tree\nset_component_property path=/a value=1", "discover_tools", "mark_console text=x", "watch name=a", "run_tests mode=edit",
+            "# a comment\n\nget_scene_tree\nmark_console text=x\nget_scene_tree", "screenshot\nbuild", "get_scene_tree depth=1\nset_active path=/a active=false"]
 
 
 @contextlib.contextmanager

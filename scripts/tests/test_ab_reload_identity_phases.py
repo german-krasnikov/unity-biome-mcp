@@ -1,6 +1,6 @@
 """Offline tests for gauntlet.ab_reload_identity.run_t3 (N3 T3 slices 1+2:
 reload + new-code proof, cross-project identity rejection). No Unity, no
-network -- fake call/sync_unity/bridge_factory seams only.
+network -- fake call/sync_compilation/bridge_factory seams only.
 
 Covers: slice-1 happy path; old-nonce presented as new -> RED; a mutated B
 sentinel -> RED; every B nonce read goes through a fresh seam invocation (no
@@ -145,7 +145,7 @@ def make_happy_seams(script: dict[tuple, list[str]] | None = None, log: list[tup
     call = ScriptedCall(script or make_happy_script(), log=log)
     sync = ScriptedSync(log=log)
     bridge_factory = make_bridge_factory({PORT_A: PROJECT_A, PORT_B: PROJECT_B}, log=log)
-    return t3.T3Seams(call=call, sync_unity=sync, bridge_factory=bridge_factory)
+    return t3.T3Seams(call=call, sync_compilation=sync, bridge_factory=bridge_factory)
 
 
 # --- slice 1: reload + new-code proof ---------------------------------------
@@ -268,7 +268,7 @@ async def test_run_t3_visits_setup_action_inspection_in_order() -> None:
     log: list[tuple] = []
     await t3.run_t3(make_config(), make_happy_seams(log=log))
     sync_indices = [i for i, entry in enumerate(log) if entry[0] == "sync"]
-    assert len(sync_indices) == 1, "sync_unity (the action) must run exactly once"
+    assert len(sync_indices) == 1, "sync_compilation (the action) must run exactly once"
     sync_index = sync_indices[0]
     setup = log[:sync_index]
     inspection = log[sync_index + 1:]

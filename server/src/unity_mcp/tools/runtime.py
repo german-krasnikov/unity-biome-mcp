@@ -355,7 +355,7 @@ async def _await_reload_idle(timeout: float = _RELOAD_WAIT_TIMEOUT_S) -> None:
 
     A read-only, retry-safe probe — never the unsafe 'editor' write. Raising
     TimeoutError on a bounded overrun lets the existing timeout-verdict paths
-    (run_playtest_suite's suite_timeout, sync_unity's STOP) handle it the same
+    (run_playtest_suite's suite_timeout, sync_compilation's STOP) handle it the same
     way they already handle any other stalled wait; it never hangs forever.
     """
     async def _poll() -> None:

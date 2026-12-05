@@ -211,7 +211,7 @@ async def test_make_action_guarded_no_error_rule_write_error():
 
 # ── make_ok_rule(strict=True) — SV5: catalog EXPECT rows that treat an error
 # response as just another missing token, not a fail-open skip (wire_event,
-# delete_object) ─────────────────────────────────────────────────────────────
+# delete_node) ─────────────────────────────────────────────────────────────
 
 def test_make_ok_rule_strict_mismatches_on_error():
     from unity_mcp.reflect.factory import make_ok_rule

@@ -145,7 +145,7 @@ TRANS <src> -> <dst> dur=<float> [if <Param><op><value>]
 
 Pipeline: intent → configured sampling backend generates DSL → parse and validate
 (including undeclared state/parameter checks) → build batch lines → execute through
-`batch`. `dry_run=True` returns the plan without executing it.
+`execute_batch`. `dry_run=True` returns the plan without executing it.
 
 ## Related
 

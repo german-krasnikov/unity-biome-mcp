@@ -12,8 +12,8 @@ import pytest
 
 from unity_mcp.tools import gating
 
-GD_TOOL = "delete_object"    # SCENE, also tier1 -- must disappear from both places at once
-CORE_TOOL = "create_object"  # CORE, never a GD category -- must survive regardless
+GD_TOOL = "delete_node"    # SCENE, also tier1 -- must disappear from both places at once
+CORE_TOOL = "create_node"  # CORE, never a GD category -- must survive regardless
 
 
 @pytest.fixture

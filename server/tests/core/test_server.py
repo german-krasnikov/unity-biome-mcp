@@ -5,8 +5,8 @@ from unittest.mock import AsyncMock, Mock, call, patch, MagicMock
 from fastmcp.exceptions import ToolError
 
 from unity_mcp.server import (
-    _send, get_hierarchy, get_component, get_components_list, find_objects,
-    set_property, create_object, delete_object, recompile, get_object_detail,
+    _send, get_scene_tree, get_component, list_components, find_nodes,
+    set_component_property, create_node, delete_node, recompile, describe_node,
     run_tests, get_test_results, scene, search_scene, set_material, editor, animation, timeline,
     animator, get_enabled_tools, checkpoint, validate_references, compress_hierarchy,
     set_active, wire_event, unwire_event, screenshot, object_diff,
@@ -65,33 +65,33 @@ async def test_send_returns_data_when_no_file_field(mock_bridge, bridge_response
 
 
 async def test_get_hierarchy_calls_bridge(mock_bridge, bridge_response):
-    """get_hierarchy tool delegates to bridge.send."""
+    """get_scene_tree tool delegates to bridge.send."""
     bridge_response(data="Scene/GameObject")
-    result = await get_hierarchy(depth=2, root="/Scene")
-    mock_bridge.send.assert_called_once_with("get_hierarchy", {"depth": 2, "root": "/Scene"}, timeout=15.0)
+    result = await get_scene_tree(depth=2, root="/Scene")
+    mock_bridge.send.assert_called_once_with("get_scene_tree", {"depth": 2, "root": "/Scene"}, timeout=15.0)
     assert result == "Scene/GameObject"
 
 
 async def test_get_hierarchy_default_omits_components(mock_bridge, bridge_response):
-    """get_hierarchy without components=True does not send components arg."""
+    """get_scene_tree without components=True does not send components arg."""
     bridge_response(data="tree")
-    await get_hierarchy()
+    await get_scene_tree()
     args = mock_bridge.send.call_args[0][1]
     assert "components" not in args
 
 
 async def test_get_hierarchy_components_true_sends_arg(mock_bridge, bridge_response):
-    """get_hierarchy with components=True sends components='true'."""
+    """get_scene_tree with components=True sends components='true'."""
     bridge_response(data="tree")
-    await get_hierarchy(components=True)
+    await get_scene_tree(components=True)
     args = mock_bridge.send.call_args[0][1]
     assert args["components"] == "true"
 
 
 async def test_get_hierarchy_incremental_sends_arg(mock_bridge):
-    """get_hierarchy with incremental=True sends incremental='true' to bridge."""
+    """get_scene_tree with incremental=True sends incremental='true' to bridge."""
     mock_bridge.send = AsyncMock(return_value={"ok": True, "data": "tree"})
-    await get_hierarchy(incremental=True)
+    await get_scene_tree(incremental=True)
     args = mock_bridge.send.call_args[0][1]
     assert args.get("incremental") == "true"
 
@@ -120,52 +120,52 @@ async def test_get_component_raises_on_failure(mock_bridge):
 
 
 async def test_find_objects_calls_bridge(mock_bridge):
-    """find_objects tool calls bridge.send."""
+    """find_nodes tool calls bridge.send."""
     mock_bridge.send = AsyncMock(return_value={"ok": True, "data": "/Player\n/Enemy"})
-    await find_objects(name="Player", tag="Player")
+    await find_nodes(name="Player", tag="Player")
     mock_bridge.send.assert_called_once_with(
-        "find_objects", {"name": "Player", "tag": "Player"}, timeout=30.0
+        "find_nodes", {"name": "Player", "tag": "Player"}, timeout=30.0
     )
 
 
 async def test_set_property_calls_bridge(mock_bridge):
-    """set_property tool calls bridge.send."""
+    """set_component_property tool calls bridge.send."""
     mock_bridge.send = AsyncMock(return_value={"ok": True, "data": "ok"})
-    await set_property(path="/Player", component="Transform", prop="position.x", value="5.0")
+    await set_component_property(path="/Player", component="Transform", prop="position.x", value="5.0")
     mock_bridge.send.assert_called_once_with(
-        "set_property",
+        "set_component_property",
         {"path": "/Player", "component": "Transform", "prop": "position.x", "value": "5.0"},
         timeout=30.0,
     )
 
 
 async def test_create_object_calls_bridge(mock_bridge):
-    """create_object tool calls bridge.send."""
+    """create_node tool calls bridge.send."""
     mock_bridge.send = AsyncMock(return_value={"ok": True, "data": "/NewObject"})
-    await create_object(name="NewObject", parent="/Scene")
+    await create_node(name="NewObject", parent="/Scene")
     mock_bridge.send.assert_called_once_with(
-        "create_object", {"name": "NewObject", "parent": "/Scene"}, timeout=30.0
+        "create_node", {"name": "NewObject", "parent": "/Scene"}, timeout=30.0
     )
 
 
 async def test_delete_object_accepts_path(mock_bridge, bridge_response):
-    """delete_object(path=...) sends only path key, no id."""
+    """delete_node(path=...) sends only path key, no id."""
     bridge_response(data="Deleted /Test")
-    await delete_object(path="/Test")
-    mock_bridge.send.assert_called_once_with("delete_object", {"path": "/Test"}, timeout=30.0)
+    await delete_node(path="/Test")
+    mock_bridge.send.assert_called_once_with("delete_node", {"path": "/Test"}, timeout=30.0)
 
 
 async def test_delete_object_accepts_id(mock_bridge, bridge_response):
-    """delete_object(id=123) sends only id key, no path."""
+    """delete_node(id=123) sends only id key, no path."""
     bridge_response(data="Deleted #123")
-    await delete_object(id=123)
-    mock_bridge.send.assert_called_once_with("delete_object", {"id": "123"}, timeout=30.0)
+    await delete_node(id=123)
+    mock_bridge.send.assert_called_once_with("delete_node", {"id": "123"}, timeout=30.0)
 
 
 def test_delete_object_signature_supports_both():
-    """delete_object signature has id and path params both defaulting to None."""
+    """delete_node signature has id and path params both defaulting to None."""
     import inspect
-    sig = inspect.signature(delete_object)
+    sig = inspect.signature(delete_node)
     assert "id" in sig.parameters
     assert "path" in sig.parameters
     assert sig.parameters["id"].default is None
@@ -173,11 +173,11 @@ def test_delete_object_signature_supports_both():
 
 
 async def test_delete_object_neither_arg_calls_bridge(mock_bridge):
-    """delete_object() with no args calls bridge with empty args; C# validates."""
+    """delete_node() with no args calls bridge with empty args; C# validates."""
     mock_bridge.send = AsyncMock(return_value={"ok": False, "err": "id or path required"})
     with pytest.raises(ToolError, match="id or path required"):
-        await delete_object()
-    mock_bridge.send.assert_called_once_with("delete_object", {}, timeout=30.0)
+        await delete_node()
+    mock_bridge.send.assert_called_once_with("delete_node", {}, timeout=30.0)
 
 
 async def test_recompile_calls_bridge(mock_bridge):
@@ -195,24 +195,24 @@ async def test_recompile_raises_on_failure(mock_bridge):
 
 async def test_get_components_list_calls_bridge_with_id(mock_bridge):
     mock_bridge.send = AsyncMock(return_value={"ok": True, "data": "Rigidbody\nMeshRenderer"})
-    result = await get_components_list(id=12345)
-    mock_bridge.send.assert_called_once_with("get_components_list", {"id": 12345}, timeout=30.0)
+    result = await list_components(id=12345)
+    mock_bridge.send.assert_called_once_with("list_components", {"id": 12345}, timeout=30.0)
     assert result == "Rigidbody\nMeshRenderer"
 
 
 async def test_get_object_detail_calls_bridge(mock_bridge):
-    """Test get_object_detail sends correct command to bridge"""
+    """Test describe_node sends correct command to bridge"""
     mock_bridge.send = AsyncMock(return_value={"ok": True, "data": "GameObject: Cube #12345\nActive: true\n---\n[MeshFilter]\nmesh = Cube"})
-    result = await get_object_detail(id=12345)
-    mock_bridge.send.assert_called_once_with("get_object_detail", {"id": 12345}, timeout=30.0)
+    result = await describe_node(id=12345)
+    mock_bridge.send.assert_called_once_with("describe_node", {"id": 12345}, timeout=30.0)
     assert "Cube" in result
 
 
 async def test_get_object_detail_raises_on_error(mock_bridge):
-    """Test get_object_detail raises ToolError when object not found"""
+    """Test describe_node raises ToolError when object not found"""
     mock_bridge.send = AsyncMock(return_value={"ok": False, "err": "Object not found"})
     with pytest.raises(ToolError, match="Object not found"):
-        await get_object_detail(id=99999)
+        await describe_node(id=99999)
 
 
 async def test_run_tests_calls_bridge(mock_bridge):
@@ -469,10 +469,10 @@ async def test_timeline_preview_no_time(mock_bridge):
 
 async def test_get_enabled_tools_calls_bridge(mock_bridge):
     """get_enabled_tools calls bridge with correct command."""
-    mock_bridge.send = AsyncMock(return_value={"ok": True, "data": "get_hierarchy,get_component,screenshot"})
+    mock_bridge.send = AsyncMock(return_value={"ok": True, "data": "get_scene_tree,get_component,screenshot"})
     result = await get_enabled_tools()
     mock_bridge.send.assert_called_once_with("get_enabled_tools", {}, timeout=30.0)
-    assert "get_hierarchy" in result
+    assert "get_scene_tree" in result
     assert "screenshot" in result
 
 
@@ -486,7 +486,7 @@ async def test_get_enabled_tools_raises_on_error(mock_bridge):
 async def test_get_hierarchy_raises_on_failure(mock_bridge):
     mock_bridge.send = AsyncMock(return_value={"ok": False, "err": "Scene is empty"})
     with pytest.raises(ToolError, match="Scene is empty"):
-        await get_hierarchy()
+        await get_scene_tree()
 
 
 async def test_search_scene_raises_on_failure(mock_bridge):
@@ -718,17 +718,17 @@ async def test_checkpoint_default_label(mock_bridge):
 
 
 async def test_get_hierarchy_compress_true(mock_bridge):
-    """get_hierarchy with compress=True applies compress_hierarchy."""
+    """get_scene_tree with compress=True applies compress_hierarchy."""
     mock_bridge.send = AsyncMock(return_value={"ok": True, "data": "  slot_0  []  #1\n  slot_1  []  #2"})
-    result = await get_hierarchy(compress=True)
+    result = await get_scene_tree(compress=True)
     assert "[2x slot]" in result
     assert "slot_0" not in result
 
 
 async def test_get_hierarchy_compress_false_default(mock_bridge):
-    """get_hierarchy default compress=False returns raw data."""
+    """get_scene_tree default compress=False returns raw data."""
     mock_bridge.send = AsyncMock(return_value={"ok": True, "data": "  slot_0  []  #1\n  slot_1  []  #2"})
-    result = await get_hierarchy()
+    result = await get_scene_tree()
     assert "slot_0" in result
 
 
@@ -784,22 +784,22 @@ async def test_set_active_false(mock_bridge):
 
 
 async def test_create_object_with_prefab_path(mock_bridge):
-    """create_object passes prefab_path when provided."""
+    """create_node passes prefab_path when provided."""
     mock_bridge.send = AsyncMock(return_value={"ok": True, "data": "Created /MyPrefab"})
-    await create_object(name="MyPrefab", prefab_path="Assets/Prefabs/Enemy.prefab")
+    await create_node(name="MyPrefab", prefab_path="Assets/Prefabs/Enemy.prefab")
     mock_bridge.send.assert_called_once_with(
-        "create_object",
+        "create_node",
         {"name": "MyPrefab", "prefab_path": "Assets/Prefabs/Enemy.prefab"},
         timeout=30.0
     )
 
 
 async def test_create_object_without_prefab_unchanged(mock_bridge):
-    """create_object without prefab_path works as before."""
+    """create_node without prefab_path works as before."""
     mock_bridge.send = AsyncMock(return_value={"ok": True, "data": "Created /Cube"})
-    await create_object(name="Cube", primitive="Cube")
+    await create_node(name="Cube", primitive="Cube")
     mock_bridge.send.assert_called_once_with(
-        "create_object",
+        "create_node",
         {"name": "Cube", "primitive": "Cube"},
         timeout=30.0
     )
@@ -909,27 +909,27 @@ async def test_get_component_returns_unity_event_expanded(mock_bridge):
 
 
 async def test_summary_sends_correct_args(mock_bridge):
-    """get_hierarchy with summary=True sends summary='true'."""
+    """get_scene_tree with summary=True sends summary='true'."""
     mock_bridge.send = AsyncMock(return_value={"ok": True, "data": "Scene (0 nodes)"})
-    await get_hierarchy(summary=True)
+    await get_scene_tree(summary=True)
     mock_bridge.send.assert_called_once_with(
-        "get_hierarchy", {"summary": "true"}, timeout=15.0
+        "get_scene_tree", {"summary": "true"}, timeout=15.0
     )
 
 
 async def test_summary_with_root(mock_bridge):
-    """get_hierarchy with summary=True and root forwards root."""
+    """get_scene_tree with summary=True and root forwards root."""
     mock_bridge.send = AsyncMock(return_value={"ok": True, "data": "Scene (5 nodes)"})
-    await get_hierarchy(summary=True, root="Environment")
+    await get_scene_tree(summary=True, root="Environment")
     mock_bridge.send.assert_called_once_with(
-        "get_hierarchy", {"summary": "true", "root": "Environment"}, timeout=15.0
+        "get_scene_tree", {"summary": "true", "root": "Environment"}, timeout=15.0
     )
 
 
 async def test_summary_ignores_other_params(mock_bridge):
-    """get_hierarchy with summary=True does not send depth/filter/components."""
+    """get_scene_tree with summary=True does not send depth/filter/components."""
     mock_bridge.send = AsyncMock(return_value={"ok": True, "data": "Scene (10 nodes)"})
-    await get_hierarchy(summary=True, depth=5, filter="Player", components=True)
+    await get_scene_tree(summary=True, depth=5, filter="Player", components=True)
     sent_args = mock_bridge.send.call_args[0][1]
     assert "depth" not in sent_args
     assert "filter" not in sent_args
@@ -947,18 +947,18 @@ async def test_get_component_returns_empty_unity_event(mock_bridge):
 
 
 async def test_set_property_dry_run_passes_arg(mock_bridge):
-    """set_property with dry_run=True passes dry_run='true' to bridge."""
+    """set_component_property with dry_run=True passes dry_run='true' to bridge."""
     mock_bridge.send = AsyncMock(return_value={"ok": True, "data": "DRY-RUN: mass would change 1 → 99"})
-    result = await set_property(path="/Obj", component="Rigidbody", prop="mass", value="99", dry_run=True)
+    result = await set_component_property(path="/Obj", component="Rigidbody", prop="mass", value="99", dry_run=True)
     called_args = mock_bridge.send.call_args[0][1]
     assert called_args.get("dry_run") == "true"
     assert "DRY-RUN" in result
 
 
 async def test_set_property_bool_python_native(mock_bridge):
-    """set_property with value=True (Python bool) → bridge receives 'true' string."""
+    """set_component_property with value=True (Python bool) → bridge receives 'true' string."""
     mock_bridge.send = AsyncMock(return_value={"ok": True, "data": "ok"})
-    await set_property(path="/Obj", component="Rigidbody", prop="m_UseGravity", value=True)
+    await set_component_property(path="/Obj", component="Rigidbody", prop="m_UseGravity", value=True)
     called_args = mock_bridge.send.call_args[0][1]
     assert called_args["value"] == "true"
 
@@ -1108,7 +1108,7 @@ async def test_object_diff_sends_args(mock_bridge):
 
 async def test_hierarchy_scene_forwarded(mock_bridge):
     mock_bridge.send = AsyncMock(return_value={"ok": True, "data": "Player #1"})
-    await get_hierarchy(scene="Gameplay")
+    await get_scene_tree(scene="Gameplay")
     args = mock_bridge.send.call_args[0][1]
     assert args.get("scene") == "Gameplay"
 
@@ -1116,7 +1116,7 @@ async def test_hierarchy_scene_forwarded(mock_bridge):
 async def test_hierarchy_no_scene_omitted(mock_bridge):
     """Regression: single-scene callers don't get 'scene' key added."""
     mock_bridge.send = AsyncMock(return_value={"ok": True, "data": "Player #1"})
-    await get_hierarchy()
+    await get_scene_tree()
     args = mock_bridge.send.call_args[0][1]
     assert "scene" not in args
 

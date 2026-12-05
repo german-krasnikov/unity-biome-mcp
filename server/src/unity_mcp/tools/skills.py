@@ -105,7 +105,7 @@ async def _use_skill_body(name: str, params: str | None = None) -> str:
     await asyncio.to_thread(_write_json, path, skill)
     if skill.get("kind", _detect_kind(code)) == "csharp":
         return await _send("execute_code", {"code": code, "undo_label": f"skill:{name}"})
-    return await _send("batch", {"commands": code})
+    return await _send("execute_batch", {"commands": code})
 
 
 async def _list_skills_body() -> str:

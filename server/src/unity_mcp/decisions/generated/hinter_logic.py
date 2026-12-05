@@ -1,5 +1,5 @@
 # Generated from dsl/decisions/hinter.logic
-# source-sha256=5b50969c2fe4e23d4fdbceceee52ae8c8fdbce8a01fd9f248ddf52ba00e34c6e
+# source-sha256=5ddd662d835e857f101566f7a9d5314a5c8bd96064930a12ee4af6d2bf1f253f
 # Edit the source, then run biome generate.
 
 from __future__ import annotations
@@ -161,7 +161,7 @@ def _decide_hint_pattern(s: HintPatternInput) -> str:
             s.win_get_component8 >= 2)):
         return "inspect_loop"
     # rule: batchWrites (priority 20)
-    if ((s.open_batch_writes is True) and (s.call_cmd == "set_property") and (
+    if ((s.open_batch_writes is True) and (s.call_cmd == "set_component_property") and (
             s.win_same_target_writes6 >= 2)):
         return "batch_writes"
     # rule: findThenRead (priority 30)
@@ -173,7 +173,7 @@ def _decide_hint_pattern(s: HintPatternInput) -> str:
             s.win_screenshots_since_write8 >= 2)):
         return "screenshot_spam"
     # rule: consolePoll (priority 50)
-    if ((s.open_console_poll is True) and (s.call_cmd == "get_console") and (
+    if ((s.open_console_poll is True) and (s.call_cmd == "get_console_logs") and (
             s.win_recompile6 >= 1) and (s.win_get_console6 >= 2)):
         return "console_poll"
     # rule: redundantVerify (priority 60)

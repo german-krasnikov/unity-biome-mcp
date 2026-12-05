@@ -13,7 +13,7 @@ pytestmark = [pytest.mark.live, pytest.mark.conformance, pytest.mark.asyncio(loo
 
 async def test_n_commands_produce_n_result_lines(seam_bridge):
     """Batch N read-only commands → exactly N [index] result lines in body."""
-    commands = "get_status\nget_compile_errors\nget_hierarchy depth=1"
+    commands = "get_status\nget_compile_errors\nget_scene_tree depth=1"
     result = await assert_batch_report_accurate(seam_bridge, commands)
     assert result.n == 3, f"expected 3 results, got {result.n}"
 
@@ -23,7 +23,7 @@ async def test_error_mid_batch_does_not_drop_subsequent_commands(seam_bridge, se
     name = seam_worker.name("g2")
     try:
         commands = "\n".join([
-            f"create_object name={name}",
+            f"create_node name={name}",
             "nonexistent_cmd_seam_g2",
             f"set_active path=/{name} active=false",
             f"set_active path=/{name} active=true",
@@ -32,7 +32,7 @@ async def test_error_mid_batch_does_not_drop_subsequent_commands(seam_bridge, se
         assert result.ok_count == 3, f"expected 3 ok, got {result.ok_count}"
         assert result.err_count == 1, f"expected 1 err, got {result.err_count}"
         # Verify [3] set_active=true actually executed — object should be active
-        resp = await seam_bridge.send("get_hierarchy", {"depth": 1})
+        resp = await seam_bridge.send("get_scene_tree", {"depth": 1})
         hier = resp.get("data", "")
         active_lines = [ln for ln in hier.splitlines() if name in ln]
         assert active_lines, f"object {name} missing from hierarchy after batch"
@@ -41,7 +41,7 @@ async def test_error_mid_batch_does_not_drop_subsequent_commands(seam_bridge, se
             f"command [3] (set_active=true) was dropped — object is still inactive"
         )
     finally:
-        await seam_bridge.send("delete_object", {"path": f"/{name}"})
+        await seam_bridge.send("delete_node", {"path": f"/{name}"})
 
 
 async def test_unknown_command_in_batch_produces_error(seam_bridge):
@@ -57,8 +57,8 @@ async def test_all_read_commands_in_batch_succeed(seam_bridge):
     commands = "\n".join([
         "get_status",
         "get_compile_errors",
-        "get_hierarchy depth=1",
-        "get_console",
+        "get_scene_tree depth=1",
+        "get_console_logs",
         "get_enabled_tools",
     ])
     result = await assert_batch_report_accurate(seam_bridge, commands)
@@ -68,7 +68,7 @@ async def test_all_read_commands_in_batch_succeed(seam_bridge):
 
 async def test_summary_ok_plus_err_equals_n(seam_bridge):
     """Invariant: ok+err == N for mixed batch (no skip with on_error=continue)."""
-    commands = "get_status\nnonexistent_xyz_seam\nget_hierarchy depth=1"
+    commands = "get_status\nnonexistent_xyz_seam\nget_scene_tree depth=1"
     result = await assert_batch_report_accurate(seam_bridge, commands)
     # assert_batch_report_accurate already asserts result.n == 3 internally
     # Explicit assertion for documentation clarity:

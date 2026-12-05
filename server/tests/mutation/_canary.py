@@ -33,7 +33,7 @@ MUTATION_ROOT = "Assets/TestsTemp/MutationLive"
 _BASELINE_DIRS = ("Assets", "Packages", "ProjectSettings")
 
 # run_playtest's Edit-mode pre-flight (PlaytestIsolationScope.RefuseIfDirty) refuses to run
-# against ANY dirty loaded scene. create_object() dirties the active scene as a normal side
+# against ANY dirty loaded scene. create_node() dirties the active scene as a normal side
 # effect; the canary is throwaway scaffolding that must never be saved or discarded (that
 # would destroy it), so the harness clears the transient in-memory dirty flag instead via the
 # non-destructive EditorSceneManager.ClearSceneDirtiness (harness-only, execute_code).
@@ -187,10 +187,10 @@ def build_mutation_sdk(bridge, middleware, *, sync, diagnose, runtime, objects, 
     if asset is not None:
         extra["asset"] = asset.asset
     return types.SimpleNamespace(
-        sync_unity=sync.sync_unity, diagnose=diagnose.diagnose,
-        run_playtest=runtime.run_playtest, create_object=objects.create_object,
-        manage_component=objects.manage_component, set_property=objects.set_property,
-        delete_object=objects.delete_object, execute_code=codegen.execute_code,
+        sync_compilation=sync.sync_compilation, diagnose=diagnose.diagnose,
+        run_playtest=runtime.run_playtest, create_node=objects.create_node,
+        manage_component=objects.manage_component, set_component_property=objects.set_component_property,
+        delete_node=objects.delete_node, execute_code=codegen.execute_code,
         bridge=bridge, middleware=middleware, **extra,
     )
 
@@ -206,7 +206,7 @@ def _status_field(status_text: str, key: str, *, sep: str = "=") -> str:
 async def _quiet(mutation_sdk) -> None:
     """Reset the middleware's consecutive-write advisory counter (any read
     call clears it -- MCP-GUARD-007 in middleware_guards.py). owned_canary's
-    own setup (sync/create_object/execute_code) already leaves it primed, and
+    own setup (sync/create_node/execute_code) already leaves it primed, and
     the advisory only ever prefixes a WRITE command's own result text -- it
     would break this test's exact-string assertions on a write's result (e.g.
     'mutation_mode:true', 'ok:write'). Call this right before any such write."""
@@ -242,7 +242,7 @@ async def _wait_compile_idle(raw_send) -> None:
     state != "compiling" also returns during "reloading" (a valid sync_status
     state written by MCPServer.cs and enumerated in sync.py::_status_issue),
     after which 'editor' can hit the TCP drop mid domain reload. Unlike
-    sync_unity (PD-1: tolerates CommandRouter's exact compile-guard ToolError
+    sync_compilation (PD-1: tolerates CommandRouter's exact compile-guard ToolError
     itself), 'editor' has no such tolerance -- so wait for the same ready/idle
     whitelist sync.py's own polling loop uses (_attempt_recovery, ~line 146)
     before hitting it uncaught. Same reconnect-and-retry shape as
@@ -273,5 +273,5 @@ async def _disable_mutation_mode(mutation_sdk, raw_send) -> None:
     if intent.strip() == "mutation_mode:true":
         await mutation_sdk.editor(action="mutation_mode", enable=False)
         await _wait_source_patch_off(raw_send)
-    settle = await mutation_sdk.sync_unity(timeout=120)
+    settle = await mutation_sdk.sync_compilation(timeout=120)
     assert settle in ("sync clean", "sync clean (no compile needed)"), settle

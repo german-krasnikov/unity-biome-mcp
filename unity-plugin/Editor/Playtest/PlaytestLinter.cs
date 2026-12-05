@@ -117,6 +117,16 @@ namespace UnityMCP.Editor
                     foreach (var w in parsed.Warnings)
                         issues.Add(Issue("WARN", fileLabel, 0, w));
 
+                var mcpSteps = (parsed.SetupSteps ?? new List<PlaytestStep>())
+                    .Concat(parsed.Steps).Concat(parsed.TeardownSteps ?? new List<PlaytestStep>());
+                foreach (var step in mcpSteps)
+                {
+                    if (step.Type != StepType.Mcp) continue;
+                    var retired = PlaytestMcpPolicy.RetiredCommandError(step.Method);
+                    if (retired != null)
+                        issues.Add(Issue("ERROR", fileLabel, 0, $"MCP {step.Method}: {retired}"));
+                }
+
                 bool hasEvidence = parsed.Steps.Any(s => _evidenceTypes.Contains(s.Type));
                 if (!hasEvidence)
                     issues.Add(Issue("ERROR", fileLabel, 0,

@@ -35,7 +35,7 @@ class ResponseDistiller:
     def __init__(self,
                  sampling=None,
                  min_size: int = 1500,
-                 haiku_cmds: frozenset = frozenset({"get_hierarchy", "inspect", "scan_scene", "get_object_detail"})):
+                 haiku_cmds: frozenset = frozenset({"get_scene_tree", "inspect", "scan_scene", "describe_node"})):
         self._sampling = sampling
         self._min_size = min_size
         self._haiku_cmds = haiku_cmds
@@ -49,7 +49,7 @@ class ResponseDistiller:
             return DistillResult(text, original_size, original_size, "skip")
 
         # Section-mode for inspect/scan_scene (--- /path --- to next ---)
-        if cmd in {"inspect", "scan_scene", "get_object_detail"}:
+        if cmd in {"inspect", "scan_scene", "describe_node"}:
             distilled = self._distill_sections(text, focus)
         else:
             # Line-mode for hierarchy

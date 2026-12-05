@@ -122,7 +122,7 @@ fresh snapshot before resending and caches the exact payload through
 
 `ToolPing.cs` flashes any GameObject a tool call touches. Behavior:
 
-1. Tool call completes with args (e.g., `set_property path=/Enemies/Boss`)
+1. Tool call completes with args (e.g., `set_component_property path=/Enemies/Boss`)
 2. `ToolPing` extracts the object path from the args
 3. Resolves via `ComponentSerializer.FindObject(path)`
 4. Calls `EditorGUIUtility.PingObject(instance)` (main thread, inside MCPChatWindow.Drain)
@@ -224,7 +224,7 @@ Stream-json output from backend CLIs emits raw JSON tool calls. Chat parses and 
    - Shows added/removed/modified code with unified diff coloring
    - Click to navigate to file or view full diff
 
-2. **MutationDiffCard** (scene mutations: set_property, set_active, create_object, delete_object, manage_component, wire_event, etc.)
+2. **MutationDiffCard** (scene mutations: set_component_property, set_active, create_node, delete_node, manage_component, wire_event, etc.)
    - Object path → click to ping in Hierarchy
    - Before/after value (e.g., `health = 50 (was 100)`)
    - Summaries operations across multiple objects
@@ -539,7 +539,7 @@ Called from `AppendUserBubble` + `AppendToolChip` so interrupted segments + text
 - **EnterKeySend.cs** — Pure `Classify(KeyDownEvent)` → enum (Send/Newline/Ignore) + `InsertNewline(ref Caret)` logic (NUnit-testable); `Attach()` glue registers KeyDownEvent TrickleDown callback → Send calls `StopPropagation()` + `StopImmediatePropagation()` + `PreventDefault()` + onSend; Newline inserts `\n` at caret.
 - **MCPChatWindow.Chips** partial — `AddObjChip(path)` + `CollectChipPaths()` → HashSet dedup; chip.userData=path; ✕ remove button = `_objChipStrip.Remove(chip)`. Ping moves to label on click.
 - **Interactive Refs** — Chat messages can embed reference links via inline syntax `obj:/Path/To/Obj` or `script:Assets/MyScript.cs`. **ChatRefResolver** scans hierarchy at startup, **ChatRefAction** installs click/context-menu handlers (click=navigate+PingObject, Alt+click="Add to Context" → inject into input). LinkTag rendering (Unity rich-text `<link="obj:/...">`), hover tooltip, right-click menu with "Navigate" + "Add to context" options.
-- **Tool-Call Grouping** — Multiple tool events from same tool call (e.g., 3 set_property on same object) group into 1 chip via ID tracking. Eliminates scatter when Claude chains mutations.
+- **Tool-Call Grouping** — Multiple tool events from same tool call (e.g., 3 set_component_property on same object) group into 1 chip via ID tracking. Eliminates scatter when Claude chains mutations.
 - **Copyable Text** — All transcript Labels have mouse selection enabled (drag select copies to clipboard). New CopyableText wrapper + CopyTextBuilder for multi-line copy blocks.
 
 ### Styling

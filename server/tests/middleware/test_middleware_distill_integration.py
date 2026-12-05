@@ -42,14 +42,14 @@ async def test_distill_cache_no_cross_type_collision(monkeypatch):
 # ── PY6.test.6: maybe_inject_state exception swallowed silently ───────────────
 
 async def test_maybe_inject_state_exception_swallowed():
-    """When send_fn raises on get_hierarchy, result is unchanged and no exception propagates."""
+    """When send_fn raises on get_scene_tree, result is unchanged and no exception propagates."""
     from unity_mcp.middleware import Middleware
 
     mw = Middleware()
     mw.call_count = 9  # next call → call_count=10 → %10==0 triggers injection
 
     async def exploding_send(cmd, args, timeout=30.0):
-        if cmd == "get_hierarchy":
+        if cmd == "get_scene_tree":
             raise ConnectionError("Unity offline")
         return "ok"
 
@@ -68,7 +68,7 @@ def test_write_cmds_includes_transfer_object():
 
 
 async def test_hierarchy_diff_resets_after_transfer_object(monkeypatch):
-    """After transfer_object, get_hierarchy must return fresh tree (not [DIFF])."""
+    """After transfer_object, get_scene_tree must return fresh tree (not [DIFF])."""
     monkeypatch.setenv("UNITY_MCP_VALIDATE", "0")
     monkeypatch.setenv("UNITY_MCP_REFLECT", "0")
     monkeypatch.setenv("UNITY_MCP_PREFETCH_CACHE", "0")
@@ -82,7 +82,7 @@ async def test_hierarchy_diff_resets_after_transfer_object(monkeypatch):
     call_count = [0]
 
     async def fake_send(cmd, args, timeout=30.0):
-        if cmd == "get_hierarchy":
+        if cmd == "get_scene_tree":
             call_count[0] += 1
             return hierarchy_v1 if call_count[0] == 1 else hierarchy_v2
         return "ok"
@@ -90,21 +90,21 @@ async def test_hierarchy_diff_resets_after_transfer_object(monkeypatch):
     wrapped = wrap_send(fake_send, mw)
 
     # Seed hierarchy diff state
-    result1 = await wrapped("get_hierarchy", {})
+    result1 = await wrapped("get_scene_tree", {})
     assert "[DIFF" not in result1
 
     # Move object (write) — must reset diff state
     await wrapped("transfer_object", {"path": "/Root/Child1", "target": "/Other"})
 
-    # Next get_hierarchy must return full tree, not diff
-    result2 = await wrapped("get_hierarchy", {})
+    # Next get_scene_tree must return full tree, not diff
+    result2 = await wrapped("get_scene_tree", {})
     assert "[DIFF" not in result2, f"Expected full hierarchy after transfer, got: {result2!r}"
 
 
 # ── X3.cross.4: maybe_inject_state guarded when UNITY_MCP_MIDDLEWARE is off ──
 
 async def test_auto_state_off_by_default(monkeypatch):
-    """10 sequential set_property calls must NOT produce AUTO STATE when UNITY_MCP_AUTO_STATE=0."""
+    """10 sequential set_component_property calls must NOT produce AUTO STATE when UNITY_MCP_AUTO_STATE=0."""
     monkeypatch.delenv("UNITY_MCP_MIDDLEWARE", raising=False)
     monkeypatch.setenv("UNITY_MCP_AUTO_STATE", "0")
     monkeypatch.setenv("UNITY_MCP_VALIDATE", "0")
@@ -124,7 +124,7 @@ async def test_auto_state_off_by_default(monkeypatch):
     results = []
     for i in range(11):
         # unique value per call to avoid RETRY block
-        r = await wrapped("set_property", {"path": "/P", "prop": "x", "value": str(i)})
+        r = await wrapped("set_component_property", {"path": "/P", "prop": "x", "value": str(i)})
         results.append(r)
 
     assert not any("AUTO STATE" in r for r in results), (
@@ -165,7 +165,7 @@ async def test_distill_haiku_env_gate_activates(monkeypatch):
             huge_text = "/P\n" * 300
 
             # First call triggers lazy init of _distiller
-            await mw._maybe_distill("get_hierarchy", {}, huge_text)
+            await mw._maybe_distill("get_scene_tree", {}, huge_text)
 
             # _distiller must be initialized
             assert mw._distiller is not None
@@ -201,10 +201,10 @@ async def test_haiku_to_cache_populates_cache(monkeypatch):
     focus = ("/Player",)
 
     import json
-    cache_key = ("get_hierarchy", json.dumps({}, sort_keys=True), focus)
+    cache_key = ("get_scene_tree", json.dumps({}, sort_keys=True), focus)
 
     # Fire background task directly
-    task = asyncio.create_task(mw._haiku_to_cache("get_hierarchy", huge_text, focus, cache_key))
+    task = asyncio.create_task(mw._haiku_to_cache("get_scene_tree", huge_text, focus, cache_key))
     await asyncio.sleep(0.1)
     await task
 
@@ -214,5 +214,5 @@ async def test_haiku_to_cache_populates_cache(monkeypatch):
     # Now _maybe_distill should return from cache
     mw._recent_focus.clear()
     mw._recent_focus.append("/Player")
-    result = await mw._maybe_distill("get_hierarchy", {}, huge_text)
+    result = await mw._maybe_distill("get_scene_tree", {}, huge_text)
     assert "[DISTILLED haiku-cached;" in result, f"Expected haiku-cached marker, got: {result!r}"

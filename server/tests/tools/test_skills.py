@@ -41,11 +41,11 @@ async def test_use_skill_executes_code(skills_dir, mock_bridge):
 
 async def test_use_skill_batch_detection(skills_dir, mock_bridge):
     mock_bridge.send.return_value = {"ok": True, "data": "batch done"}
-    await save_skill("batch_skill", "Moves obj", "set_property path=Cube pos=1,2,3")
+    await save_skill("batch_skill", "Moves obj", "set_component_property path=Cube pos=1,2,3")
     result = await use_skill("batch_skill")
     mock_bridge.send.assert_called_once()
     call_args = mock_bridge.send.call_args[0]
-    assert call_args[0] == "batch"
+    assert call_args[0] == "execute_batch"
 
 
 async def test_use_skill_not_found_lists_available(skills_dir):
@@ -61,7 +61,7 @@ async def test_list_skills_empty(skills_dir):
 
 async def test_list_skills_with_saved(skills_dir):
     await save_skill("alpha", "Alpha skill", "var x = 1;")
-    await save_skill("beta", "Beta skill", "create_object name=Test")
+    await save_skill("beta", "Beta skill", "create_node name=Test")
     result = await list_skills()
     assert "alpha" in result
     assert "Alpha skill" in result
@@ -95,7 +95,7 @@ async def test_save_skill_stores_kind_csharp(skills_dir):
 
 
 async def test_save_skill_stores_kind_batch(skills_dir):
-    await save_skill("batch_skill2", "Does batch", "set_property path=Cube pos=1,2,3")
+    await save_skill("batch_skill2", "Does batch", "set_component_property path=Cube pos=1,2,3")
     data = json.loads((skills_dir / "batch_skill2.json").read_text(encoding="utf-8"))
     assert data["kind"] == "batch"
 
@@ -149,7 +149,7 @@ async def test_skills_file_operations_use_async_threading(monkeypatch, tmp_path)
 
     skills_mod._send = fake_send
     skills_mod._args = lambda **kwargs: kwargs
-    await save_skill("threaded", "description", "set_property a=b")
+    await save_skill("threaded", "description", "set_component_property a=b")
     await use_skill("threaded")
     await list_skills()
 

@@ -45,7 +45,7 @@ TOOL_CATEGORY_OWNERS = {
 }
 KNOWN_BAD_FORMS = (
     "resolve_tool_schema(tool=",
-    "get_console_since(mark=",
+    "get_console_logs_since(mark=",
     "configure_objects(targets=",
     "configure_objects(objects_and_config=",
     "setup_objects(spec=",
@@ -349,15 +349,15 @@ def test_high_value_workflows_use_current_coordination_tools(repo_root: pathlib.
         / "transactions-and-verification.md"
     ).read_text(encoding="utf-8")
 
-    assert "sync_unity(timeout=60)" in csharp
+    assert "sync_compilation(timeout=60)" in csharp
     assert "await_compile` only when compilation was already started" in csharp
     assert "run_tests_wait" in csharp
     assert "One correlated `run_tests_wait" in operations
     assert "Direct `run_tests` is low-level" in operations
     assert "hand-roll this polling protocol" in testing
-    assert "sync_unity(timeout=60)" in transaction_reference
+    assert "sync_compilation(timeout=60)" in transaction_reference
     assert "Use `await_compile` only when another action already started" in transaction_reference
-    assert "| Code compiles and is live | Clean terminal `sync_unity` result" in transaction_reference
+    assert "| Code compiles and is live | Clean terminal `sync_compilation` result" in transaction_reference
     for tool in ("resolve_scene_refs", "lint_playtest", "lint_scene_refs", "validate_playtest_aliases"):
         assert tool in testing
 

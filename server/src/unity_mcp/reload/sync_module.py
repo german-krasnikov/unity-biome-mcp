@@ -1,5 +1,5 @@
 """N1b: second self-owned Python tool module (mirrors tools/watch.py's
-WatchModule pilot). SyncModule owns the public `sync_unity` MCP tool
+WatchModule pilot). SyncModule owns the public `sync_compilation` MCP tool
 registration, the explicit public->wire mapping, and instance-bound send
 state so two independently-configured SDK hosts (or interleaved async calls
 sharing one event loop) never cross-contaminate each other's Unity
@@ -10,7 +10,7 @@ now lives in unity_mcp.reload, with a back-compat shim at the old
 unity_mcp.tools.sync_module path.)
 
 Owned (public -> wire mapping):
-    sync_unity (public MCP tool) -> C# wire 'sync' / 'sync_status'
+    sync_compilation (public MCP tool) -> C# wire 'sync' / 'sync_status'
 
 NOT owned (consumed dependencies; ownership of the wire command's C#
 implementation and of the send() transport itself stays exactly where it is
@@ -25,9 +25,9 @@ _get_errors, _attempt_recovery, _warm_type_cache) is NOT duplicated here --
 it stays the single tested implementation in reload/sync.py, which each
 SyncModule instance drives through an explicit sync.SyncContext
 (send + its own BumpFlag) built from this instance's own state. Unlike the
-pre-refactor version, sync_unity() below never writes to sync module
+pre-refactor version, sync_compilation() below never writes to sync module
 globals (_send/_bump_used) -- those stay reserved for sync.py's own legacy
-module-level sync_unity() adapter (verified in tests/test_sync_module.py,
+module-level sync_compilation() adapter (verified in tests/test_sync_module.py,
 including an interleaved-instances regression).
 """
 from unity_mcp import editor_log
@@ -37,17 +37,17 @@ from unity_mcp.tools.generated.catalog_tools import tools
 from . import sync
 from .sync_spec import CONSUMED_DEPENDENCIES, OWNED_WIRE_COMMANDS  # noqa: F401 -- re-export
 
-# N1b pilot #2: SyncModule owns the sync_unity wire-mapping exactly like
+# N1b pilot #2: SyncModule owns the sync_compilation wire-mapping exactly like
 # WatchModule owns watch/get_watches' wire mapping, but the data itself lives
 # in sync_spec.py (see that module's docstring for why: tool_specs.py must not
 # transitively reach tools/sync.py, which this file imports for algorithm
-# delegation). sync_unity's ToolSpec kwargs are owned by the catalog
+# delegation). sync_compilation's ToolSpec kwargs are owned by the catalog
 # (dsl/tools.biome) since S0 9/11, merged by tool_specs.py's generic catalog
 # loop like every other cataloged tool.
 
 
 class SyncModule:
-    """Owns the public sync_unity MCP tool. Instance-scoped (not a
+    """Owns the public sync_compilation MCP tool. Instance-scoped (not a
     module-global singleton) so two independently-configured hosts -- or two
     interleaved async calls sharing one event loop -- never cross-contaminate
     each other's Unity connection. `args` is accepted only for signature
@@ -60,7 +60,7 @@ class SyncModule:
         self._send = send
         self._bump = sync.BumpFlag()
 
-    async def sync_unity(self, resolve: bool = False, bump: bool = False,
+    async def sync_compilation(self, resolve: bool = False, bump: bool = False,
                           timeout: float = _DEFAULT_TIMEOUT) -> str:
         """Refresh Unity and await its matching compile cycle within one timeout.
 
@@ -73,7 +73,7 @@ class SyncModule:
         return await sync._run_with_context(ctx, resolve, bump, timeout)
 
     def register(self, mcp) -> None:
-        tools.register(mcp, self.sync_unity)
+        tools.register(mcp, self.sync_compilation)
 
 
 # Process-wide singleton pointer -- same shape as every other tools/*.py
@@ -84,14 +84,14 @@ class SyncModule:
 _default: SyncModule | None = None
 
 
-async def sync_unity(resolve: bool = False, bump: bool = False,
+async def sync_compilation(resolve: bool = False, bump: bool = False,
                       timeout: float = _DEFAULT_TIMEOUT) -> str:
     """Legacy compat adapter -- delegates to the process-wide _default
     instance. Actual SDK registration (register() below, called from
-    tools/__init__.py:register_all) binds self.sync_unity directly; this
+    tools/__init__.py:register_all) binds self.sync_compilation directly; this
     free function exists only for callers still importing the pre-N1b
     module-level shape (mirrors tools/watch.py's compat shim)."""
-    return await _default.sync_unity(resolve, bump, timeout)
+    return await _default.sync_compilation(resolve, bump, timeout)
 
 
 def _reset_bump_used() -> None:

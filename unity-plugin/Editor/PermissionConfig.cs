@@ -54,7 +54,7 @@ namespace UnityMCP.Editor
         }
 
         private bool IsAllowed(string toolName) =>
-            EditorPrefs.GetBool(_prefix + toolName, true);
+            EditorPrefs.GetBool(_prefix + ToolWireNames.PreferenceKey(toolName), true);
 
         internal bool IsToolAllowed(string toolName) => IsAllowed(toolName);
 
@@ -67,19 +67,19 @@ namespace UnityMCP.Editor
         /// Returns empty array when ALL tools are denied (→ caller omits --allowedTools).
         /// </summary>
         public string[] GetAllowedToolIds() =>
-            HasAnyDenied() ? AllTools().Where(IsAllowed).ToArray() : null;
+            HasAnyDenied() ? AllTools().Where(IsAllowed).Select(ToolWireNames.Public).Distinct().ToArray() : null;
 
         public List<(string toolName, string category, bool allowed)> GetToolStates()
         {
             var result = new List<(string, string, bool)>();
             foreach (var kv in _getCatalog())
                 foreach (var t in kv.Value)
-                    result.Add((t, kv.Key, IsAllowed(t)));
+                    result.Add((ToolWireNames.Public(t), kv.Key, IsAllowed(t)));
             return result;
         }
 
         public void SetToolAllowed(string toolName, bool allowed) =>
-            EditorPrefs.SetBool(_prefix + toolName, allowed);
+            EditorPrefs.SetBool(_prefix + ToolWireNames.PreferenceKey(toolName), allowed);
 
         public void SetCategoryAllowed(string category, bool allowed)
         {
@@ -89,7 +89,7 @@ namespace UnityMCP.Editor
 
         public void AllowAll()
         {
-            foreach (var t in AllTools()) EditorPrefs.DeleteKey(_prefix + t);
+            foreach (var t in AllTools()) EditorPrefs.DeleteKey(_prefix + ToolWireNames.PreferenceKey(t));
         }
 
         public void DenyAll()

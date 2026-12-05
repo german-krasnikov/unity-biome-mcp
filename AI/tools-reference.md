@@ -130,7 +130,7 @@ When changing a signature, update tests that cover:
 ## Batch Surface
 
 `direct_only=True` is the sole metadata source for typed tools that cannot be
-embedded in `batch`. `gating._DIRECT_ONLY`, the Python batch guard, and the
+embedded in `execute_batch`. `gating._DIRECT_ONLY`, the Python batch guard, and the
 structured discovery output derive from it.
 
 Do not paste the direct-only roster into authored docs. Ask structured discovery

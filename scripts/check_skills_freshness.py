@@ -46,7 +46,7 @@ _SPEC_ENTRY_RE = re.compile(r"^\s+'([a-z][a-z_0-9]+)':\s+ToolSpec", re.MULTILINE
 # Module-owned pilots (watch.py, sync_module.py, ...) inject their ToolSpec
 # kwargs into tool_specs._SPECS dynamically via a SPEC_KWARGS dict rather than
 # a literal 'name': ToolSpec(...) entry -- _SPEC_ENTRY_RE alone can't see
-# those. This matches a dict-of-dicts key, e.g. 'sync_unity': {'category': ...
+# those. This matches a dict-of-dicts key, e.g. 'sync_compilation': {'category': ...
 _SPEC_KWARGS_KEY_RE = re.compile(r"^\s+'([a-z][a-z_0-9]+)':\s+\{", re.MULTILINE)
 
 

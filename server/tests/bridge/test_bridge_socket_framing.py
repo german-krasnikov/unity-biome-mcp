@@ -140,7 +140,7 @@ async def test_frame_read_payload_incomplete_raises():
 
 async def test_frame_read_write_roundtrip():
     original = json.dumps(
-        {"id": "0001", "cmd": "get_hierarchy", "args": {"path": "/"}}
+        {"id": "0001", "cmd": "get_scene_tree", "args": {"path": "/"}}
     ).encode()
 
     buf = bytearray()

@@ -38,7 +38,7 @@ class PathResolverMixin:
     """Path cache, fuzzy/suffix matching, live search + disambiguation."""
 
     def update_path_cache(self, cmd: str, result: str) -> None:
-        if cmd != "get_hierarchy":
+        if cmd != "get_scene_tree":
             return
         self.known_paths.clear()
         self.path_to_scene.clear()

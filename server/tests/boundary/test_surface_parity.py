@@ -21,11 +21,11 @@ def test_discover_tools_is_direct_only():
 
 
 def test_console_mark_is_direct_only():
-    assert _SPECS["console_mark"].direct_only
+    assert _SPECS["mark_console"].direct_only
 
 
 def test_get_console_since_is_direct_only():
-    assert _SPECS["get_console_since"].direct_only
+    assert _SPECS["get_console_logs_since"].direct_only
 
 
 def test_mcp_status_is_direct_only():
@@ -39,7 +39,7 @@ def test_schema_keep_full_includes_run_playtest():
 
 
 def test_specific_tools_are_direct_only():
-    expected = {"discover_tools", "console_mark", "get_console_since", "mcp_status",
+    expected = {"discover_tools", "mark_console", "get_console_logs_since", "mcp_status",
                 "release_smoke", "resolve_tool_schema", "run_tests_wait", "ask",
                 "await_compile", "budget_status", "debug", "doctor"}
     for name in expected:
@@ -120,7 +120,7 @@ _NEW_DIRECT_ONLY = {
     "apply_scene_change", "apply_template", "auto_fix", "load_session",
     "permission_prompt", "reconnect_unity", "save_session", "save_skill",
     "save_template", "scene_change_plan", "set_llm_config", "smart_build",
-    "sync_unity", "use_skill", "verify_after_change",
+    "sync_compilation", "use_skill", "verify_after_change",
 }
 
 
@@ -139,9 +139,9 @@ def test_newly_marked_tools_in_direct_only_set():
 
 
 def test_console_epoch_tools_are_tier1():
-    """console_mark and get_console_since must be always-visible (self-healing)."""
-    assert _SPECS["console_mark"].tier1
-    assert _SPECS["get_console_since"].tier1
+    """mark_console and get_console_logs_since must be always-visible (self-healing)."""
+    assert _SPECS["mark_console"].tier1
+    assert _SPECS["get_console_logs_since"].tier1
 
 
 def test_media_required_param_tools_have_full_schema():

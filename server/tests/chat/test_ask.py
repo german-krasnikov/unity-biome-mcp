@@ -132,7 +132,7 @@ async def test_executor_runs_multi_tool_plan():
     plan = ToolPlan([
         ("scan_scene", {}),
         ("validate_references", {"path": "/", "depth": "3"}),
-        ("get_console", {"count": "10", "level": "Error"}),
+        ("get_console_logs", {"count": "10", "level": "Error"}),
         ("get_compile_errors", {}),
     ], "summarize top issues", "SCENE_HEALTH")
 

@@ -30,7 +30,7 @@ async def test_setup_objects_single(mock_send):
     from unity_mcp.tools.autobatch import setup_objects
     await setup_objects("MyObj")
     cmds = _batch_cmds(mock_send)
-    assert "create_object name=MyObj" in cmds
+    assert "create_node name=MyObj" in cmds
     assert "inspect paths=/MyObj" in cmds
 
 
@@ -38,14 +38,14 @@ async def test_setup_objects_with_position(mock_send):
     from unity_mcp.tools.autobatch import setup_objects
     await setup_objects("MyObj pos=(1,0,0)")
     cmds = _batch_cmds(mock_send)
-    assert "set_property path=/MyObj component=Transform prop=m_LocalPosition value=(1,0,0)" in cmds
+    assert "set_component_property path=/MyObj component=Transform prop=m_LocalPosition value=(1,0,0)" in cmds
 
 
 async def test_setup_objects_with_primitive(mock_send):
     from unity_mcp.tools.autobatch import setup_objects
     await setup_objects("NPC1 primitive=Capsule")
     cmds = _batch_cmds(mock_send)
-    assert "create_object name=NPC1 primitive=Capsule" in cmds
+    assert "create_node name=NPC1 primitive=Capsule" in cmds
 
 
 async def test_setup_objects_with_components(mock_send):
@@ -60,8 +60,8 @@ async def test_setup_objects_multiple(mock_send):
     from unity_mcp.tools.autobatch import setup_objects
     await setup_objects("A\nB primitive=Cube")
     cmds = _batch_cmds(mock_send)
-    assert "create_object name=A" in cmds
-    assert "create_object name=B primitive=Cube" in cmds
+    assert "create_node name=A" in cmds
+    assert "create_node name=B primitive=Cube" in cmds
     # inspect should contain both
     assert "/A" in cmds
     assert "/B" in cmds
@@ -82,7 +82,7 @@ async def test_setup_objects_parent_double_slash_normalized(mock_send):
     await setup_objects("Enemy parent=/World/Enemies")
     cmds = _batch_cmds(mock_send)
     assert "//" not in cmds
-    assert "create_object name=Enemy" in cmds
+    assert "create_node name=Enemy" in cmds
     assert "parent=/World/Enemies" in cmds
 
 
@@ -92,14 +92,14 @@ async def test_set_properties_single(mock_send):
     from unity_mcp.tools.autobatch import set_properties
     await set_properties("/NPC1", "Transform.m_LocalPosition=(1,0,0)")
     cmds = _batch_cmds(mock_send)
-    assert "set_property path=/NPC1 component=Transform prop=m_LocalPosition value=(1,0,0)" in cmds
+    assert "set_component_property path=/NPC1 component=Transform prop=m_LocalPosition value=(1,0,0)" in cmds
 
 
 async def test_set_properties_multiple(mock_send):
     from unity_mcp.tools.autobatch import set_properties
     await set_properties("/NPC1", "Transform.m_LocalPosition=(1,0,0)\nRigidbody.mass=5\nTransform.m_LocalScale=(2,2,2)")
     cmds = _batch_cmds(mock_send)
-    assert cmds.count("set_property") == 3
+    assert cmds.count("set_component_property") == 3
     # read-back for Transform and Rigidbody
     assert "get_component path=/NPC1 type=Rigidbody" in cmds
     assert "get_component path=/NPC1 type=Transform" in cmds
@@ -109,7 +109,7 @@ async def test_set_properties_semicolons(mock_send):
     from unity_mcp.tools.autobatch import set_properties
     await set_properties("/NPC1", "Transform.m_LocalPosition=(1,0,0);Rigidbody.mass=5")
     cmds = _batch_cmds(mock_send)
-    assert cmds.count("set_property") == 2
+    assert cmds.count("set_component_property") == 2
 
 
 async def test_set_properties_invalid(mock_send):
@@ -125,8 +125,8 @@ async def test_configure_objects_multi(mock_send):
     from unity_mcp.tools.autobatch import configure_objects
     await configure_objects("/NPC1 Transform.m_LocalPosition=(1,0,0)\n/NPC2 Transform.m_LocalPosition=(3,0,0)")
     cmds = _batch_cmds(mock_send)
-    assert "set_property path=/NPC1 component=Transform prop=m_LocalPosition value=(1,0,0)" in cmds
-    assert "set_property path=/NPC2 component=Transform prop=m_LocalPosition value=(3,0,0)" in cmds
+    assert "set_component_property path=/NPC1 component=Transform prop=m_LocalPosition value=(1,0,0)" in cmds
+    assert "set_component_property path=/NPC2 component=Transform prop=m_LocalPosition value=(3,0,0)" in cmds
     assert "inspect paths=" in cmds
 
 
@@ -152,7 +152,7 @@ async def test_configure_accepts_scene_qualified_path(mock_send):
     from unity_mcp.tools.autobatch import configure_objects
     await configure_objects("SceneName:/Player Transform.m_LocalPosition=(1,0,0)")
     cmds = _batch_cmds(mock_send)
-    assert "set_property path=SceneName:/Player" in cmds
+    assert "set_component_property path=SceneName:/Player" in cmds
 
 
 async def test_configure_still_accepts_bare_path(mock_send):
@@ -160,7 +160,7 @@ async def test_configure_still_accepts_bare_path(mock_send):
     from unity_mcp.tools.autobatch import configure_objects
     await configure_objects("/Player Transform.m_LocalPosition=(2,0,0)")
     cmds = _batch_cmds(mock_send)
-    assert "set_property path=/Player" in cmds
+    assert "set_component_property path=/Player" in cmds
 
 
 async def test_configure_rejects_invalid_line(mock_send):
@@ -180,14 +180,14 @@ async def test_configure_mixed_paths(mock_send):
     )
     await configure_objects(config)
     cmds = _batch_cmds(mock_send)
-    assert "set_property path=/NPC1" in cmds
-    assert "set_property path=Level2:/NPC2" in cmds
+    assert "set_component_property path=/NPC1" in cmds
+    assert "set_component_property path=Level2:/NPC2" in cmds
 
 
 # ── Fix 22: autobatch setup_objects full path with parent ─────────────────────
 
 async def test_setup_objects_uses_full_path_when_parent_given():
-    """Fix 22: set_property/manage_component must use full path when parent specified."""
+    """Fix 22: set_component_property/manage_component must use full path when parent specified."""
     import unity_mcp.tools.autobatch as ab
     from unittest.mock import AsyncMock
     send = AsyncMock(return_value="ok")
@@ -252,11 +252,11 @@ async def test_g11_setup_objects_parent_instance_id_no_leading_slash(mock_send):
 
 
 async def test_g11_setup_objects_parent_instance_id_with_pos(mock_send):
-    """G11: set_property path after #ID parent must also be correct."""
+    """G11: set_component_property path after #ID parent must also be correct."""
     from unity_mcp.tools.autobatch import setup_objects
     await setup_objects("Child parent=#99 pos=(1,0,0)")
     cmds = _batch_cmds(mock_send)
-    assert "path=#99/Child" in cmds, "set_property must use valid path #99/Child"
+    assert "path=#99/Child" in cmds, "set_component_property must use valid path #99/Child"
     assert "path=/#99" not in cmds, "No leading slash before instance-ID"
 
 

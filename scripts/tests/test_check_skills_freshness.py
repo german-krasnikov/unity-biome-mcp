@@ -62,7 +62,7 @@ def make_skill(tmp_path, body, name="test-skill"):
 TOOL_SPEC_TEXT = """\
 _SPECS = {
     'batch': ToolSpec(category='CORE', core=True),
-    'get_hierarchy': ToolSpec(category='scene'),
+    'get_scene_tree': ToolSpec(category='scene'),
     'run_tests': ToolSpec(category='testing'),
 }
 """
@@ -76,7 +76,7 @@ def test_load_tool_specs_returns_frozenset():
     result = load_tool_specs_from_text(TOOL_SPEC_TEXT)
     assert isinstance(result, frozenset)
     assert "batch" in result
-    assert "get_hierarchy" in result
+    assert "get_scene_tree" in result
     assert "run_tests" in result
 
 
@@ -157,10 +157,10 @@ def test_parse_frontmatter_yaml_list_inline():
 
 
 def test_parse_frontmatter_allowed_tools_hyphenated_key():
-    text = "---\nname: x\nallowed-tools:\n  - mcp__unity-biome-mcp__batch\n---\n"
+    text = "---\nname: x\nallowed-tools:\n  - mcp__unity-biome-mcp__execute_batch\n---\n"
     fm, _ = parse_frontmatter(text)
     assert "allowed-tools" in fm
-    assert "mcp__unity-biome-mcp__batch" in fm["allowed-tools"]
+    assert "mcp__unity-biome-mcp__execute_batch" in fm["allowed-tools"]
 
 
 def test_parse_frontmatter_quoted_description_with_colon():
@@ -184,7 +184,7 @@ def test_stale_agent_tool_via_allowed_tools_key(tmp_path):
     """B2/B3 regression: allowed-tools key must be checked."""
     text = "---\nname: x\nallowed-tools:\n  - mcp__unity-biome-mcp__nonexistent_tool\n---\n"
     agent = make_agent(tmp_path, text)
-    tools = frozenset(["batch", "get_hierarchy"])
+    tools = frozenset(["batch", "get_scene_tree"])
     findings = check_stale_agent_tools([agent], tools)
     assert len(findings) == 1
     assert findings[0].severity == "ERROR"
@@ -202,7 +202,7 @@ def test_stale_agent_tool_via_tools_key(tmp_path):
 
 
 def test_stale_agent_tool_valid_tool_no_finding(tmp_path):
-    text = "---\nname: x\ntools:\n  - mcp__unity-biome-mcp__batch\n---\n"
+    text = "---\nname: x\ntools:\n  - mcp__unity-biome-mcp__execute_batch\n---\n"
     agent = make_agent(tmp_path, text)
     tools = frozenset(["batch"])
     findings = check_stale_agent_tools([agent], tools)
@@ -401,7 +401,7 @@ def test_end_to_end_with_fixture(tmp_path):
     agents_dir = tmp_path / ".claude" / "agents"
     agents_dir.mkdir(parents=True)
     (agents_dir / "my-agent.md").write_text(
-        "---\nname: my-agent\nskills:\n  - my-skill\ntools:\n  - mcp__unity-biome-mcp__batch\n---\n",
+        "---\nname: my-agent\nskills:\n  - my-skill\ntools:\n  - mcp__unity-biome-mcp__execute_batch\n---\n",
         encoding="utf-8",
     )
 

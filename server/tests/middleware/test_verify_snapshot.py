@@ -11,7 +11,7 @@ def mw():
 # ─── parse_set_property_snapshot ─────────────────────────────────────────────
 
 def test_verify_snapshot_match_appends_verified(mw):
-    # set_property response includes a component snapshot with the written value
+    # set_component_property response includes a component snapshot with the written value
     response = "ok\n[Transform]\nposition: (1, 2, 3)\nrotation: (0, 0, 0, 1)\n"
     result = mw.verify_snapshot(response, prop="position", value="(1, 2, 3)")
     assert "[VERIFIED: position=(1, 2, 3)]" in result

@@ -58,7 +58,7 @@ async def test_save_session_bridge_called_once(tmp_path):
     with patch("os.getcwd", return_value=str(tmp_path)):
         await _invoke_save_session()
 
-    assert send.call_count == 1  # only get_hierarchy; no console, no editor_state
+    assert send.call_count == 1  # only get_scene_tree; no console, no editor_state
 
 
 async def test_save_session_oserror_returns_error_string(tmp_path):

@@ -12,12 +12,12 @@ from collections.abc import Callable  # noqa: TC003
 # After write succeeds, fire the predicted read in BACKGROUND, populate cache.
 # When agent's next call matches, serve from cache.
 GATE_PRIORS: dict[str, Callable[[dict], tuple[str, dict] | None]] = {
-    "set_property": lambda a: (
+    "set_component_property": lambda a: (
         ("get_component", {"path": a["path"], "type": a["component"]})
         if a.get("path") and a.get("component") else None
     ),
     "set_active": lambda a: (
-        ("get_hierarchy", {"summary": "true"})
+        ("get_scene_tree", {"summary": "true"})
         if a.get("path") else None
     ),
     "wire_event": lambda a: (
@@ -25,10 +25,10 @@ GATE_PRIORS: dict[str, Callable[[dict], tuple[str, dict] | None]] = {
         if a.get("target") else None
     ),
     "manage_component": lambda a: (
-        ("get_components_list", {"path": a["path"]})
+        ("list_components", {"path": a["path"]})
         if a.get("action") == "add" and a.get("path") else None
     ),
-    "delete_object":    lambda a: ("get_hierarchy", {"summary": "true"}),
+    "delete_node":    lambda a: ("get_scene_tree", {"summary": "true"}),
     # ARC-5 T1: "recompile" is intentionally absent. Every entry above acks
     # AFTER its write completes synchronously — its predicted read is valid
     # the instant the ack arrives. "recompile" acks BEFORE Unity has even
@@ -118,7 +118,7 @@ class PrefetchCache:
         """Drop ALL entries where any arg value matches path. Broader than invalidate_path.
 
         Use when the target path may appear under different arg keys (e.g. 'id' for
-        get_components_list vs 'path' for get_component). Returns count dropped.
+        list_components vs 'path' for get_component). Returns count dropped.
         """
         if not path:
             return 0

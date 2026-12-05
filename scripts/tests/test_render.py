@@ -925,7 +925,7 @@ class TestCommittedReadme:
     def test_first_success_precedes_feature_detail(self) -> None:
         readme = (REPO_ROOT / "README.md").read_text(encoding="utf-8")
         assert readme.index("## Quick Start") < readme.index("## What You Can Do")
-        assert "get_hierarchy(depth=2)" in readme
+        assert "get_scene_tree(depth=2)" in readme
 
     def test_setup_and_diagnostics_are_not_conflated(self) -> None:
         readme = (REPO_ROOT / "README.md").read_text(encoding="utf-8")

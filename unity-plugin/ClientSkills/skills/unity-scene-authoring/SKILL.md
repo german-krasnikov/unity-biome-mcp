@@ -59,7 +59,7 @@ confirming the property name with `get_component`.
 
 ```text
 manage_component(path="/Lamp", type="Light", action="add")
-set_property(
+set_component_property(
   path="/Lamp",
   component="Light",
   prop="m_Enabled",
@@ -107,7 +107,7 @@ scene_change_plan(goal="Add spawner", targets="/Checkpoint")
 apply_scene_change(
   plan_id="abc123",
   commands="""
-create_object name=Spawner parent=/Checkpoint
+create_node name=Spawner parent=/Checkpoint
 manage_component path=/Checkpoint/Spawner type=ParticleSystem action=add
 """
 )
@@ -128,7 +128,7 @@ Verify their partial-failure behavior separately.
 
 - Use leading `/` for ordinary hierarchy paths.
 - Read available properties before setting an unfamiliar field.
-- Pass `set_property.value` as a string.
+- Pass `set_component_property.value` as a string.
 - Use dry-run forms for destructive spatial operations when available.
 - Do not use a screenshot to prove component values or references.
 - A checkpoint alone is not rollback; use `apply_scene_change` or an explicit
@@ -145,5 +145,5 @@ Good:
 
 ```text
 configure_objects(config="/Lamp Light.intensity=1.5")
-set_property(path="/Lamp", component="Light", prop="m_Enabled", value="false")
+set_component_property(path="/Lamp", component="Light", prop="m_Enabled", value="false")
 ```

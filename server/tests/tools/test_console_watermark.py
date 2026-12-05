@@ -1,4 +1,4 @@
-"""TDD tests for console_mark / get_console_since (P1.6 Console Watermarks)."""
+"""TDD tests for mark_console / get_console_logs_since (P1.6 Console Watermarks)."""
 import time
 import pytest
 from unittest.mock import AsyncMock, patch
@@ -19,37 +19,37 @@ def _patch_send(monkeypatch, mod):
     return send
 
 
-# ── console_mark ──────────────────────────────────────────────────────────────
+# ── mark_console ──────────────────────────────────────────────────────────────
 
 async def test_console_mark_returns_mark_format(mod):
-    result = await mod.console_mark()
+    result = await mod.mark_console()
     parts = result.split(":")
     assert parts[0] == "mark"
     float(parts[1])  # must be a valid float
 
 
 async def test_console_mark_with_label(mod):
-    result = await mod.console_mark(label="phase1")
+    result = await mod.mark_console(label="phase1")
     assert result.startswith("mark:")
     assert result.endswith(":phase1")
 
 
 async def test_console_mark_is_pure_python(_patch_send, mod):
-    await mod.console_mark()
+    await mod.mark_console()
     _patch_send.assert_not_called()
 
 
-# ── get_console_since ─────────────────────────────────────────────────────────
+# ── get_console_logs_since ─────────────────────────────────────────────────────────
 
 async def test_get_console_since_invalid_mark(mod):
-    result = await mod.get_console_since("not-a-mark")
+    result = await mod.get_console_logs_since("not-a-mark")
     assert result == "err: invalid mark_id"
 
 
 async def test_get_console_since_future_mark(mod):
     future_ts = time.time() + 9999
     mark = f"mark:{future_ts:.3f}"
-    result = await mod.get_console_since(mark)
+    result = await mod.get_console_logs_since(mark)
     assert result == "err: mark_id timestamp in future"
 
 
@@ -61,9 +61,9 @@ async def test_get_console_since_valid_mark(mod, monkeypatch):
         captured["count"] = count
         return "logs"
 
-    monkeypatch.setattr(mod, "get_console", fake_get_console)
-    mark = await mod.console_mark()
-    result = await mod.get_console_since(mark, count=200)
+    monkeypatch.setattr(mod, "get_console_logs", fake_get_console)
+    mark = await mod.mark_console()
+    result = await mod.get_console_logs_since(mark, count=200)
 
     assert result == "logs"
     assert isinstance(captured["since"], float)
@@ -78,9 +78,9 @@ async def test_get_console_since_accepts_full_labeled_mark(mod, monkeypatch):
         captured["since"] = since
         return "logs"
 
-    monkeypatch.setattr(mod, "get_console", fake_get_console)
-    mark = await mod.console_mark(label="phase1")
-    result = await mod.get_console_since(mark)
+    monkeypatch.setattr(mod, "get_console_logs", fake_get_console)
+    mark = await mod.mark_console(label="phase1")
+    result = await mod.get_console_logs_since(mark)
 
     assert result == "logs"
     assert captured["since"] >= 0
@@ -93,9 +93,9 @@ async def test_get_console_since_accepts_bare_timestamp_with_label(mod, monkeypa
         captured["since"] = since
         return "logs"
 
-    monkeypatch.setattr(mod, "get_console", fake_get_console)
+    monkeypatch.setattr(mod, "get_console_logs", fake_get_console)
     mark = f"{time.time()}:phase1"
-    result = await mod.get_console_since(mark)
+    result = await mod.get_console_logs_since(mark)
 
     assert result == "logs"
     assert captured["since"] >= 0
@@ -108,9 +108,9 @@ async def test_get_console_since_with_level(mod, monkeypatch):
         captured["level"] = level
         return "err logs"
 
-    monkeypatch.setattr(mod, "get_console", fake_get_console)
-    mark = await mod.console_mark()
-    await mod.get_console_since(mark, level="error,exception")
+    monkeypatch.setattr(mod, "get_console_logs", fake_get_console)
+    mark = await mod.mark_console()
+    await mod.get_console_logs_since(mark, level="error,exception")
 
     assert captured["level"] == "error,exception"
 
@@ -122,10 +122,10 @@ async def test_roundtrip_mark_then_since(mod, monkeypatch):
         since_values.append(since)
         return "ok"
 
-    monkeypatch.setattr(mod, "get_console", fake_get_console)
-    mark = await mod.console_mark()
+    monkeypatch.setattr(mod, "get_console_logs", fake_get_console)
+    mark = await mod.mark_console()
     time.sleep(0.01)
-    await mod.get_console_since(mark)
+    await mod.get_console_logs_since(mark)
 
     assert len(since_values) == 1
     assert 0 < since_values[0] < 5  # elapsed seconds since mark: positive and recent
@@ -142,9 +142,9 @@ async def test_get_console_since_filters_mcp_internal_lines(mod, monkeypatch):
             "#MCP_INTERNAL [+3 older problem entries dropped]"
         )
 
-    monkeypatch.setattr(mod, "get_console", fake_get_console)
-    mark = await mod.console_mark()
-    result = await mod.get_console_since(mark)
+    monkeypatch.setattr(mod, "get_console_logs", fake_get_console)
+    mark = await mod.mark_console()
+    result = await mod.get_console_logs_since(mark)
 
     assert "#MCP_INTERNAL" not in result
     assert "Some real error" in result
@@ -155,9 +155,9 @@ async def test_get_console_since_filters_mcp_internal_only_line_legacy(mod, monk
     async def fake_get_console(count, level, since, keyword=None, count_only=False):
         return "#MCP_INTERNAL [+1 older problem entries dropped]"
 
-    monkeypatch.setattr(mod, "get_console", fake_get_console)
-    mark = await mod.console_mark()
-    result = await mod.get_console_since(mark)
+    monkeypatch.setattr(mod, "get_console_logs", fake_get_console)
+    mark = await mod.mark_console()
+    result = await mod.get_console_logs_since(mark)
 
     # Sentinel is returned (not "" or error) — no MCP_INTERNAL leaked through.
     assert "#MCP_INTERNAL" not in result
@@ -170,9 +170,9 @@ async def test_get_console_since_overflow_returns_warning_not_error(mod, monkeyp
     async def fake_get_console(count, level, since, keyword=None, count_only=False):
         return "[Error] 12:00:00.000 Something broke\n#MCP_INTERNAL overflow:3"
 
-    monkeypatch.setattr(mod, "get_console", fake_get_console)
-    mark = await mod.console_mark()
-    result = await mod.get_console_since(mark)
+    monkeypatch.setattr(mod, "get_console_logs", fake_get_console)
+    mark = await mod.mark_console()
+    result = await mod.get_console_logs_since(mark)
 
     assert not result.startswith("err:"), f"P-413: overflow returned error: {result}"
     assert "Something broke" in result, f"Entry missing from result: {result}"
@@ -184,9 +184,9 @@ async def test_get_console_since_overflow_only_returns_warning(mod, monkeypatch)
     async def fake_get_console(count, level, since, keyword=None, count_only=False):
         return "#MCP_INTERNAL overflow:5"
 
-    monkeypatch.setattr(mod, "get_console", fake_get_console)
-    mark = await mod.console_mark()
-    result = await mod.get_console_since(mark)
+    monkeypatch.setattr(mod, "get_console_logs", fake_get_console)
+    mark = await mod.mark_console()
+    result = await mod.get_console_logs_since(mark)
 
     assert not result.startswith("err:"), f"P-413: overflow returned error: {result}"
     assert "overflow" in result or "WARN" in result
@@ -197,9 +197,9 @@ async def test_get_console_since_no_overflow_clean(mod, monkeypatch):
     async def fake_get_console(count, level, since, keyword=None, count_only=False):
         return "[Error] 12:00:00.000 NullRef\n[Warning] 12:00:00.001 Minor"
 
-    monkeypatch.setattr(mod, "get_console", fake_get_console)
-    mark = await mod.console_mark()
-    result = await mod.get_console_since(mark)
+    monkeypatch.setattr(mod, "get_console_logs", fake_get_console)
+    mark = await mod.mark_console()
+    result = await mod.get_console_logs_since(mark)
 
     assert "NullRef" in result
     assert not result.startswith("err:")
@@ -213,9 +213,9 @@ async def test_get_console_since_no_entries_returns_sentinel(mod, monkeypatch):
     async def fake_get_console(count, level, since, keyword=None, count_only=False):
         return ""
 
-    monkeypatch.setattr(mod, "get_console", fake_get_console)
-    mark = await mod.console_mark()
-    result = await mod.get_console_since(mark)
+    monkeypatch.setattr(mod, "get_console_logs", fake_get_console)
+    mark = await mod.mark_console()
+    result = await mod.get_console_logs_since(mark)
 
     assert result == "(no entries since mark)"
 
@@ -225,8 +225,8 @@ async def test_get_console_since_filters_mcp_internal_only_line(mod, monkeypatch
     async def fake_get_console(count, level, since, keyword=None, count_only=False):
         return "#MCP_INTERNAL [+1 older problem entries dropped]"
 
-    monkeypatch.setattr(mod, "get_console", fake_get_console)
-    mark = await mod.console_mark()
-    result = await mod.get_console_since(mark)
+    monkeypatch.setattr(mod, "get_console_logs", fake_get_console)
+    mark = await mod.mark_console()
+    result = await mod.get_console_logs_since(mark)
 
     assert result == "(no entries since mark)"

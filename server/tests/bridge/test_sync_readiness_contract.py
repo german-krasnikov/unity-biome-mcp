@@ -37,7 +37,7 @@ async def test_whole_deadline_covers_every_await(monkeypatch, phase):
                 'get_compile_errors': 'No compilation errors', 'diagnose': 'dlls=A:1:fresh', 'warm_type_cache': 'ok'}[cmd]
     monkeypatch.setattr(sync, '_send', send)
     started = time.monotonic()
-    result = await asyncio.wait_for(sync.sync_unity(timeout=.025), .2)
+    result = await asyncio.wait_for(sync.sync_compilation(timeout=.025), .2)
     assert time.monotonic() - started < .15
     assert result.startswith('STOP:')
     assert cancelled.is_set()
@@ -104,7 +104,7 @@ async def test_actual_send_raw_uncertainty_never_cross_channel_replays(monkeypat
             await reload_ladder._send_with_fallback(server._send_raw, fallback, 'force_refresh', {})
         elif route == 'sync':
             monkeypatch.setattr(sync, '_send', server._send_raw)
-            await sync.sync_unity(timeout=1)
+            await sync.sync_compilation(timeout=1)
         else:
             await reload_ladder.run_ladder(server._send_raw, send_reload=fallback)
     assert recovery_barrier(error.value) is original
@@ -127,7 +127,7 @@ async def test_soft_warning_does_not_trigger_ladder(monkeypatch):
         if cmd == 'compile_status': return 'idle|1'
         return '[warn: unverified freshness]'
     monkeypatch.setattr(sync, '_send', send)
-    assert (await sync.sync_unity(timeout=1)).startswith('UNKNOWN:')
+    assert (await sync.sync_compilation(timeout=1)).startswith('UNKNOWN:')
     ladder.assert_not_awaited()
 
 
@@ -135,7 +135,7 @@ async def test_blocked_sync_is_terminal_and_keeps_reason(monkeypatch):
     reason = "source_patch_on_ready_explicit_disable_required"
     send = AsyncMock(side_effect=["epoch=7|state=ready|stamp=old:1", f"blocked|reason={reason}"])
     monkeypatch.setattr(sync, "_send", send)
-    result = await sync.sync_unity(timeout=1)
+    result = await sync.sync_compilation(timeout=1)
     assert result == f"BLOCKED: {reason}"
     assert [call.args[0] for call in send.await_args_list] == ["sync_status", "sync"]
 
@@ -152,7 +152,7 @@ async def test_public_sync_checks_known_source_mismatch_after_action(monkeypatch
                 'get_compile_errors': 'No compilation errors', 'diagnose': f'dlls=A:1:{token}',
                 'warm_type_cache': 'ok'}[cmd]
     monkeypatch.setattr(sync, '_send', send)
-    assert await sync.sync_unity(timeout=1) == expected
+    assert await sync.sync_compilation(timeout=1) == expected
     assert calls[:5] == ['sync_status', 'sync', 'compile_status', 'get_compile_errors', 'diagnose']
     assert calls.count('sync') == 1
     assert ('warm_type_cache' in calls) == (token != 'stale')
@@ -167,7 +167,7 @@ async def test_terminal_source_observation_disconnect_cannot_return_clean(monkey
     monkeypatch.setattr(sync, '_send', send)
     ladder = AsyncMock()
     monkeypatch.setattr(sync, '_run_ladder', ladder)
-    assert await sync.sync_unity(timeout=1) == editor_log.UNITY_UNREACHABLE
+    assert await sync.sync_compilation(timeout=1) == editor_log.UNITY_UNREACHABLE
     ladder.assert_not_awaited()
 
 
@@ -192,7 +192,7 @@ async def test_blocked_recovery_ack_never_becomes_clean_or_next_action(monkeypat
         if route == 'sync_recovery':
             monkeypatch.setattr(sync, '_send', channel)
             monkeypatch.setattr(sync, '_FOCUS_HINT_AFTER', -1)
-            await sync.sync_unity(timeout=1)
+            await sync.sync_compilation(timeout=1)
         elif route == 'ladder_reload':
             main = AsyncMock(side_effect=ConnectionError('main offline'))
             await reload_ladder.run_ladder(main, send_reload=channel, deadline=time.monotonic()+.025)
@@ -241,7 +241,7 @@ async def test_later_diagnose_failure_or_busy_cannot_be_ignored(monkeypatch, lat
                 'compile_status': 'idle|1', 'get_compile_errors': 'No compilation errors',
                 'diagnose': later+'\ndlls=A:1:fresh', 'warm_type_cache': 'ok'}[cmd]
     monkeypatch.setattr(sync, '_send', send)
-    assert 'sync clean' not in await sync.sync_unity(timeout=1)
+    assert 'sync clean' not in await sync.sync_compilation(timeout=1)
 
 
 @pytest.mark.asyncio
@@ -260,7 +260,7 @@ async def test_matching_ready_epoch_does_not_require_plugin_mvid_change(monkeypa
     monkeypatch.setattr(sync,"_send",send)
     monkeypatch.setattr(sync,"read_reload_port",lambda:None)
     monkeypatch.setattr(editor_log,"_cor_log_path",None)
-    assert await sync.sync_unity(timeout=0.5) == expected
+    assert await sync.sync_compilation(timeout=0.5) == expected
     assert "diagnose" in calls
     assert calls.count("sync") == 1
 
@@ -268,7 +268,7 @@ async def test_matching_ready_epoch_does_not_require_plugin_mvid_change(monkeypa
 async def test_lost_ack_raises_uncertain_delivery_without_resend(monkeypatch):
     """S8: sync's reply is lost after the frame is accepted -- bridge.send() raises
     UncertainDeliveryError (not a bare ConnectionError, see bridge.py's unsafe_sent
-    branch); sync_unity() must surface that typed uncertainty and must not resend
+    branch); sync_compilation() must surface that typed uncertainty and must not resend
     sync or fall back to force_refresh. See Plans/MUTATION-REGRESSION-MODULE.md S8
     and .../LIVE-QUALIFICATION.md ("Lost ACK": epoch 30->31, UncertainDeliveryError
     in 1.687s, no second effect)."""
@@ -287,7 +287,7 @@ async def test_lost_ack_raises_uncertain_delivery_without_resend(monkeypatch):
 
     monkeypatch.setattr(sync, '_send', send)
     with pytest.raises(ToolError) as error:
-        await sync.sync_unity(timeout=5)
+        await sync.sync_compilation(timeout=5)
     barrier = recovery_barrier(error.value)
     assert isinstance(barrier, UncertainDeliveryError)
     assert barrier.cmd == 'sync'

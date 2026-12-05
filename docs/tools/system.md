@@ -3,7 +3,7 @@
 System tools discover capabilities, maintain the Unity connection, coordinate
 larger tasks, and provide recovery boundaries. Most are direct-only
 orchestrators: call them by their typed MCP name instead of placing them in a
-`batch` script.
+`execute_batch` script.
 
 For exact arguments and defaults, use the
 [generated tool schema](../tools-schema/index.md). The live installed contract
@@ -42,14 +42,14 @@ Connection diagnostics are split by purpose:
 
 ## Synchronize after code changes
 
-Use `sync_unity` after editing C# or assembly definitions. It triggers the
+Use `sync_compilation` after editing C# or assembly definitions. It triggers the
 required refresh, waits for a coherent domain, and reports compile failures:
 
 ```python
-result = await sync_unity()
+result = await sync_compilation()
 ```
 
-`sync_unity` is a mutating tool and is refused in the following conditions:
+`sync_compilation` is a mutating tool and is refused in the following conditions:
 
 - **Play Mode:** Cannot refresh or reload while Play Mode is active.
 - **Read-only sessions:** Protected configuration mode blocks script recompilation.
@@ -80,7 +80,7 @@ Choose the smallest recovery mechanism that covers the change:
 | Need | Tool | Scope |
 |---|---|---|
 | Group upcoming Unity mutations | `checkpoint` | Unity Undo group |
-| Undo recent Unity groups | `undo_last` | Current Unity domain |
+| Undo recent Unity groups | `undo` | Current Unity domain |
 | Preserve Unity state and selected files | `checkpoint_create` | Durable checkpoint |
 | Restore a durable checkpoint | `checkpoint_restore` | Undo when valid, file fallback otherwise |
 | Detect scene drift | `fingerprint` | Stable scene comparison |
@@ -148,7 +148,7 @@ get_schema         list_connections     list_skills          list_templates
 load_session       mcp_status           menu                 permission_prompt
 recompile          reconnect_unity      release_smoke        resolve_tool_schema
 save_session       save_skill           save_template        set_llm_config
-smart_build        sync_unity           undo_last            use_skill
+smart_build        sync_compilation           undo            use_skill
 ```
 
 This list provides authored discoverability; the generated schema remains the

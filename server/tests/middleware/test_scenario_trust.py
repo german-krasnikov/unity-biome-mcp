@@ -141,7 +141,7 @@ async def test_cache_served_when_not_uncertain(mw):
 
 
 async def test_background_prefetch_suppressed_while_uncertain(monkeypatch):
-    """set_property has a GATE_PRIORS entry (predicts get_component). While
+    """set_component_property has a GATE_PRIORS entry (predicts get_component). While
     uncertain, _maybe_prefetch_background must not fire that background task."""
     monkeypatch.setenv("UNITY_MCP_VALIDATE", "0")
     monkeypatch.setenv("UNITY_MCP_REFLECT", "0")
@@ -157,7 +157,7 @@ async def test_background_prefetch_suppressed_while_uncertain(monkeypatch):
         "unity_mcp.middleware_pipeline.asyncio.create_task", side_effect=_reject_task
     ) as mock_create_task:
         await wrap_send(send_fn, mw)(
-            "set_property",
+            "set_component_property",
             {"path": "/A", "component": "Transform", "prop": "m_Enabled", "value": "true"},
         )
 

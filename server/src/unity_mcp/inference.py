@@ -37,7 +37,7 @@ class SessionContext:
             self.last_path = args["path"]
         if cmd == "get_component" and "type" in args:
             self.last_component = args["type"]
-        if cmd == "create_object":
+        if cmd == "create_node":
             name = args.get("name", "")
             parent = args.get("parent", "")
             full_path = f"{parent}/{name}" if parent else f"/{name}"
@@ -46,7 +46,7 @@ class SessionContext:
 
 class Inferrer:
     def infer(self, cmd: str, args: dict, ctx: SessionContext) -> tuple[dict, list[str]]:
-        if cmd != "create_object":
+        if cmd != "create_node":
             return args, []
         new_args = dict(args)
         tags: list[str] = []

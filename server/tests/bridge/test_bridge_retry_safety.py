@@ -22,7 +22,7 @@ def _far_deadline() -> float:
 
 
 def test_should_retry_policy_does_not_guess_unsafe_timeout_delivery():
-    bridge = _make_bridge(is_retry_safe=lambda cmd: cmd == "get_console")
+    bridge = _make_bridge(is_retry_safe=lambda cmd: cmd == "get_console_logs")
     do_retry, delay, reason = bridge.should_retry(
         asyncio.TimeoutError(), attempt=0, session_deadline=_far_deadline(),
         cmd="execute_code",
@@ -32,10 +32,10 @@ def test_should_retry_policy_does_not_guess_unsafe_timeout_delivery():
 
 
 def test_should_retry_allows_read_only_command_on_timeout():
-    bridge = _make_bridge(is_retry_safe=lambda cmd: cmd == "get_console")
+    bridge = _make_bridge(is_retry_safe=lambda cmd: cmd == "get_console_logs")
     do_retry, delay, reason = bridge.should_retry(
         asyncio.TimeoutError(), attempt=0, session_deadline=_far_deadline(),
-        cmd="get_console",
+        cmd="get_console_logs",
     )
     assert do_retry is True
 
@@ -135,7 +135,7 @@ async def test_hint_retry_allowed_for_safe_command():
         with patch("unity_mcp.bridge.asyncio.sleep", new_callable=AsyncMock) as mock_sleep:
             bridge = UnityBridge(is_retry_safe=lambda cmd: True)
             await bridge.connect()
-            result = await bridge.send("get_hierarchy", {})
+            result = await bridge.send("get_scene_tree", {})
 
     assert result["ok"] is True
     assert result["data"] == "pong"

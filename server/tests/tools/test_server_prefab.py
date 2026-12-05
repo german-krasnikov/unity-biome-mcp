@@ -108,13 +108,13 @@ async def test_prefab_edit_missing_asset_path(mock_bridge):
 
 async def test_set_property_prefab_path_hint(mock_bridge):
     """When bridge returns 'not found' for Assets/ path, ToolError contains prefab hint."""
-    from unity_mcp.server import set_property
+    from unity_mcp.server import set_component_property
     mock_bridge.send.return_value = {
         "ok": False,
         "err": "Assets/Prefabs/Enemy.prefab not found. Root objects: Main Camera. "
                "To edit a prefab asset directly, use: prefab(action=\"edit\", ...)"
     }
     with pytest.raises(ToolError) as exc:
-        await set_property(path="Assets/Prefabs/Enemy.prefab",
+        await set_component_property(path="Assets/Prefabs/Enemy.prefab",
                            component="Health", prop="maxHealth", value="100")
     assert 'prefab(action="edit"' in str(exc.value)

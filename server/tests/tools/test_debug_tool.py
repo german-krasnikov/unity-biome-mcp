@@ -11,13 +11,13 @@ def test_classify_symptom_movement_returns_inspect_and_console():
     from unity_mcp.tools.debug_tool import classify_symptom
     tools, _ = classify_symptom("enemy doesn't move")
     assert "inspect" in tools
-    assert "get_console" in tools
+    assert "get_console_logs" in tools
 
 
 def test_classify_symptom_no_match_defaults_to_console():
     from unity_mcp.tools.debug_tool import classify_symptom
     tools, _ = classify_symptom("something completely random")
-    assert "get_console" in tools
+    assert "get_console_logs" in tools
 
 
 def test_classify_symptom_attack_keyword():
@@ -57,20 +57,20 @@ def test_build_commands_contains_inspect_when_path_given():
 
 def test_build_commands_path_appears_in_output():
     from unity_mcp.tools.debug_tool import build_commands
-    cmds = build_commands(["inspect", "get_console"], "/Player")
+    cmds = build_commands(["inspect", "get_console_logs"], "/Player")
     assert "/Player" in cmds
 
 
 def test_build_commands_includes_console_when_in_tools():
     from unity_mcp.tools.debug_tool import build_commands
-    cmds = build_commands(["inspect", "get_console"], "/Enemy")
-    assert "get_console" in cmds
+    cmds = build_commands(["inspect", "get_console_logs"], "/Enemy")
+    assert "get_console_logs" in cmds
 
 
 def test_build_commands_excludes_console_when_not_in_tools():
     from unity_mcp.tools.debug_tool import build_commands
     cmds = build_commands(["inspect"], "/Enemy")
-    assert "get_console" not in cmds
+    assert "get_console_logs" not in cmds
 
 
 def test_build_commands_screenshot_when_in_tools():
@@ -120,7 +120,7 @@ async def test_debug_calls_batch():
     mod._send = mock_send
     await mod.debug(symptom="enemy doesn't move", path="/Enemy")
     mock_send.assert_called_once()
-    assert mock_send.call_args[0][0] == "batch"
+    assert mock_send.call_args[0][0] == "execute_batch"
 
 
 @pytest.mark.asyncio
@@ -138,9 +138,9 @@ async def test_debug_gather_override_uses_custom_tools():
     import unity_mcp.tools.debug_tool as mod
     mock_send = AsyncMock(return_value="console: no errors")
     mod._send = mock_send
-    await mod.debug(gather="get_console", path="/Player")
+    await mod.debug(gather="get_console_logs", path="/Player")
     mock_send.assert_called_once()
-    assert mock_send.call_args[0][0] == "batch"
+    assert mock_send.call_args[0][0] == "execute_batch"
 
 
 @pytest.mark.asyncio
@@ -148,10 +148,10 @@ async def test_debug_gather_strips_whitespace():
     import unity_mcp.tools.debug_tool as mod
     mock_send = AsyncMock(return_value="data")
     mod._send = mock_send
-    await mod.debug(gather="inspect, get_console", path="/Player")
+    await mod.debug(gather="inspect, get_console_logs", path="/Player")
     commands = mock_send.call_args[0][1]["commands"]
     assert "inspect" in commands
-    assert "get_console" in commands
+    assert "get_console_logs" in commands
 
 
 @pytest.mark.asyncio

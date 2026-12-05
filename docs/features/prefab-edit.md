@@ -4,14 +4,14 @@ Use `prefab(action="edit")` to change a prefab asset without unpacking an
 instance into the open scene. The change affects future instances and existing
 instances that have not overridden the edited property.
 
-<span id="when-to-use-prefab-edit-vs-set_property"></span>
+<span id="when-to-use-prefab-edit-vs-set_component_property"></span>
 
 ## Choose the target
 
 | Goal | Tool |
 |---|---|
 | Change the prefab asset | `prefab(action="edit")` |
-| Change one scene instance | `set_property` or `manage_component` |
+| Change one scene instance | `set_component_property` or `manage_component` |
 | Push instance overrides to its prefab | `prefab(action="apply")` |
 | Discard instance overrides | `prefab(action="revert")` |
 
@@ -72,8 +72,8 @@ A common workflow is:
 
 ```python
 # 1. Design a scene object.
-await create_object(name="EnemyTemplate", components="Health")
-await set_property(
+await create_node(name="EnemyTemplate", components="Health")
+await set_component_property(
     path="/EnemyTemplate",
     component="Health",
     prop="MaxHP",
@@ -98,7 +98,7 @@ await prefab(
 )
 
 # 4. Instantiate with an explicit scene name, parent, or object name.
-await create_object(
+await create_node(
     name="Enemy_01",
     parent="/Enemies",
     prefab_path="Assets/Prefabs/Enemy.prefab",
@@ -108,7 +108,7 @@ await create_object(
 
 `prefab(action="instantiate", asset_path=...)` is the minimal shortcut for an
 unrenamed instance in the active scene. Its public wrapper does not accept
-`name`, `parent`, or `scene`; use `create_object(prefab_path=...)` when any of
+`name`, `parent`, or `scene`; use `create_node(prefab_path=...)` when any of
 those controls is required.
 
 <span id="verification"></span>
@@ -118,7 +118,7 @@ those controls is required.
 Instantiate a disposable scene copy and read the exact property:
 
 ```python
-await create_object(
+await create_node(
     name="PrefabVerification",
     prefab_path="Assets/Prefabs/Player.prefab",
 )

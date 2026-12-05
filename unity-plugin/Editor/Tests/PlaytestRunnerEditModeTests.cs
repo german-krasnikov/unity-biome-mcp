@@ -264,7 +264,7 @@ namespace UnityMCP.Editor.Tests
 
             var tcs = new TaskCompletionSource<string>();
             PlaytestRunner.Run(
-                "MCP get_hierarchy depth=2 INTO $tree\nASSERT $tree contains Fixture\n",
+                "MCP get_scene_tree depth=2 INTO $tree\nASSERT $tree contains Fixture\n",
                 5f, tcs, requiresPlayMode: false, runId: runId, format: "json");
             var result = await AwaitBoundedAsync(tcs);
 
@@ -317,13 +317,13 @@ namespace UnityMCP.Editor.Tests
         {
             var tcs = new TaskCompletionSource<string>();
             PlaytestRunner.Run(
-                "MCP create_object name=McpMutationTarget primitive=Cube\n",
+                "MCP create_node name=McpMutationTarget primitive=Cube\n",
                 5f, tcs, requiresPlayMode: false);
             var result = await AwaitBoundedAsync(tcs);
 
             StringAssert.Contains("PLAYTEST: 1/1", result);
             var go = GameObject.Find("McpMutationTarget");
-            Assert.IsNotNull(go, "the MCP create_object step must have actually mutated the scene");
+            Assert.IsNotNull(go, "the MCP create_node step must have actually mutated the scene");
             TrackOwnedObject(go);
         }
 
@@ -366,12 +366,12 @@ namespace UnityMCP.Editor.Tests
             {
                 var tcs = new TaskCompletionSource<string>();
                 PlaytestRunner.Run(
-                    "MCP set_property path=/NoSuchObject component=Transform prop=x value=1\n",
+                    "MCP set_component_property path=/NoSuchObject component=Transform prop=x value=1\n",
                     5f, tcs, requiresPlayMode: false);
                 var result = await AwaitBoundedAsync(tcs);
 
                 StringAssert.Contains(
-                    "[1] MCP set_property — FAIL: Play mode active — changes will be lost. Stop play mode first.",
+                    "[1] MCP set_component_property — FAIL: Play mode active — changes will be lost. Stop play mode first.",
                     result);
                 StringAssert.Contains("PLAYTEST: 0/1", result);
             }
@@ -388,10 +388,10 @@ namespace UnityMCP.Editor.Tests
             // (and therefore Validate()'s compile-time C02 policy gate entirely), and prove
             // ExecuteStep's own runtime re-check still refuses it before ever building an
             // envelope or touching CommandRouter.
-            // sync_unity: hard-denylisted (C02) AND a Python-only tool (CommandRouter's own
+            // sync_compilation: hard-denylisted (C02) AND a Python-only tool (CommandRouter's own
             // guard) — even if this test's production check were mistakenly disabled,
             // dispatch could not trigger a real Editor refresh/reload as a side effect.
-            var step = new PlaytestStep { Type = StepType.Mcp, Method = "sync_unity", Args = "{}" };
+            var step = new PlaytestStep { Type = StepType.Mcp, Method = "sync_compilation", Args = "{}" };
             var results = new List<string>();
             var phase = PlaytestRunner.Phase.Ready;
             float phaseStart = 0f;
@@ -455,7 +455,7 @@ namespace UnityMCP.Editor.Tests
             // all, so denial for them is pure defense-in-depth, not registry policing.
             var hardDenylist = new[]
             {
-                "execute_code", "source_patch_write", "sync_unity", "await_compile",
+                "execute_code", "source_patch_write", "sync_compilation", "await_compile",
                 "smart_build", "run_tests", "run_playtest", "package", "build",
             };
             foreach (var name in hardDenylist)
@@ -479,7 +479,7 @@ namespace UnityMCP.Editor.Tests
                 new[] { "execute_code", "run_tests", "run_playtest", "package", "build", "source_patch_write" },
                 deniedAndRegistered);
             CollectionAssert.AreEquivalent(
-                new[] { "sync_unity", "await_compile", "smart_build" },
+                new[] { "sync_compilation", "await_compile", "smart_build" },
                 deniedButUnregistered);
         }
 

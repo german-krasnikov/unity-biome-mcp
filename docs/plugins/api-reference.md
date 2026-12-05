@@ -74,7 +74,7 @@ register_write_cmds("my_update")
 - `register_write_cmds(*names)` classifies forwarded Unity commands as
   mutating.
 - `register_dsl_tools(*names)` marks tools that expand a Python-side DSL and
-  therefore cannot be nested in `batch`.
+  therefore cannot be nested in `execute_batch`.
 
 Call `register_tools` for every plugin tool. If a plugin omits it, newly
 registered names are auto-enrolled in the hidden legacy `plugins` category.

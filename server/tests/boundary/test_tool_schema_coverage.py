@@ -7,7 +7,7 @@ from types import SimpleNamespace
 import pytest
 from unity_mcp.tools.gating import TIER1
 from unity_mcp.tools.objects import get_component, inspect as inspect_tool
-from unity_mcp.tools.batch import batch
+from unity_mcp.tools.batch import execute_batch as batch
 
 
 # ---------------------------------------------------------------------------
@@ -55,7 +55,7 @@ def test_fastmcp_inspect_schema_has_compress():
 
 
 def test_fastmcp_batch_schema_has_validate_aliases():
-    assert "validate_aliases" in _props("batch"), \
+    assert "validate_aliases" in _props("execute_batch"), \
         "FastMCP dropped 'validate_aliases' from batch JSON schema"
 
 
@@ -208,7 +208,7 @@ def test_tier1_tools_visible_in_list_tools():
 def test_schema_keep_full_includes_wave2_tools():
     """MCP091-004/012: TIER1 tools with required params must have full schemas in ListTools."""
     from unity_mcp.server_filtering import _SCHEMA_KEEP_FULL
-    for name in ("get_console_since", "scene", "await_compile", "console_mark", "screenshot"):
+    for name in ("get_console_logs_since", "scene", "await_compile", "mark_console", "screenshot"):
         assert name in _SCHEMA_KEEP_FULL, \
             f"'{name}' must be in _SCHEMA_KEEP_FULL (MCP091-004/012)"
 
@@ -229,8 +229,8 @@ def test_schema_keep_full_matches_specs():
 
 
 def test_fastmcp_get_console_since_schema_has_mark_id():
-    assert "mark_id" in _props("get_console_since"), \
-        "FastMCP must expose 'mark_id' in get_console_since schema"
+    assert "mark_id" in _props("get_console_logs_since"), \
+        "FastMCP must expose 'mark_id' in get_console_logs_since schema"
 
 
 def test_fastmcp_scene_schema_has_action():

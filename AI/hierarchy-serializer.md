@@ -19,7 +19,7 @@ Do not treat the three identity syntaxes as interchangeable:
 |---|---|---|
 | `&<base62>` | `RefManager` | Compact hierarchy reference, for example `&1`, `&a`, `&10` |
 | `$<decimal>` | `RefManager` compatibility parser | Legacy compact hierarchy input; current hierarchy output never emits it |
-| `$<hex>` | Chat `HierarchyResultParser` compatibility | Reference token accepted in old v1.32-format `get_hierarchy` result text; it is not a current `RefManager` reference |
+| `$<hex>` | Chat `HierarchyResultParser` compatibility | Reference token accepted in old v1.32-format `get_scene_tree` result text; it is not a current `RefManager` reference |
 | `$<HEX>` | `TransientObjectId` | Current process-local Unity object or component identity outside hierarchy serialization |
 | `#<decimal>` | `TransientObjectId` compatibility parser | Legacy transient object ID input |
 
@@ -110,8 +110,8 @@ serialization format.
 ## Implementation Flow
 
 ```text
-get_hierarchy (Python)
-  -> command "get_hierarchy"
+get_scene_tree (Python)
+  -> command "get_scene_tree"
   -> CommandRouter.ObjectHandlers
   -> SerializeSummary | SerializeIncremental | Serialize
   -> optional Python compression
@@ -130,7 +130,7 @@ Primary files:
 ## Alias Separation
 
 Playtest aliases are read from `PlaytestConfig` by the separate `get_aliases`
-command. `get_hierarchy` does not append an alias block. The Python middleware
+command. `get_scene_tree` does not append an alias block. The Python middleware
 may strip a legacy `--- ALIASES ---` block defensively, but new Unity responses
 must not emit one.
 

@@ -1,5 +1,5 @@
 """Unit tests for scene.py tool functions (B2: slimmed after console/screenshot/
-testing/editor_control split — only scene_environment remains here; get_hierarchy/
+testing/editor_control split — only scene_environment remains here; get_scene_tree/
 scene/search_scene/fingerprint/scene_diff coverage lives in test_field_projection.py,
 test_search.py, test_search_scoped.py, test_fingerprint_scan.py, test_server_delta.py)."""
 import pytest

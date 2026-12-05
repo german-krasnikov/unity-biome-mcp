@@ -14,9 +14,9 @@ SCENE PATHS (existing):
 {scene_brief}
 
 RULES:
-- create_object BEFORE referencing the new path
+- create_node BEFORE referencing the new path
 - Stay under 30 lines
-- NEVER emit: delete_object, execute_code, recompile, editor action=play
+- NEVER emit: delete_node, execute_code, recompile, editor action=play
 - Ambiguous intent → output single line: REJECT: <reason>
 
 INTENT: {intent}"""

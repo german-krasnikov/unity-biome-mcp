@@ -144,7 +144,7 @@ await invoke_method("/UI/HealthBar", "Slider", "SetValue", "0.5")
 
 The C# protocol retains an internal `set_runtime_property` command for
 middleware compatibility, but there is no public Python MCP tool with that
-name. Public callers use `set_property`; when the optional middleware is active
+name. Public callers use `set_component_property`; when the optional middleware is active
 it can route eligible Play Mode writes to the internal runtime handler. Code
 that disables middleware must not assume that route exists. The playtest DSL
 `SET` command is the explicit runtime-state write for portable playtest flows.
@@ -356,7 +356,7 @@ caches. Covers sync, async start/poll, suite, wire-exception, and poll-give-up p
   NUnit callers use `run_tests_wait`, while only low-level protocol clients poll
   an exact `get_test_run(run_id)`.
 - A compile or domain reload interrupts the in-memory runner. Complete
-  `sync_unity`, then start the playtest again; there is no mid-script resume.
+  `sync_compilation`, then start the playtest again; there is no mid-script resume.
 
 ## run_playtest_suite(pattern=None, suite_path=None, timeout_per_test=120.0, stop_on_fail=False, stop_after=True, auto_play=False, restart_between=False, suite_timeout=300.0, tag=None)
 
@@ -530,28 +530,28 @@ reuse the original value.
 **RW Annotation:** Mutating and non-idempotent. Reuse the original `request_id`
 to recover an uncertain dispatch; do not start a replacement run.
 
-## console_mark(label="")
+## mark_console(label="")
 
 **Purpose:** Create a timestamp watermark. Pure Python — no TCP call. Returns `mark_id` string encoding `time.time()`.
 
-Pass the returned `mark_id` to `get_console_since()` to retrieve only logs produced after this point.
+Pass the returned `mark_id` to `get_console_logs_since()` to retrieve only logs produced after this point.
 
 **Returns:** `mark:<timestamp>:e<epoch>` with an optional label suffix. Consumers
 must treat the value as opaque and pass it back unchanged.
 
 **RO Annotation:** Read-only.
 
-## get_console_since(mark_id, level=None, count=500)
+## get_console_logs_since(mark_id, level=None, count=500)
 
-**Purpose:** Console entries produced after a watermark created by `console_mark()`.
+**Purpose:** Console entries produced after a watermark created by `mark_console()`.
 
-**mark_id:** String from `console_mark()`.
+**mark_id:** String from `mark_console()`.
 
 **level:** Optional filter, e.g. `"error,exception,assert"`.
 
 **count:** Max entries to return (default 500).
 
-**Returns:** Same format as `get_console()` but scoped to the time window after the mark.
+**Returns:** Same format as `get_console_logs()` but scoped to the time window after the mark.
 
 **RO Annotation:** Read-only.
 
@@ -564,7 +564,7 @@ must treat the value as opaque and pass it back unchanged.
 2. `get_compile_errors` — confirm zero errors
 
 **Gates (optional):**
-3. `get_console_since mark_id` — if `mark_id` provided (filters out synthetic dropped-count console lines)
+3. `get_console_logs_since mark_id` — if `mark_id` provided (filters out synthetic dropped-count console lines)
 4. `run_tests_wait mode filter` — if `run_tests_mode` provided
 5. `run_playtest_suite(pattern=playtests)` — if `playtests` provided
 
@@ -612,11 +612,11 @@ effect; planning always performs the same read gates and checkpoint operation.
 
 **commands:** Newline-delimited batch DSL. This stronger transaction accepts
 only the scene commands with source-backed Unity Undo coverage:
-`attach_uitk`, `auto_wire`, `autofit_collider`, `create_object`, `create_ui`,
-`delete_object`, `manage_component`, `rename_object`, `set_active`,
-`set_parent`, `set_property`, `set_property_delta`, `set_rect`,
+`attach_uitk`, `auto_wire`, `autofit_collider`, `create_node`, `create_ui`,
+`delete_node`, `manage_component`, `rename_node`, `set_active`,
+`reparent_node`, `set_component_property`, `set_property_delta`, `set_rect`,
 `set_sibling_index`, `unwire_event`, and `wire_event`. Empty input and every
-other command are rejected before the batch is sent to Unity. Use `batch`
+other command are rejected before the batch is sent to Unity. Use `execute_batch`
 directly for operations outside this allowlist and account for their own
 partial or external side effects.
 
@@ -659,8 +659,8 @@ dirty-state readback and may report `saved=PARTIAL dirty=true` or
 | Preflight check | lint_playtest(path="Playtests/x.playtest") | Catch unresolved $sigil before Play |
 | Sync .defs → .asset | sync_playtest_aliases_from_defs(...) | Bidirectional alias sync |
 | Failure root cause | run_playtest(path="...", snapshot_on_failure=True) | Inline values + console at each FAIL |
-| Log-window slice | console_mark() → ... mutations ... → get_console_since(mark_id) | Only see errors from this change |
-| Post-change gate | verify_after_change(run_tests_mode="EditMode") | After `sync_unity`, combine compile evidence with tests |
+| Log-window slice | mark_console() → ... mutations ... → get_console_logs_since(mark_id) | Only see errors from this change |
+| Post-change gate | verify_after_change(run_tests_mode="EditMode") | After `sync_compilation`, combine compile evidence with tests |
 | Safe scene edit | scene_change_plan → apply_scene_change | Pre-flight + checkpoint + post-verify |
 | Ref preflight | resolve_scene_refs("$player,$enemy") | Confirm all targets exist before batch |
 | NUnit sync | run_tests_wait(mode="EditMode", filter="MyTest") | No manual poll loop |

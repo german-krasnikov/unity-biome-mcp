@@ -1,14 +1,17 @@
 """Bulk command execution + reference inspection/validation."""
+import os
 import re
 
 from fastmcp.exceptions import ToolError
 
 from ..decisions.guard_facts import Verdict, guard_verdict
+from ..tool_names import is_retired_name
 from ._common import bind
+from .gating import _ALL_KNOWN, is_visible
 
 # Wrappers the tool catalog (dsl/tools.biome) generates; server.py and the tests import them from here.
-from .generated.catalog_tools import batch, references, tools, validate_references  # noqa: F401
-from .tool_specs import _SPECS
+from .generated.catalog_tools import execute_batch, references, tools, validate_references  # noqa: F401
+from .tool_specs import _SPECS, GD_CATEGORIES, gd_tools_enabled
 
 _send = None
 _args = None
@@ -36,7 +39,7 @@ _dsl_tools: set[str] = set()
 # Key: command name, Value: set of param names to remove.
 _PYTHON_ONLY_PARAMS: dict[str, set[str]] = {
     "get_component": {"full"},
-    "get_hierarchy": {"full"},
+    "get_scene_tree": {"full"},
     "inspect": {"full"},
 }
 
@@ -95,6 +98,29 @@ def _check_completeness(commands: str, result: str) -> str:
     return result
 
 
+# Existing batch clients use the read-only liveness probe explicitly.
+_NATIVE_BATCH_COMMANDS = frozenset({"ping"})
+
+
+def batch_name_error(name: str) -> str | None:
+    if name == "execute_batch":
+        return "Nested execute_batch is not supported"
+    if name in _NATIVE_BATCH_COMMANDS:
+        return None
+
+    unknown = f"Unknown tool '{name}'"
+    if is_retired_name(name):
+        return unknown
+    spec = _SPECS.get(name)
+    if spec is None:
+        if name in _ALL_KNOWN and (os.environ.get("UNITY_MCP_NO_GATING") or is_visible(name)):
+            return None
+        return unknown
+    if spec.category == "_INTERNAL" or (spec.category in GD_CATEGORIES and not gd_tools_enabled()):
+        return unknown
+    return None
+
+
 def _not_batchable(cmd: str) -> bool:
     """A direct_only tool must be called as its typed wrapper: not a line of a batch (the DECISION guardVerdict, site batch)."""
     spec = _SPECS.get(cmd)
@@ -118,12 +144,15 @@ def _preprocess_continue_mode(commands: str) -> tuple[str, list[str], list[int]]
         if cmd in _dsl_tools:
             pre_errors.append(f"[{i}] err: '{cmd}' requires typed MCP tool, not batch")
             continue
+        if error := batch_name_error(cmd):
+            pre_errors.append(f"[{i}] err: {error}")
+            continue
         if _not_batchable(cmd):
             pre_errors.append(f"[{i}] err: '{cmd}' is direct-only; call it as a typed MCP tool, not in batch")
             continue
         clean.append(_strip_python_params(line))
         orig_indices.append(i)
-    if pre_errors and not clean:
+    if pre_errors and not orig_indices:
         raise ToolError("\n".join(pre_errors))
     return "\n".join(clean), pre_errors, orig_indices
 
@@ -135,6 +164,8 @@ def _preprocess_stop_mode(commands: str) -> str:
         cmd = line.strip().split()[0] if line.strip() else ""
         if cmd in _dsl_tools:
             raise ToolError(f"{cmd} requires typed MCP tool (Python DSL expansion), not batch")
+        if cmd and not cmd.startswith("#") and (error := batch_name_error(cmd)):
+            raise ToolError(error)
         if _not_batchable(cmd):
             raise ToolError(f"'{cmd}' is direct-only; call it as a typed MCP tool, not in batch")
         stripped_lines.append(_strip_python_params(line))
@@ -182,18 +213,23 @@ def _merge_pre_errors(result: str, pre_errors: list[str], orig_indices: list[int
     return "\n".join(pre_errors) + "\n" + result
 
 
-async def _batch_body(commands: str, on_error: str = "continue", timeout: float = 75.0,
+async def _execute_batch_body(commands: str, on_error: str = "continue", timeout: float = 75.0,
                 atomic: bool = False, validate_aliases: bool = False) -> str:
     """Execute multiple commands in one call. Use for 2+ ops — reads AND writes. commands: one per line (cmd key=value). on_error: continue|stop (default continue). timeout: seconds (default 75; inner soft-timeout capped at 60s). atomic: reverts prior Undo-recorded mutations on failure; external/file/asset/package/process effects may remain. PREFER over individual tool calls."""
     pre_errors: list[str] = []
     orig_indices: list[int] = []
+    if atomic:
+        for line in commands.splitlines():
+            tokens = line.strip().split(maxsplit=1)
+            if tokens and not tokens[0].startswith("#") and (error := batch_name_error(tokens[0])):
+                raise ToolError(error)
     if on_error == "continue":
         commands, pre_errors, orig_indices = _preprocess_continue_mode(commands)
     else:
         commands = _preprocess_stop_mode(commands)
     timeout_ms = min(_TIMEOUT_MS_CEILING, max(1000, int((timeout - _BATCH_DISPATCH_GUARD_S) * 1000)))
     args = _build_send_args(commands, on_error, timeout_ms, atomic, validate_aliases)
-    result = await _send("batch", args, timeout=timeout)
+    result = await _send("execute_batch", args, timeout=timeout)
     result = _check_completeness(commands, result)
     if pre_errors:
         return _merge_pre_errors(result, pre_errors, orig_indices)

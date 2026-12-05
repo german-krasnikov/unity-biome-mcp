@@ -37,7 +37,7 @@ def _data() -> dict[str, object]:
             },
             {
                 "id": "create-object-once",
-                "action": "create_object",
+                "action": "create_node",
                 "effects": ["unity_persistent"],
                 "retry": "reconcile",
                 "arguments": {"name": "gauntlet-owned-object"},
@@ -77,11 +77,11 @@ def test_catalog_loads_typed_contracts_and_stable_digest(tmp_path: Path) -> None
 def test_catalog_coverage_requires_exact_public_action_set(tmp_path: Path) -> None:
     catalog = load_contract_catalog(_write(tmp_path / "catalog.json", _data()))
 
-    validate_action_coverage(catalog, {"mcp_status", "create_object"})
+    validate_action_coverage(catalog, {"mcp_status", "create_node"})
     with pytest.raises(CatalogError, match="missing"):
         validate_action_coverage(
             catalog,
-            {"mcp_status", "create_object", "new_public_tool"},
+            {"mcp_status", "create_node", "new_public_tool"},
         )
     with pytest.raises(CatalogError, match="extra"):
         validate_action_coverage(catalog, {"mcp_status"})

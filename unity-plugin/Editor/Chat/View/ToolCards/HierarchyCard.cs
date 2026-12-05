@@ -1,4 +1,4 @@
-// T2.2: IToolCardRenderer for get_hierarchy.
+// T2.2: IToolCardRenderer for get_scene_tree.
 // Parses the text-tree result, renders the first 20 entries with depth-indent
 // and click-to-select navigation, then reveals the rest on demand.
 //
@@ -19,7 +19,7 @@ namespace UnityMCP.Editor.Chat
 
         static HierarchyCard()
         {
-            ToolCardRendererRegistry.Register("get_hierarchy", new HierarchyCard());
+            ToolCardRendererRegistry.Register("get_scene_tree", new HierarchyCard());
         }
 
         internal HierarchyCard() : base("hierarchy-rendered") { }

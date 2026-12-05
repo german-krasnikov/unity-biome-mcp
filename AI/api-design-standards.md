@@ -28,7 +28,7 @@ Use `verb_noun` snake case for a new standalone tool. Action-based tools may use
 a Unity-domain noun (`asset`, `scene`, `shader`) when `action` is the verb.
 
 ```text
-Good: get_hierarchy, set_property, create_object, manage_component
+Good: get_scene_tree, set_component_property, create_node, manage_component
 Avoid: hierarchy_get, setProperty, CreateObject, object_manager
 ```
 

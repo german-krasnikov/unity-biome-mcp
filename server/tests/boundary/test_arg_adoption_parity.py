@@ -125,7 +125,8 @@ def _parse_tool_args(text: str) -> list[tuple[str, list[tuple[str, bool]]]]:
         if start:
             if cur_name is not None:
                 blocks.append((cur_name, cur_args))
-            cur_name, cur_args = start.group(1), []
+            wire_name = re.search(r" WIRE_NAME (\w+)$", line) if line.startswith("TOOL ") else None
+            cur_name, cur_args = (wire_name.group(1) if wire_name else start.group(1)), []
             continue
         if cur_name is None:
             continue

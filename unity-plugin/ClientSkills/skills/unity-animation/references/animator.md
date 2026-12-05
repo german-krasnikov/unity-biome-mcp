@@ -9,7 +9,7 @@
 5. Read the controller again and verify every name and condition.
 
 ```text
-batch(
+execute_batch(
   commands="""
 animator action=add_param path=/Character params="Speed:float:0; Grounded:bool:true"
 animator action=add_state path=/Character states="Idle:Idle.anim; Move:Move.anim"

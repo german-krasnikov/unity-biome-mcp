@@ -49,7 +49,7 @@ The installable package lives under `server/src/unity_mcp/`.
 | Path | Primary responsibility |
 |---|---|
 | `server/src/unity_mcp/server.py` | FastMCP composition root, lifespan, built-in registration, resources, and plugin loading. |
-| `server/src/unity_mcp/cli.py` | `unity-biome-mcp` entrypoint. Thin layer over biome-mcp `BiomeCLI`: `configure`, `doctor`, `version`, `uninstall`, `port`, `list`, `describe`, `call`, `batch` (`--file`, `--stdin`), `shell`, `help`, `serve`. `ubiome` is a second console script for the same entrypoint. Discovery UX (suggestions, `--help`, namespace prefixes, `call --dry-run`) comes from biome-mcp `BiomeCLI`. No argument starts the stdio server. |
+| `server/src/unity_mcp/cli.py` | `unity-biome-mcp` entrypoint. Thin layer over biome-mcp `BiomeCLI`: `configure`, `doctor`, `version`, `uninstall`, `port`, `list`, `describe`, `call`, `execute_batch` (`--file`, `--stdin`), `shell`, `help`, `serve`. `ubiome` is a second console script for the same entrypoint. Discovery UX (suggestions, `--help`, namespace prefixes, `call --dry-run`) comes from biome-mcp `BiomeCLI`. No argument starts the stdio server. |
 | `server/src/unity_mcp/tools/` | Typed MCP wrappers and Python-side orchestration. |
 | `server/src/unity_mcp/tools/__init__.py` | Built-in tool-module registration. |
 | `server/src/unity_mcp/tools/tool_specs.py` | `ToolSpec` and the merge of the tool metadata (category, mutability, timeout, visibility, runtime, direct-only): generated from `dsl/tools.biome` (the `_SPECS` literal is empty; the merge fills it). |
@@ -58,7 +58,7 @@ The installable package lives under `server/src/unity_mcp/`.
 | `server/src/unity_mcp/tools/_catalog_runtime.py` | Mechanical runtime of the generated wrappers: wire encoders and the `ToolSet` that checks a function against the catalog and registers it. |
 | `server/src/unity_mcp/reload/sync_spec.py` | SyncModule ToolSpec metadata and owned wire-command mapping (N1b): decouples `tool_specs.py` from importing `sync.py` to prevent circular dependencies. |
 | `server/src/unity_mcp/reload/sync_algorithm.py` | Reload algorithm facade with replaceable swappable interface (N2): narrow `IReloadAlgorithm` abstraction and `Bind` composition seam beneath the public sync surface. |
-| `server/src/unity_mcp/reload/sync_module.py` | Second self-owned Python module pilot (N1b): owns public `sync_unity` MCP tool with instance-scoped send/state, delegating the poll/recovery algorithm to `sync.py`'s legacy implementations. |
+| `server/src/unity_mcp/reload/sync_module.py` | Second self-owned Python module pilot (N1b): owns public `sync_compilation` MCP tool with instance-scoped send/state, delegating the poll/recovery algorithm to `sync.py`'s legacy implementations. |
 | `server/src/unity_mcp/tools/gating.py` | Session visibility categories and plugin category registration. |
 | `server/src/unity_mcp/tools/schema_registry.py` | Deferred public schema lookup. |
 | `server/src/unity_mcp/tools/run_handle.py` | Durable test run metadata (TestRunHandle, TestRunRegistry); persists across transport disconnect. |
@@ -83,7 +83,7 @@ The installable package lives under `server/src/unity_mcp/`.
 | `server/tests/seams/` | Live conformance seam tests (round-trip, batch, surface, differential). |
 | `server/tests/wire/` | Protocol-level wire tests (no Unity, FakeServer, MITM, cassettes). |
 | `server/tests/mutation/` | Mutation regression suite (stories S11–S16c): explicit disable, source restore, provider absence, re-add/remove workflows. Uses shared helpers in `_canary.py` and `_provider_lifecycle.py`. Marker: `mutation_live`. Requires disposable provider worker; run via `pytest tests/mutation -m mutation_live` or `scripts/run_mutation_regression_cell.py --mode full`. |
-| `server/tests/bridge/test_sync_compile_guard.py` | Offline tests for compile-guard absorption in `sync_unity` (ade3bde7): guard→ready, guard→errors, foreign error text, guard→timeout. Validates constant `SYNC_COMPILE_GUARD_TEXT` parity with C# CommandRouter. |
+| `server/tests/bridge/test_sync_compile_guard.py` | Offline tests for compile-guard absorption in `sync_compilation` (ade3bde7): guard→ready, guard→errors, foreign error text, guard→timeout. Validates constant `SYNC_COMPILE_GUARD_TEXT` parity with C# CommandRouter. |
 | `server/tests/boundary/test_docstring_hygiene.py` | Hygiene guard: prevents production module docstrings from containing ticket codes (which would leak internal identifiers into public tools and errors). Repository and production modules scanned. |
 | `scripts/gauntlet/mutation_regression.py` | Mutation regression lane orchestrator: dispatches Python mutation suite (`pytest tests/mutation`) and receives receipt validation from `validate_mutation_regression_receipts.py`. CI job budget tracked via constant. |
 | `scripts/gauntlet/fetch_adapter_sources.py` | Fetch pinned provider adapter sources with SHA256 atomic lock (fail-closed, malformed-input guards). Adapter used by `MutationAdapterContract` offline tests. |
@@ -119,7 +119,7 @@ by runtime boundary:
 | `unity-plugin/Editor/Chat/CLI/Generated/ChatTurn/` | Printed from `dsl/chat/chatturn.feature`, never edited by hand: the reducer of the exits of a chat turn (C# 9, the BCL only) with its `.biome-files` manifest. `Chat/CLI/ChatTurnDriver.cs` is its door and `Chat/View/MCPChatWindow.TurnPorts.cs` holds the bodies of its 16 effects. |
 | `unity-plugin/Editor/Decisions/` | The native readers of the facts of those decisions (`MutabilityFacts.cs`, `PlaytestFacts.cs`, `GuardFacts.cs`); they decide nothing. `CommandRegistry`, `CommandRouter` and `BatchHelper` call the decisions through them. |
 | `unity-plugin/Editor/PluginRegistry.cs` and `IMCPPlugin.cs` | C# plugin discovery and registration contract. |
-| `unity-plugin/Editor/SyncHelper.cs` | Epoch-based compile/reload state machine used by `sync_unity`. |
+| `unity-plugin/Editor/SyncHelper.cs` | Epoch-based compile/reload state machine used by `sync_compilation`. |
 | `unity-plugin/Editor/Primitives/ObjectIdCompat.cs` | Platform compat bridge for Unity 6.0–6.3 (instance-ID) and 6.4+ (EntityId) object identity APIs. |
 | `unity-plugin/Editor/UIPanelHost.cs` | Compat layer for `UIDocument` (Unity 6.0) and `PanelRenderer` (Unity 6.4+); used by playtest UI commands and intent tools. |
 | `unity-plugin/Runtime/Playtest/Core/` | Engine-free playtest parser core (v1.53.0+): `PlaytestParser.cs` and split files (Directives, Internals, Mcp, Subroutines), `PlaytestHeaderScanner`, utility types (`Float3`, `NumericParsing`, `StringDistance`), `IAliasSource` interface, and `PlayerProfilePreflight` (F1: pre-flight validation of Player script support). Assembly definition includes `noEngineReferences: true` to prevent Editor imports. Consumed by both Editor runner and Player runtime. |
@@ -163,7 +163,7 @@ are under `unity-plugin-reload/Editor/`:
 - `ReloadDomainStamp.cs` and `ReloadCompileNotifier.cs` expose recovery evidence.
 - `Tests/` owns package-specific fixtures.
 
-The public agent workflow is `sync_unity`; recovery command names are internal.
+The public agent workflow is `sync_compilation`; recovery command names are internal.
 See [`reload-reference.md`](reload-reference.md).
 
 ## Installation, Protocol, and Automation

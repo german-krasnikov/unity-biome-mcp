@@ -22,7 +22,7 @@ async def _inspect_uitk_body(
 ) -> str:
     """Inspect the VisualElement tree of a UIDocument or PanelRenderer panel
     (UI Toolkit only — use `get_component` for UIDocument component fields,
-    use `get_hierarchy` for the scene GameObject tree,
+    use `get_scene_tree` for the scene GameObject tree,
     use `create_ui` for uGUI Canvas elements).
     Returns compact text tree with ~N refids; pass ~N to uitk_element as selector.
     path: scene path to UIDocument or PanelRenderer GameObject (e.g. /HUD), or 'scene' to list all.
@@ -71,7 +71,7 @@ async def uitk_element(
 ) -> str:
     """Mutate or query a VisualElement in a UIDocument or PanelRenderer host
     (use inspect_uitk to find elements first, then pass ~N ref for zero-token addressing;
-    use set_property for serialized component fields on the UIDocument GameObject;
+    use set_component_property for serialized component fields on the UIDocument GameObject;
     use create_ui for uGUI Canvas elements).
     Element addressing priority: ref (~N from inspect_uitk) → name → selector (CSS class/type).
     path: scene path to UIDocument or PanelRenderer GameObject (e.g. /HUD).

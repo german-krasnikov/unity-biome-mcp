@@ -33,15 +33,15 @@ registration does not receive isolated category gating.
 ### I want to...
 
 **Inspect my scene**
-- [get_hierarchy](scene.md#get_hierarchy) — Tree view of all GameObjects
+- [get_scene_tree](scene.md#get_scene_tree) — Tree view of all GameObjects
 - [search_scene](scene.md#search_scene) — Find objects by name/component/tag
 - [get_component](objects.md#get_component) — Read component properties
 
 **Create & modify objects**
-- [create_object](objects.md#create_object) — Spawn new GameObjects
-- [set_property](objects.md#set_property) — Change component values
+- [create_node](objects.md#create_node) — Spawn new GameObjects
+- [set_component_property](objects.md#set_component_property) — Change component values
 - [manage_component](objects.md#manage_component) — Add/remove components
-- [batch](batch.md#batch) — Run compatible operations in one call
+- [batch](batch.md#execute_batch) — Run compatible operations in one call
 
 **Work with prefabs**
 - [prefab (save)](assets.md#prefab) — Convert scene instance → prefab asset
@@ -71,7 +71,7 @@ registration does not receive isolated category gating.
 - [validate_references](diagnostics.md#validate_references) — ObjectReference field validation
 - [resolve_scene_refs](diagnostics.md#resolve_scene_refs) — Resolve paths and aliases
 - [lint_scene_refs](diagnostics.md#lint_scene_refs) — Lint DSL and batch references
-- [get_console](diagnostics.md#get_console) — Read console errors & warnings
+- [get_console_logs](diagnostics.md#get_console_logs) — Read console errors & warnings
 - [get_compile_errors](diagnostics.md#get_compile_errors) — C# compile status
 - [reconnect_unity](diagnostics.md#reconnect_unity) — Restart TCP connection
 
@@ -86,8 +86,8 @@ registration does not receive isolated category gating.
 ## TIER1 Tools (Always Available)
 
 **Core (13):**
-- get_hierarchy, get_component, inspect, set_property, create_object
-- manage_component, batch, editor, get_console, get_compile_errors
+- get_scene_tree, get_component, inspect, set_component_property, create_node
+- manage_component, batch, editor, get_console_logs, get_compile_errors
 - execute_code, compile_preflight, mcp_status
 
 **Other TIER1 tools:** Run `discover_tools(enable=False, structured=True)` and look for entries tagged `tier1`. This keeps the reference aligned with the installed version.
@@ -118,7 +118,7 @@ reference for every tool.
 | `autofit_collider` | unity | SCENE | RW |
 | `await_compile` | python | VERIFY | RO |
 | `bake` | unity | ASSETS | RW |
-| `batch` | unity | CORE | RW |
+| `execute_batch` | unity | CORE | RW |
 | `brief_build` | python | SYSTEM | RO |
 | `budget_status` | python | SYSTEM | RO |
 | `build` | unity | SYSTEM | RW |
@@ -129,13 +129,13 @@ reference for every tool.
 | `checkpoint_restore` | python | SYSTEM | DEL |
 | `compile_preflight` | unity | VERIFY | RO |
 | `configure_objects` | python | SCENE | RW |
-| `console_mark` | python | RUNTIME | RO |
-| `create_object` | unity | CORE | RW |
+| `mark_console` | python | RUNTIME | RO |
+| `create_node` | unity | CORE | RW |
 | `create_ui` | unity | UGUI | RW |
 | `debug` | python | RUNTIME | RO |
 | `debug_animator` | unity | RUNTIME | RO |
 | `debug_physics` | unity | RUNTIME | RO |
-| `delete_object` | unity | SCENE | DEL |
+| `delete_node` | unity | SCENE | DEL |
 | `diagnose` | unity | VERIFY | RO |
 | `discover_tools` | python | SYSTEM | RO |
 | `do` | python | SYSTEM | RW |
@@ -143,22 +143,22 @@ reference for every tool.
 | `editor` | unity | CORE | RW |
 | `execute_code` | unity | SYSTEM | RW |
 | `export_playtest_aliases_to_defs` | unity | TESTS | RW |
-| `find_objects` | unity | SCENE | RO |
+| `find_nodes` | unity | SCENE | RO |
 | `fingerprint` | unity | SYSTEM | RO |
 | `get_capabilities` | unity | SYSTEM | RO |
 | `get_changes` | unity | SYSTEM | RW |
 | `get_changeset` | python | VERIFY | RO |
 | `get_compile_errors` | unity | CORE | RO |
 | `get_component` | unity | CORE | RO |
-| `get_components_list` | unity | SCENE | RO |
-| `get_console` | unity | CORE | RO |
-| `get_console_since` | python | RUNTIME | RO |
+| `list_components` | unity | SCENE | RO |
+| `get_console_logs` | unity | CORE | RO |
+| `get_console_logs_since` | python | RUNTIME | RO |
 | `get_enabled_tools` | unity | SYSTEM | RO |
 | `get_frame_stats` | unity | RUNTIME | RO |
-| `get_hierarchy` | unity | CORE | RO |
+| `get_scene_tree` | unity | CORE | RO |
 | `get_memory` | unity | RUNTIME | RO |
 | `get_metrics` | python | RUNTIME | RW |
-| `get_object_detail` | unity | SCENE | RO |
+| `describe_node` | unity | SCENE | RO |
 | `get_schema` | unity | SYSTEM | RO |
 | `get_selection` | unity | SCENE | RO |
 | `get_spatial_context` | unity | SCENE | RO |
@@ -203,7 +203,7 @@ reference for every tool.
 | `references` | unity | COMPONENTS | RW |
 | `region_clear` | unity | SCENE | RW |
 | `release_smoke` | python | SYSTEM | RO |
-| `rename_object` | unity | SCENE | RW_IDEM |
+| `rename_node` | unity | SCENE | RW_IDEM |
 | `render_analyze` | unity | MEDIA | RO |
 | `resolve_scene_refs` | unity | VERIFY | RO |
 | `resolve_test_request` | unity | TESTS | RO |
@@ -231,9 +231,9 @@ reference for every tool.
 | `set_active` | unity | SCENE | RW_IDEM |
 | `set_llm_config` | python | SYSTEM | RW_IDEM |
 | `set_material` | unity | SCENE | RW_IDEM |
-| `set_parent` | unity | SCENE | RW_IDEM |
+| `reparent_node` | unity | SCENE | RW_IDEM |
 | `set_properties` | python | SCENE | RW |
-| `set_property` | unity | CORE | RW_IDEM |
+| `set_component_property` | unity | CORE | RW_IDEM |
 | `set_property_delta` | unity | SCENE | RW |
 | `set_rect` | unity | UGUI | RW_IDEM |
 | `set_sibling_index` | unity | SCENE | RW |
@@ -243,7 +243,7 @@ reference for every tool.
 | `snapshot` | python | RUNTIME | RO |
 | `spatial_query` | unity | SCENE | RO |
 | `sync_playtest_aliases_from_defs` | unity | TESTS | RW |
-| `sync_unity` | python | SYSTEM | RW |
+| `sync_compilation` | python | SYSTEM | RW |
 | `test_step` | unity | TESTS | RW |
 | `timeline` | unity | MEDIA | RW |
 | `transfer_object` | unity | SCENE | RW |
@@ -251,7 +251,7 @@ reference for every tool.
 | `uitk_element` | unity | UITOOLKIT | RW |
 | `uitk_file` | unity | UITOOLKIT | RW |
 | `uitk_intent` | python | UITOOLKIT | RW |
-| `undo_last` | unity | SYSTEM | RW |
+| `undo` | unity | SYSTEM | RW |
 | `unwire_event` | unity | COMPONENTS | DEL |
 | `use_skill` | python | SYSTEM | RW |
 | `validate_playtest_aliases` | unity | TESTS | RO |
@@ -315,14 +315,14 @@ Only tools reported with `surfaces=direct,batch` can be batched. Direct-only too
 
 ```python
 # Before: 3 calls
-await create_object(name="Player")
-await set_property(path="Player", component="Transform", prop="position", value="0,1,0")
+await create_node(name="Player")
+await set_component_property(path="Player", component="Transform", prop="position", value="0,1,0")
 await get_component(path="Player", type="Transform")
 
 # After: 1 batch call (text DSL format)
-result = await batch("""
-create_object name=Player
-set_property path=Player component=Transform prop=position value=0,1,0
+result = await execute_batch("""
+create_node name=Player
+set_component_property path=Player component=Transform prop=position value=0,1,0
 get_component path=Player type=Transform
 """)
 ```
@@ -363,7 +363,7 @@ await list_connections()
 
 3. Check for plugin errors:
    ```python
-await get_console(level="Error,Exception,Assert")
+await get_console_logs(level="Error,Exception,Assert")
    ```
 
 4. Run diagnostics:

@@ -218,9 +218,9 @@ async def test_reconnect_unity_skips_refresh_and_notify_when_connect_fails(monke
 
 async def test_send_routes_to_active(mock_bridge):
     """Verify _send() uses slot.bridge (which is mock_bridge)."""
-    from unity_mcp.server import get_hierarchy
+    from unity_mcp.server import get_scene_tree
     mock_bridge.send = AsyncMock(return_value={"ok": True, "data": "Root\n  Child"})
-    result = await get_hierarchy()
+    result = await get_scene_tree()
     mock_bridge.send.assert_awaited_once()
     assert "Root" in result
 
@@ -229,9 +229,9 @@ async def test_send_no_slot_raises():
     """Verify _send() raises ToolError when slot is None."""
     from fastmcp.exceptions import ToolError
     with patch("unity_mcp.server.slot", None):
-        from unity_mcp.server import get_hierarchy
+        from unity_mcp.server import get_scene_tree
         with pytest.raises(ToolError, match="Server not initialized"):
-            await get_hierarchy()
+            await get_scene_tree()
 
 
 async def test_send_no_bridge_raises():
@@ -240,6 +240,6 @@ async def test_send_no_bridge_raises():
     mock_slot = Mock()
     mock_slot.bridge = None
     with patch("unity_mcp.server.slot", mock_slot):
-        from unity_mcp.server import get_hierarchy
+        from unity_mcp.server import get_scene_tree
         with pytest.raises(ToolError, match="No Unity connection configured"):
-            await get_hierarchy()
+            await get_scene_tree()

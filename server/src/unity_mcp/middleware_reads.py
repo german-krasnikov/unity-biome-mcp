@@ -33,7 +33,7 @@ class MiddlewareReadsMixin:
     # ── Feature 3: Taint Tracking ─────────────────────────────────────────
 
     def record_read(self, cmd: str, args: dict, result: str) -> None:
-        if cmd in ("get_component", "inspect", "get_object_detail"):
+        if cmd in ("get_component", "inspect", "describe_node"):
             path = args.get("path", "")
             if path:
                 if path in self._clean_paths:
@@ -83,7 +83,7 @@ class MiddlewareReadsMixin:
             elif action in ("remove", "delete") and path in self._component_cache:
                 self._component_cache[path].discard(comp)
             return
-        if cmd == "delete_object" and "path" in args:
+        if cmd == "delete_node" and "path" in args:
             self._component_cache.pop(args["path"], None)
             return
         if cmd == "get_component" and "path" in args and "type" in args:
@@ -131,7 +131,7 @@ class MiddlewareReadsMixin:
         if hint == ConsoleHintValues.NULL_REF:
             return result + "\n[HINT: NullRef — likely broken reference. Use validate_references to check.]"
         if hint == ConsoleHintValues.MISSING_COMPONENT:
-            return result + "\n[HINT: Missing component — was it removed? Use get_components_list to check.]"
+            return result + "\n[HINT: Missing component — was it removed? Use list_components to check.]"
         if hint == ConsoleHintValues.FORMAT_ERROR:
             return result + "\n[HINT: Format error — check value format. Use get_schema for field types.]"
         return result
@@ -174,8 +174,8 @@ class MiddlewareReadsMixin:
             self._apply_non_editor_play_state(result)
 
     def reroute_cmd(self, cmd: str, args: dict) -> tuple[str, dict]:
-        """Rewrite set_property↔set_runtime_property based on play mode."""
-        if cmd == "set_property" and self.is_playing and "prop" in args:
+        """Rewrite set_component_property↔set_runtime_property based on play mode."""
+        if cmd == "set_component_property" and self.is_playing and "prop" in args:
             new_args = {**args, "field": args["prop"]}
             del new_args["prop"]
             return "set_runtime_property", new_args
@@ -185,8 +185,8 @@ class MiddlewareReadsMixin:
 
     def _track_focus(self, cmd: str, args: dict, result: str) -> None:
         """Update _recent_focus deque from args paths."""
-        if cmd in {"find_objects", "get_component", "inspect", "get_object_detail",
-                   "set_property", "set_active"}:
+        if cmd in {"find_nodes", "get_component", "inspect", "describe_node",
+                   "set_component_property", "set_active"}:
             path = args.get("path") or args.get("target")
             if path:
                 if path in self._recent_focus:
@@ -195,7 +195,7 @@ class MiddlewareReadsMixin:
 
     def _seed_preimage(self, cmd: str, args: dict, result: str) -> None:
         """After WRITE returns with reflect snapshot, seed PrefetchCache."""
-        if self._prefetch_cache is None or cmd != "set_property":
+        if self._prefetch_cache is None or cmd != "set_component_property":
             return
         if not args.get("path") or not args.get("component"):
             return

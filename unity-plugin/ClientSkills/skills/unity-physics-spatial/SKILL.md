@@ -13,12 +13,12 @@ Play Mode diagnostics.
 ## Setup
 
 ```text
-batch(
+execute_batch(
   commands="""
 manage_component path=/Crate type=Rigidbody action=add
 manage_component path=/Crate type=BoxCollider action=add
-set_property path=/Crate component=Rigidbody prop=mass value=5
-set_property path=/Crate component=Rigidbody prop=useGravity value=true
+set_component_property path=/Crate component=Rigidbody prop=mass value=5
+set_component_property path=/Crate component=Rigidbody prop=useGravity value=true
 get_component path=/Crate type=Rigidbody
 get_component path=/Crate type=BoxCollider
 """,

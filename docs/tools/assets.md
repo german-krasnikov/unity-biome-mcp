@@ -141,7 +141,7 @@ The public actions are `save`, `instantiate`, `create_variant`, `apply`, `revert
 `get_overrides`, `unpack`, and `edit`. A reliable creation flow is:
 
 ```python
-await create_object(name="Pickup", primitive="Sphere")
+await create_node(name="Pickup", primitive="Sphere")
 await manage_component(path="/Pickup", type="Pickup", action="add")
 await prefab(
     action="save",

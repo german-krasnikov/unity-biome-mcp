@@ -8,18 +8,18 @@ Use intent tools only when the request is genuinely ambiguous.
 
 | Task | Start with | Follow with |
 |---|---|---|
-| Understand the scene | `get_hierarchy` | `search_scene` to narrow the result |
+| Understand the scene | `get_scene_tree` | `search_scene` to narrow the result |
 | Read one component | `get_component` | Read only the fields you need |
 | Read several objects | `inspect` | Use one call for related state |
-| Create or remove an object | `create_object` / `delete_object` | `get_hierarchy` or `search_scene` |
-| Change a serialized value | `set_property` | `get_component` |
+| Create or remove an object | `create_node` / `delete_node` | `get_scene_tree` or `search_scene` |
+| Change a serialized value | `set_component_property` | `get_component` |
 | Add or remove a component | `manage_component` | `get_component` |
 | Connect a UnityEvent | `wire_event` | `list_events` |
 | Change an asset | `asset`, `material`, `shader`, or `prefab` | Re-read the asset and check the Console |
 | Exercise live behavior | `run_playtest` | Inspect its assertions and console evidence |
 | Run NUnit tests | `run_tests_wait` | Accept only its correlated terminal result |
 | Diagnose a broken session | `doctor` | Use the specific recovery action it recommends |
-| Apply several compatible calls | `batch` | Verify the important resulting state |
+| Apply several compatible calls | `execute_batch` | Verify the important resulting state |
 | Plan a broad scene request | `do(..., dry_run=True)` | Review, apply, then verify |
 
 The [generated tool schema](../tools-schema/index.md) is the exhaustive source for
@@ -28,15 +28,15 @@ safe workflows.
 
 ## Batch compatible operations
 
-Use `batch` when several tools support the batch surface and belong to one logical
+Use `execute_batch` when several tools support the batch surface and belong to one logical
 change. Every command uses `key=value` arguments:
 
 ```python
-result = await batch(
+result = await execute_batch(
     """
-create_object name=Player primitive=Capsule
+create_node name=Player primitive=Capsule
 manage_component path=/Player type=Rigidbody action=add
-set_property path=/Player component=Transform prop=position value=0,1,0
+set_component_property path=/Player component=Transform prop=position value=0,1,0
 get_component path=/Player type=Transform
 """,
     on_error="stop",
@@ -77,7 +77,7 @@ plan = await do(
 ```
 
 For an exact operation such as setting `/Player`'s Rigidbody mass, use
-`set_property` directly. See [Intent Tools](intent-tools.md) for sampling and
+`set_component_property` directly. See [Intent Tools](intent-tools.md) for sampling and
 deterministic-template behavior.
 
 ## Verify the outcome

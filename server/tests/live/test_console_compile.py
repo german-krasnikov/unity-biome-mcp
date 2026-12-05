@@ -14,8 +14,8 @@ async def test_compile_status_format(bridge):
 
 
 async def test_console_first_param_no_crash(bridge):
-    """get_console with first=3 doesn't crash."""
-    result = await bridge.send("get_console", {"first": "3", "count": "10"})
+    """get_console_logs with first=3 doesn't crash."""
+    result = await bridge.send("get_console_logs", {"first": "3", "count": "10"})
     text = result.get("data", "") if isinstance(result, dict) else str(result)
     # Just verify no error — content depends on what's in console
     assert "err" not in text.lower() or "[Error]" in text, f"Unexpected error: {text}"

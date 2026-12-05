@@ -38,7 +38,7 @@ def _parse_batch_commands(commands: str) -> list[tuple[str, dict]]:
     return result
 
 
-@register_rule("batch")
+@register_rule("execute_batch")
 async def _rule_batch(
     args: dict, response: str, send_fn: Callable[..., Awaitable[str]]
 ) -> Mismatch | None:

@@ -1,4 +1,4 @@
-"""N1b: pure ownership data for sync_unity's wire mapping.
+"""N1b: pure ownership data for sync_compilation's wire mapping.
 
 Split out of sync_module.py so tool_specs.py (imported by reload_ladder.py
 for _SPECS) can read this data WITHOUT transitively importing
@@ -9,14 +9,14 @@ reload_ladder -> tool_specs must never reach sync.py. sync_module.py (the
 SyncModule class + delegation, which DOES import tools/sync.py) re-exports
 these same names -- single source of truth, two import paths.
 
-sync_unity's ToolSpec kwargs used to live here too (SPEC_KWARGS), merged by
+sync_compilation's ToolSpec kwargs used to live here too (SPEC_KWARGS), merged by
 tool_specs.py's own pilot loop; since S0 9/11 they are owned by the tool
 catalog (dsl/tools.biome) instead, merged by tool_specs.py's generic catalog
 loop like every other cataloged tool.
 """
 
 OWNED_WIRE_COMMANDS: dict[str, tuple[str, ...]] = {
-    'sync_unity': ('sync', 'sync_status'),
+    'sync_compilation': ('sync', 'sync_status'),
 }
 
 # Wire commands this module calls but does not own (N1b checkbox 2). Ownership

@@ -42,7 +42,7 @@ async def test_batch_remap_does_not_corrupt_embedded_brackets():
     """Full batch call: embedded [N] in response not remapped to wrong index."""
     from unity_mcp.tools import batch as batch_mod
 
-    commands = "get_hierarchy depth=1\n"
+    commands = "get_scene_tree depth=1\n"
     hierarchy_response = "ok:1 err:0\n[0] Root\n  [1] Child\n  data=[2,3]"
 
     async def fake_send(cmd, args, **kw):
@@ -54,7 +54,7 @@ async def test_batch_remap_does_not_corrupt_embedded_brackets():
     # Patch _send so no real TCP call
     batch_mod._send = fake_send
     # No pre_errors case — remap doesn't run, result unchanged
-    result = await batch_mod.batch(commands)
+    result = await batch_mod.execute_batch(commands)
 
     # Without pre_errors, remap never runs → embedded brackets safe
     assert "data=[2,3]" in result

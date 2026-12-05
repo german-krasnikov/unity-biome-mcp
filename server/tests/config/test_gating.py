@@ -18,7 +18,7 @@ def _make_tool(name: str):
 def test_tier1_visible():
     from unity_mcp.tools.gating import filter_by_tier, reset
     reset()
-    tools = [_make_tool("get_hierarchy"), _make_tool("batch")]
+    tools = [_make_tool("get_scene_tree"), _make_tool("execute_batch")]
     assert filter_by_tier(tools) == tools
 
 
@@ -85,8 +85,8 @@ def test_is_visible_after_enable():
 def test_is_visible_tier1():
     from unity_mcp.tools.gating import is_visible, reset
     reset()
-    assert is_visible("get_hierarchy")
-    assert is_visible("batch")
+    assert is_visible("get_scene_tree")
+    assert is_visible("execute_batch")
 
 
 def test_get_categories():
@@ -339,9 +339,9 @@ def test_register_tools_makes_unknown_tool_gated():
 # --- TDD: audit fixes ---
 
 def test_set_parent_in_tier1():
-    """set_parent is a core mutation (like delete_object) and must be in TIER1."""
+    """reparent_node is a core mutation (like delete_node) and must be in TIER1."""
     from unity_mcp.tools.gating import TIER1
-    assert "set_parent" in TIER1
+    assert "reparent_node" in TIER1
 
 
 def test_unwire_event_in_object_category():
@@ -351,10 +351,10 @@ def test_unwire_event_in_object_category():
 
 
 def test_set_parent_visible_without_enable():
-    """set_parent must be visible by default (TIER1), no category unlock needed."""
+    """reparent_node must be visible by default (TIER1), no category unlock needed."""
     from unity_mcp.tools.gating import filter_by_tier, reset
     reset()
-    tools = [_make_tool("set_parent")]
+    tools = [_make_tool("reparent_node")]
     assert filter_by_tier(tools) == tools
 
 
@@ -387,8 +387,8 @@ def test_is_deferred_returns_true_for_non_core_known_tool():
 def test_is_deferred_returns_false_for_core_tool():
     """A CORE tool is not deferred."""
     from unity_mcp.tools.gating import is_deferred
-    assert is_deferred("get_hierarchy") is False
-    assert is_deferred("batch") is False
+    assert is_deferred("get_scene_tree") is False
+    assert is_deferred("execute_batch") is False
 
 
 def test_is_deferred_returns_false_for_unknown_plugin_tool():
@@ -546,15 +546,15 @@ def test_tier1_is_superset_of_core_tools():
 
 def test_tier1_residual_names_still_present():
     """Regression: tier1-only names (not in _CORE_TOOLS) must survive refactors.
-    Phase 1a: delete_object/set_parent/scene/search_scene demoted from CORE, now tier1-only.
+    Phase 1a: delete_node/reparent_node/scene/search_scene demoted from CORE, now tier1-only.
     Phase 1b: runtime tools (invoke_method etc.) demoted from TIER1 entirely;
-    set_active/validate_references/undo_last promoted to tier1.
+    set_active/validate_references/undo promoted to tier1.
     Phase sprint1-2: execute_code promoted from tier1 → core (#04)."""
     from unity_mcp.tools.gating import TIER1, _CORE_TOOLS
     residual_expected = {
-        "screenshot", "run_tests", "await_compile", "sync_unity", "run_playtest",
+        "screenshot", "run_tests", "await_compile", "sync_compilation", "run_playtest",
         # Phase 1a demotions from CORE → now tier1-only
-        "delete_object", "set_parent", "scene", "search_scene",
+        "delete_node", "reparent_node", "scene", "search_scene",
         # Phase 1b promotions
         "set_active", "validate_references",
         # P-12440 Phase 1: demoted from CORE to tier1

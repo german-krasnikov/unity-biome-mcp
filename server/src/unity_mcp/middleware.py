@@ -121,7 +121,7 @@ class Middleware(MiddlewareGuardsMixin, MiddlewareReadsMixin, MiddlewareAsyncMix
         """Drop cached component data for path (call after manage_component).
 
         Clears both _component_cache and PrefetchCache entries that reference
-        this path under any arg key (handles get_components_list using 'id').
+        this path under any arg key (handles list_components using 'id').
         """
         self._component_cache.pop(path, None)
         if self._prefetch_cache is not None:

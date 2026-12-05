@@ -52,12 +52,12 @@ async def sdk_session(send):
         return {key: value for key, value in kwargs.items() if value is not None}
     for module in (editor_control, objects, runtime):
         module.register(app, send, args)
-    # editor/get_object_detail/run_playtest moved to BODY (SV8): their MCP registration
+    # editor/describe_node/run_playtest moved to BODY (SV8): their MCP registration
     # now lives in the catalog's generated wrapper, not editor_control/objects/runtime's
     # own register(). tools.install(app) is not an option here (it demands every catalog
     # tool, including ones this limited harness never provides) -- add just the wrappers
     # this phase actually calls.
-    for wrapper in (catalog_tools.editor, catalog_tools.get_object_detail, catalog_tools.run_playtest):
+    for wrapper in (catalog_tools.editor, catalog_tools.describe_node, catalog_tools.run_playtest):
         app.tool(wrapper, output_schema=None)
     async with Client(app) as session:
         yield session
@@ -111,7 +111,7 @@ async def run_phase(session, project: Path, instance_id: int, owned_name: str,
         if Path(actual.strip()).resolve() != project.resolve():
             raise ValueError("Project identity mismatch")
         require_edit_idle(await call("editor", {"action": "state"}))
-        owned = await call("get_object_detail", {"id": instance_id, "full": True})
+        owned = await call("describe_node", {"id": instance_id, "full": True})
         if (not owned.splitlines() or owned.splitlines()[0] != f"name: {owned_name}"
                 or "[BuildReadinessCanaryProbe]" not in owned.splitlines()):
             raise ValueError("Instance ID ownership/name/component mismatch")

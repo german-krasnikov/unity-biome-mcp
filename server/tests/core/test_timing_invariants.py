@@ -64,17 +64,17 @@ def test_csharp_command_timeouts_source_matches_fixture():
 def test_batch_inner_timeout_ms_ceiling_under_csharp_batch_watchdog():
     """batch's caller-tunable inner timeout_ms (sent as the 'timeout_ms' arg
     to Unity's batch executor) must stay strictly below C#'s hardcoded outer
-    'batch' dispatch watchdog (MCPServer.cs CommandTimeouts), or the outer
+    'execute_batch' dispatch watchdog (MCPServer.cs CommandTimeouts), or the outer
     watchdog kills the whole command before Unity's own soft-timeout can
     return a graceful partial result. (DEV-55 B3-#11)
     """
     assert _TIMEOUT_MS_CEILING == 60000
-    assert _TIMEOUT_MS_CEILING < _csharp_timeout("batch") * 1000
+    assert _TIMEOUT_MS_CEILING < _csharp_timeout("execute_batch") * 1000
 
 
 def test_batch_default_ms_source_matches_fixture():
     """Guards batch._UNITY_BATCH_DEFAULT_MS against silent drift from
-    CommandRouter.Registration.cs's "batch" dispatch default (the value
+    CommandRouter.Registration.cs's "execute_batch" dispatch default (the value
     Unity uses when the timeout_ms arg is omitted from the wire call).
     """
     assert _UNITY_BATCH_DEFAULT_MS == 25000

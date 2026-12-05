@@ -47,7 +47,7 @@ def make_seams(
 ) -> tuple[nc.NegativeControlsSeams, ScriptedCall]:
     call = ScriptedCall(nonce_sequence)
 
-    async def sync_unity(port: int, project: str) -> str:
+    async def sync_compilation(port: int, project: str) -> str:
         assert port == PORT_B
         assert project == PROJECT_B
         return sync_verdict
@@ -59,7 +59,7 @@ def make_seams(
         restore_calls.append("restore")
 
     seams = nc.NegativeControlsSeams(
-        call=call, sync_unity=sync_unity,
+        call=call, sync_compilation=sync_compilation,
         mutate_nonce_b=mutate_nonce_b, restore_nonce_b=restore_nonce_b,
     )
     return seams, call

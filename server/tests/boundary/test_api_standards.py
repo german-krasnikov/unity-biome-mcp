@@ -21,7 +21,7 @@ import pytest
 # Tuple: (module_short_name, function_name, param_name)
 BOOL_TRUE_EXCEPTIONS = {
     ("catalog_tools", "transfer_object", "world_position_stays"),   # semantic: False=snap
-    ("catalog_tools", "set_parent", "world_position_stays"),        # semantic: False=snap
+    ("catalog_tools", "reparent_node", "world_position_stays"),        # semantic: False=snap
     ("catalog_tools", "diagnose", "expected_compile"),        # semantic: True=normal state (SV8: BODY, now generated)
     ("gating", "discover_tools", "enable"),                   # semantic: True=enable on discover
     ("meta", "discover_tools", "enable"),                     # semantic: True=enable on discover

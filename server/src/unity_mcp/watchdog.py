@@ -44,12 +44,12 @@ class ProactiveWatchdog:
         try:
             refs, console = await asyncio.gather(
                 self._send("validate_references", {"path": "/", "depth": "3"}, timeout=5.0),
-                self._send("get_console", {"count": "5", "level": PROBLEM_LEVELS}, timeout=5.0),
+                self._send("get_console_logs", {"count": "5", "level": PROBLEM_LEVELS}, timeout=5.0),
             )
             # NOTE: do NOT run console through editor_log.corroborate() here — that
             # helper is scoped to compile-error corroboration, not runtime console
             # logs. Applying it here could replace a real runtime error with a
-            # stale compile-error dump. Trust get_console() output directly.
+            # stale compile-error dump. Trust get_console_logs() output directly.
             issues = []
             refs = refs or ""
             if refs.lstrip().startswith("{"):

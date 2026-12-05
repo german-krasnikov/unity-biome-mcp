@@ -27,7 +27,7 @@ def make_ok_rule(cmd: str, ok_tokens: tuple[str, ...], *, strict: bool = False) 
 
     Fail-open (skip on an error token) unless strict=True, in which case an
     error response is just another response that lacks the expected token —
-    SV5 catalog EXPECT rows (e.g. wire_event, delete_object) where an error
+    SV5 catalog EXPECT rows (e.g. wire_event, delete_node) where an error
     means the mutation itself failed, not merely "can't verify".
     """
     def _rule(args: dict, response: str, send_fn) -> Mismatch | None:  # S7503: sync

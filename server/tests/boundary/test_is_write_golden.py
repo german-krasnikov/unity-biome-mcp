@@ -71,21 +71,21 @@ def _answering(table: dict[str, bool]) -> Callable[..., bool]:
     return answer
 
 
-_ROWS = [("inspect", {}, False, False), ("set_property", {"path": "/a"}, True, True)]
+_ROWS = [("inspect", {}, False, False), ("set_component_property", {"path": "/a"}, True, True)]
 
 
 def test_a_changed_answer_is_found():
-    problems = differences(_ROWS, _answering({"inspect": True, "set_property": True}), {})
+    problems = differences(_ROWS, _answering({"inspect": True, "set_component_property": True}), {})
     assert problems == ["is_write('inspect', {}, unknown_is_write=False) is True, expected False (golden False)"]
 
 
 def test_an_intended_change_is_let_through_and_a_stale_or_foreign_entry_is_found():
-    flipped = _answering({"inspect": True, "set_property": True})
+    flipped = _answering({"inspect": True, "set_component_property": True})
     intended = {("inspect", "{}", False): (True, "owner 2026-10-29")}
     assert differences(_ROWS, flipped, intended) == []
-    unchanged = _answering({"inspect": False, "set_property": True})
+    unchanged = _answering({"inspect": False, "set_component_property": True})
     assert differences(_ROWS, unchanged, intended) == ["is_write('inspect', {}, unknown_is_write=False) is False, expected True (golden False)"]
     says_golden = {("inspect", "{}", False): (False, "no change")}
     assert differences(_ROWS, unchanged, says_golden) == [f"INTENDED {next(iter(says_golden))} says the golden answer: remove it"]
-    foreign = {("delete_object", "{}", False): (True, "not a row")}
+    foreign = {("delete_node", "{}", False): (True, "not a row")}
     assert differences(_ROWS, unchanged, foreign) == [f"INTENDED {next(iter(foreign))} is not a row of the golden: remove it"]

@@ -6,7 +6,7 @@ Single MCP tool that executes multiple compatible Unity commands in one call
 using a compact text format. Operations run sequentially on the Unity main
 thread with configurable error handling.
 
-Prefer `batch` for two or more compatible operations. Direct-only and
+Prefer `execute_batch` for two or more compatible operations. Direct-only and
 Python-expanded tools must be called through their typed MCP wrappers. For
 multi-object component reads, prefer `inspect`.
 
@@ -31,9 +31,9 @@ Claude Code ←─stdio─→ Python MCP Server ←─TCP:9500─→ Unity Edito
   - `AutoUsage()` computes usage string (e.g. `wire_event path=... component=... [mode=...]`), never hand-written
 - **StringDistance.cs**: Levenshtein distance + ClosestMatch for fuzzy suggestion matching
 - **What it catches**:
-  - Wrong command names: `move_object` → "Unknown command 'move_object'. Did you mean 'create_object'?"
-  - Missing required params: `set_property path=/A` → "set_property !component !prop !value Unknown param.\n  set_property path=... component=... prop=... value=..."
-  - Wrong param names (typo): `set_property path=/A ?valuee→value` → "set_property ?valuee→value Unknown param.\n  set_property path=... component=... prop=... value=..."
+  - Wrong command names: `move_object` → "Unknown command 'move_object'. Did you mean 'create_node'?"
+  - Missing required params: `set_component_property path=/A` → "set_component_property !component !prop !value Unknown param.\n  set_component_property path=... component=... prop=... value=..."
+  - Wrong param names (typo): `set_component_property path=/A ?valuee→value` → "set_component_property ?valuee→value Unknown param.\n  set_component_property path=... component=... prop=... value=..."
 
 ### Data Format
 - Commands as text, one per line: `cmd key=value key=value`
@@ -163,7 +163,7 @@ and other external side effects are outside the guarantee. Default
 `atomic=false` is backward-compatible and token-neutral.
 
 **Semantics:**
-- **Root batch grouping**: `_batchDepth` counter ensures only the outermost batch (depth=1) opens/closes an Undo group. Atomic root batches open a `MCP Atomic Batch` group and revert on failure. Non-atomic root batches open a `MCP Batch` group, track mutations, and push the group to UndoGroupStack for `undo_last` targeting when mutations occur. Nested batches execute within the outer group.
+- **Root batch grouping**: `_batchDepth` counter ensures only the outermost batch (depth=1) opens/closes an Undo group. Atomic root batches open a `MCP Atomic Batch` group and revert on failure. Non-atomic root batches open a `MCP Batch` group, track mutations, and push the group to UndoGroupStack for `undo` targeting when mutations occur. Nested batches execute within the outer group.
 - **atomic overrides on_error**: When atomic, batch always stops on first failure regardless of on_error setting.
 - **Error output format**:
   - Normal rollback: `ATOMIC_ROLLBACK: reverted ops 0..K-1` (ops 0 through K-1 reverted)
@@ -173,19 +173,19 @@ and other external side effects are outside the guarantee. Default
 **Example:**
 ```python
 batch(
-  commands="create_object name=A\nset_material path=/A color=#FF0000\nUNKNOWNCMD",
+  commands="create_node name=A\nset_material path=/A color=#FF0000\nUNKNOWNCMD",
   atomic=True
 )
 # → [0] ok: created /A
 # → [1] ok
-# → [2] err: Unknown command 'UNKNOWNCMD'. Did you mean 'get_console'?
+# → [2] err: Unknown command 'UNKNOWNCMD'. Did you mean 'get_console_logs'?
 # → ATOMIC_ROLLBACK: reverted ops 0..1
 # → err:1
 ```
 
 ## MCP Tool
 
-### Tool: `batch`
+### Tool: `execute_batch`
 **Parameters:** `commands` (required, text), `on_error`
 (default=`"continue"`), `atomic` (default=false), `timeout` (default=75.0;
 Python sends an internal timeout five seconds lower, while Unity's outer request
@@ -197,7 +197,7 @@ Executes multiple text-based commands. One command per line, format: `cmd key=va
 **Examples:**
 ```python
 batch(
-  commands="create_object name=A primitive=Cube\nset_material path=/A color=#FF0000",
+  commands="create_node name=A primitive=Cube\nset_material path=/A color=#FF0000",
   on_error="continue"
 )
 # → ok:2
@@ -205,7 +205,7 @@ batch(
 
 ```python
 batch(
-  commands="create_object name=A\nset_material path=/A color=#FF0000\nBADCMD",
+  commands="create_node name=A\nset_material path=/A color=#FF0000\nBADCMD",
   atomic=True
 )
 # → ATOMIC_ROLLBACK: reverted ops 0..1

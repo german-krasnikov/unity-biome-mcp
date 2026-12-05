@@ -9,7 +9,7 @@ KNOWN_PYTHON_TOOLS = {
     'reconnect_unity',
     'resolve_tool_schema',
     'permission_prompt',
-    'sync_unity',
+    'sync_compilation',
     'list_connections',
     'doctor',
     'list_skills',
@@ -29,16 +29,16 @@ KNOWN_PYTHON_TOOLS = {
 
 # Tools that always go to Unity via TCP
 KNOWN_UNITY_TOOLS = {
-    'create_object',
-    'get_hierarchy',
-    'batch',
+    'create_node',
+    'get_scene_tree',
+    'execute_batch',
     'editor',
     'get_compile_errors',
-    'set_property',
+    'set_component_property',
     'run_tests',
     'screenshot',
     'ask_user',
-    'get_console',
+    'get_console_logs',
     'inspect',
 }
 

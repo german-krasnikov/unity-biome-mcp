@@ -42,12 +42,12 @@ def test_objects_register_wires_tools():
 
     mod.register(mcp, send, MagicMock())
 
-    # get_component/inspect/set_property/delete_object/get_object_detail moved to BODY (SV8):
+    # get_component/inspect/set_component_property/delete_node/describe_node moved to BODY (SV8):
     # register() only binds _send/_args now; the catalog's install() registers their wrappers.
     assert mcp.tool.call_count == 0
 
 
-# ── Part 2: scene.py (B2: slimmed — get_hierarchy/scene/search_scene/fingerprint/
+# ── Part 2: scene.py (B2: slimmed — get_scene_tree/scene/search_scene/fingerprint/
 #    scene_diff/scene_environment + scene.py delegation only) ──────────────────
 
 def test_scene_register_sets_send():
@@ -70,7 +70,7 @@ def test_scene_register_wires_tools():
     mcp = _make_mcp()
     mod.register(mcp, AsyncMock(), MagicMock())
 
-    # get_hierarchy/scene/save_session/load_session/screenshot_baseline/screenshot_compare
+    # get_scene_tree/scene/save_session/load_session/screenshot_baseline/screenshot_compare
     # moved to BODY (SV8): register() only binds _send/_args now; the catalog's install()
     # registers their wrappers.
     assert mcp.tool.call_count == 0
@@ -132,7 +132,7 @@ def test_console_register_wires_tools(monkeypatch):
     mcp = _make_mcp()
     mod.register(mcp, AsyncMock(), MagicMock())
 
-    # get_compile_errors/console_mark/get_console_since moved to BODY (SV8): register()
+    # get_compile_errors/mark_console/get_console_logs_since moved to BODY (SV8): register()
     # only binds _send/_args now; the catalog's install() registers their MCP wrappers.
     assert mcp.tool.call_count == 0
 
@@ -210,7 +210,7 @@ def test_editor_control_register_wires_tools():
     mod.register(mcp, AsyncMock(), MagicMock())
 
     # editor moved to BODY (SV8): register() only binds _send/_args now; the catalog's
-    # install() registers its MCP wrapper (get_selection, checkpoint, undo_last,
+    # install() registers its MCP wrapper (get_selection, checkpoint, undo,
     # get_capabilities and ping_object were already the catalog's, pre-SV8).
     assert mcp.tool.call_count == 0
 

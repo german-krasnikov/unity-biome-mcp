@@ -8,7 +8,7 @@ async def test_hierarchy_resource():
     from unity_mcp import resources
     resources._send = AsyncMock(return_value="Root\n  Player")
     result = await resources.scene_hierarchy()
-    resources._send.assert_called_once_with("get_hierarchy", {"summary": "true"})
+    resources._send.assert_called_once_with("get_scene_tree", {"summary": "true"})
     assert "Root" in result
 
 
@@ -16,7 +16,7 @@ async def test_console_errors_resource():
     from unity_mcp import resources
     resources._send = AsyncMock(return_value="[Error] NullRef")
     result = await resources.console_errors()
-    resources._send.assert_called_once_with("get_console", {"count": 20, "level": PROBLEM_LEVELS})
+    resources._send.assert_called_once_with("get_console_logs", {"count": 20, "level": PROBLEM_LEVELS})
     assert "Error" in result
 
 

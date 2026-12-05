@@ -97,7 +97,7 @@ the Wizard asked you to, and send:
 The client should call:
 
 ```python
-get_hierarchy(depth=2)
+get_scene_tree(depth=2)
 ```
 
 A successful response contains the active scene hierarchy. If the call fails, open **MCP > Status > Diagnose** in Unity. For Chat-only verification, use the
@@ -159,7 +159,7 @@ The configuration helper supports `claude-code`, `claude-desktop`, `cursor`,
   console checks, runtime diagnostics, and visual comparisons.
 - **Animation and VFX:** work with clips, Animator controllers, Timeline,
   particles, materials, shaders, and Shader Graph.
-- **Efficient tool use:** group compatible operations with `batch`, request
+- **Efficient tool use:** group compatible operations with `execute_batch`, request
   deferred schemas, and enable capability categories only when needed.
 - **Extensibility:** add project-specific server tools, Unity commands, Chat
   context chips, and plugin hooks.
@@ -181,14 +181,14 @@ Example prompts:
 
 ### Batch example
 
-Use `batch` for two or more compatible operations:
+Use `execute_batch` for two or more compatible operations:
 
 ```python
-batch(commands="""
-create_object name=Enemy
-set_property path=Enemy component=Transform prop=position value=0,1,0
+execute_batch(commands="""
+create_node name=Enemy
+set_component_property path=Enemy component=Transform prop=position value=0,1,0
 manage_component path=Enemy type=Rigidbody action=add
-set_property path=Enemy component=Rigidbody prop=mass value=2
+set_component_property path=Enemy component=Rigidbody prop=mass value=2
 """)
 ```
 
@@ -234,7 +234,7 @@ server at `skill://unity-mcp-operations/SKILL.md`.
 The values below are generated from registrations, pytest collection, Unity test discovery or source scanning, and package metadata. They are discovery counts, not a claim that every test was executed in the current checkout.
 
 <!-- README_STATS_START -->
-<img src="docs/assets/stats.svg" width="100%" alt="160 registered MCP tools. Test inventory: 17716 entries: 7301 regular Python, 511 Python stress, 658 live Python, and 9246 Unity source attributes. Unity count source: static source scan. Server package version: v3.0.3.">
+<img src="docs/assets/stats.svg" width="100%" alt="160 registered MCP tools. Test inventory: 17735 entries: 7313 regular Python, 511 Python stress, 658 live Python, and 9253 Unity source attributes. Unity count source: static source scan. Server package version: v3.0.3.">
 <!-- README_STATS_END -->
 
 ## Unity MCP Product Comparison

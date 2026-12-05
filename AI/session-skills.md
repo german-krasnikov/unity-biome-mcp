@@ -211,7 +211,7 @@ await save_session()
 ```text
 <Unix timestamp>
 === hierarchy ===
-<get_hierarchy(summary=True) output>
+<get_scene_tree(summary=True) output>
 ```
 
 **Use case:** Recover after MCP disconnect or PC crash.

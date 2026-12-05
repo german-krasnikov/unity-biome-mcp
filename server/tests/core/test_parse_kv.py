@@ -33,8 +33,8 @@ def test_parse_kv_empty():
 
 
 def test_parse_kv_line_with_cmd():
-    cmd, kv = parse_kv_line("set_property path=/Player value=(1,0,0)")
-    assert cmd == "set_property"
+    cmd, kv = parse_kv_line("set_component_property path=/Player value=(1,0,0)")
+    assert cmd == "set_component_property"
     assert kv == {"path": "/Player", "value": "(1,0,0)"}
 
 
@@ -53,8 +53,8 @@ def test_parse_kv_hex_color():
 
 
 def test_parse_kv_line_with_parens_and_spaces():
-    cmd, kv = parse_kv_line("set_property path=/NPC value=(1, 0, 0) component=Transform")
-    assert cmd == "set_property"
+    cmd, kv = parse_kv_line("set_component_property path=/NPC value=(1, 0, 0) component=Transform")
+    assert cmd == "set_component_property"
     assert kv["value"] == "(1, 0, 0)"
     assert kv["component"] == "Transform"
 

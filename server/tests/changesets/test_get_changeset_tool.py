@@ -13,7 +13,7 @@ def _make_coordinator_with_op():
         "path": "/Player", "op": "modify", "t": "property",
         "prop": "Health", "before": "100", "after": "50", "rev": True,
     }
-    coord.append("set_property", receipt)
+    coord.append("set_component_property", receipt)
     return coord
 
 

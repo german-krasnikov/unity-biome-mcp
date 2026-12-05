@@ -24,7 +24,7 @@ async def test_watchdog_skips_scan_when_budget_gate_returns_false():
     send = AsyncMock(return_value="")
     wd = ProactiveWatchdog(send, interval=1, budget_gate=lambda: False)
     wd._scan = fake_scan  # intercept before task creation
-    wd.maybe_trigger("delete_object")
+    wd.maybe_trigger("delete_node")
     await asyncio.sleep(0)  # give event loop a turn
     assert not scan_called, "_scan must not run when budget_gate returns False"
 
@@ -44,7 +44,7 @@ async def test_watchdog_runs_scan_when_budget_gate_returns_true():
     send = AsyncMock(return_value="")
     wd = ProactiveWatchdog(send, interval=1, budget_gate=lambda: True)
     wd._scan = fake_scan
-    wd.maybe_trigger("delete_object")
+    wd.maybe_trigger("delete_node")
     await asyncio.sleep(0)  # let task run
     assert scan_called, "_scan must run when budget_gate returns True"
 
@@ -53,21 +53,21 @@ async def test_watchdog_runs_scan_when_budget_gate_returns_true():
 
 def test_maybe_trigger_ignores_read_cmds():
     wd = ProactiveWatchdog(AsyncMock(), interval=3)
-    wd.maybe_trigger("get_hierarchy")
+    wd.maybe_trigger("get_scene_tree")
     assert wd._counter == 0
 
 
 def test_maybe_trigger_increments_counter():
     wd = ProactiveWatchdog(AsyncMock(), interval=5)
-    wd.maybe_trigger("set_property")
+    wd.maybe_trigger("set_component_property")
     assert wd._counter == 1
 
 
 def test_maybe_trigger_high_blast_immediate():
-    """delete_object / batch / scene trigger scan immediately (threshold=1)."""
+    """delete_node / batch / scene trigger scan immediately (threshold=1)."""
     send = AsyncMock(return_value="ok")
     wd = ProactiveWatchdog(send, interval=10)
-    wd.maybe_trigger("delete_object")
+    wd.maybe_trigger("delete_node")
     assert wd._counter == 0  # reset after triggering
 
 
@@ -75,13 +75,13 @@ def test_maybe_trigger_normal_cmd_reaches_threshold():
     send = AsyncMock(return_value="ok")
     wd = ProactiveWatchdog(send, interval=3)
     for _ in range(3):
-        wd.maybe_trigger("set_property")
+        wd.maybe_trigger("set_component_property")
     assert wd._counter == 0  # reset after trigger
 
 
 def test_maybe_trigger_execute_code_is_high_blast_immediate():
     """SV3 Q4: execute_code (BLAST 5) must trip the immediate threshold like
-    delete_object/scene/batch, now that HIGH_BLAST_CMDS is derived from
+    delete_node/scene/batch, now that HIGH_BLAST_CMDS is derived from
     BLAST_RADIUS >= BLAST_HIGH instead of a hand-picked literal set that
     never included it."""
     send = AsyncMock(return_value="ok")
@@ -205,11 +205,11 @@ async def test_dedup_within_60s_returns_no_alert():
 # ── F01-qw: watchdog gather ────────────────────────────────────────────────────
 
 async def test_watchdog_scan_uses_problem_levels():
-    """Issue 27: _scan's get_console call must scan Error+Exception+Assert, not just Error."""
+    """Issue 27: _scan's get_console_logs call must scan Error+Exception+Assert, not just Error."""
     seen_args = {}
 
     async def send(cmd, args, **kw):
-        if cmd == "get_console":
+        if cmd == "get_console_logs":
             seen_args["level"] = args["level"]
         return ""
     wd = ProactiveWatchdog(send)

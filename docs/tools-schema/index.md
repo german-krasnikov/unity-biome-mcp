@@ -7,154 +7,154 @@ hide:
 
 > **160 registered tools** — auto-generated from server tool definitions.
 
-> Quality: **82.7/100** avg score · [Glama](https://glama.ai/mcp/servers/german-krasnikov/unity-biome-mcp/schema)
+> Quality: **83.5/100** avg score · [Glama](https://glama.ai/mcp/servers/german-krasnikov/unity-biome-mcp/schema)
 
 ## Overview
 
 | Tool | Score | Risk | Description |
 |------|-------|------|-------------|
-| [`alias_status`](#alias_status) | 🟢 94/100 | 🟢 low | Check alias table health: loaded/empty/stale, sources, and total alias count. |
-| [`analyze_lod_culling`](#analyze_lod_culling) | 🟢 88/100 | 🟢 low | LOD group coverage + occlusion culling analysis. |
+| [`alias_status`](#alias_status) | 🟢 95/100 | 🟢 low | Check alias table health: loaded/empty/stale, sources, and total alias count. |
+| [`analyze_lod_culling`](#analyze_lod_culling) | 🟢 89/100 | 🟢 low | LOD group coverage + occlusion culling analysis. |
 | [`animation`](#animation) | 🟡 70/100 | 🟡 medium | Animate GameObject properties via AnimationClip. Use when you need to read or... |
 | [`animator`](#animator) | 🔴 55/100 | 🔴 high | Animator Controller — state machine. Modifies animator assets. No confirmatio... |
 | [`animator_intent`](#animator_intent) | 🟢 81/100 | 🟡 medium | Convert NL intent to Unity Animator Controller setup via DSL. |
 | [`apply_scene_change`](#apply_scene_change) | 🟢 84/100 | 🔴 high | Execute scene mutations with atomic apply, post-verify, and optional save. |
 | [`apply_template`](#apply_template) | 🟢 92/100 | 🟡 medium | Apply a scene template (.cs file from .claude/templates/). |
-| [`ask`](#ask) | 🟢 92/100 | 🟢 low | Answer a read-only question about the Unity scene (AI-routed, not interactive... |
-| [`ask_user`](#ask_user) | 🟢 92/100 | 🟢 low | Show a question card in Unity chat; wait for user answer (interactive UI — us... |
+| [`ask`](#ask) | 🟢 93/100 | 🟢 low | Answer a read-only question about the Unity scene (AI-routed, not interactive... |
+| [`ask_user`](#ask_user) | 🟢 93/100 | 🟢 low | Show a question card in Unity chat; wait for user answer (interactive UI — us... |
 | [`asset`](#asset) | 🟡 79/100 | 🔴 high | Asset database. Creates, moves, or deletes assets. No confirmation required. |
 | [`attach_uitk`](#attach_uitk) | 🟡 76/100 | 🔴 high | Attach UIDocument (or PanelRenderer on Unity 6.4+) to a GameObject (use for U... |
-| [`auto_fix`](#auto_fix) | 🟢 94/100 | 🟢 low | Analyze recent Unity errors and ask MCP client sampling for a fix suggestion. |
+| [`auto_fix`](#auto_fix) | 🟢 95/100 | 🟢 low | Analyze recent Unity errors and ask MCP client sampling for a fix suggestion. |
 | [`auto_wire`](#auto_wire) | 🟢 89/100 | 🔴 high | Fill null ObjectReference fields on a GameObject by matching field name or ty... |
 | [`autofit_collider`](#autofit_collider) | 🟢 82/100 | 🟡 medium | Auto-fit collider to mesh/renderer bounds. type: box|sphere|capsule. |
-| [`await_compile`](#await_compile) | 🟢 83/100 | 🟢 low | Block until Unity finishes compiling + reloading, then return compile errors. |
+| [`await_compile`](#await_compile) | 🟢 84/100 | 🟢 low | Block until Unity finishes compiling + reloading, then return compile errors. |
 | [`bake`](#bake) | 🟢 92/100 | 🟢 low | Bake operations. |
-| [`batch`](#batch) | 🟢 83/100 | 🔴 high | Execute multiple commands in one call. Use for 2+ ops — reads AND writes. com... |
-| [`brief_build`](#brief_build) | 🟢 81/100 | 🔴 high | Use to get a snapshot of project state before starting work. |
-| [`budget_status`](#budget_status) | 🟢 94/100 | 🟢 low | Returns Haiku cost: session/cap/day/skipped features. Text format. |
+| [`brief_build`](#brief_build) | 🟢 82/100 | 🔴 high | Use to get a snapshot of project state before starting work. |
+| [`budget_status`](#budget_status) | 🟢 95/100 | 🟢 low | Returns Haiku cost: session/cap/day/skipped features. Text format. |
 | [`build`](#build) | 🟢 90/100 | 🟡 medium | Build player. |
 | [`cancel_test_run`](#cancel_test_run) | 🟢 83/100 | 🟡 medium | Request cancellation of one exact test run; cancellation is asynchronous. |
-| [`check_colliders`](#check_colliders) | 🟢 89/100 | 🟡 medium | Check collider issues: triggers without Rigidbody, negative scale, micro coll... |
+| [`check_colliders`](#check_colliders) | 🟢 90/100 | 🟡 medium | Check collider issues: triggers without Rigidbody, negative scale, micro coll... |
 | [`checkpoint`](#checkpoint) | 🟡 78/100 | 🟡 medium | Create a named Undo checkpoint. Use before major scene changes. Allows rollba... |
 | [`checkpoint_create`](#checkpoint_create) | 🟡 78/100 | 🟡 medium | Create a durable checkpoint before an agent turn. |
 | [`checkpoint_restore`](#checkpoint_restore) | 🟢 91/100 | 🟡 medium | Restore files to their pre-turn state. |
-| [`compile_preflight`](#compile_preflight) | 🟢 85/100 | 🟡 medium | Validate C# WITHOUT writing/recompiling (Roslyn). Use before writing .cs — ca... |
+| [`compile_preflight`](#compile_preflight) | 🟢 86/100 | 🟡 medium | Validate C# WITHOUT writing/recompiling (Roslyn). Use before writing .cs — ca... |
 | [`configure_objects`](#configure_objects) | 🟢 92/100 | 🟡 medium | Configure multiple objects at once. |
-| [`console_mark`](#console_mark) | 🟡 78/100 | 🟡 medium | Create a console watermark. Returns mark_id encoding current timestamp. |
-| [`create_object`](#create_object) | 🟢 84/100 | 🟡 medium | Create new GameObject. components: comma-separated types to add on creation. ... |
+| [`create_node`](#create_node) | 🟢 84/100 | 🟡 medium | Create new GameObject. components: comma-separated types to add on creation. ... |
 | [`create_ui`](#create_ui) | 🟡 65/100 | 🟡 medium | Create UI element with smart defaults. type: Canvas|Panel|Button|Text|Image|T... |
-| [`debug`](#debug) | 🟡 79/100 | 🟡 medium | AI-assisted scene debug: gather diagnostic context based on symptom (not comp... |
-| [`debug_animator`](#debug_animator) | 🟢 88/100 | 🟡 medium | [Play Mode] Read Animator state: layers, transitions, parameters (use `debug`... |
-| [`debug_physics`](#debug_physics) | 🟢 82/100 | 🟡 medium | [Play Mode] Read Rigidbody state, colliders, contacts, and nearby objects (us... |
-| [`delete_object`](#delete_object) | 🟢 85/100 | 🔴 high | Delete GameObject by instance ID or scene path. Deletes scene objects. No con... |
-| [`diagnose`](#diagnose) | 🟢 86/100 | 🟢 low | Read Unity compile/reload fact-signals atomically; returns typed verdict. For... |
+| [`debug`](#debug) | 🟢 80/100 | 🟡 medium | AI-assisted scene debug: gather diagnostic context based on symptom (not comp... |
+| [`debug_animator`](#debug_animator) | 🟢 89/100 | 🟡 medium | [Play Mode] Read Animator state: layers, transitions, parameters (use `debug`... |
+| [`debug_physics`](#debug_physics) | 🟢 83/100 | 🟡 medium | [Play Mode] Read Rigidbody state, colliders, contacts, and nearby objects (us... |
+| [`delete_node`](#delete_node) | 🟢 90/100 | 🔴 high | Delete GameObject by instance ID or scene path. Deletes scene objects. No con... |
+| [`describe_node`](#describe_node) | 🟢 90/100 | 🟢 low | Get ALL components with ALL values. Heavy. Use get_component for single compo... |
+| [`diagnose`](#diagnose) | 🟢 87/100 | 🟢 low | Read Unity compile/reload fact-signals atomically; returns typed verdict. For... |
 | [`discover_tools`](#discover_tools) | 🟢 85/100 | 🟢 low | Find and enable tools by category. |
 | [`do`](#do) | 🟢 83/100 | 🟡 medium | Convert natural language intent into Unity scene operations. Use when scene s... |
 | [`doctor`](#doctor) | 🟡 79/100 | 🟡 medium | Run health diagnostics. fix=True removes safe stale port/lock files. |
 | [`editor`](#editor) | 🟡 77/100 | 🟡 medium | Editor state/control. |
+| [`execute_batch`](#execute_batch) | 🟢 83/100 | 🔴 high | Execute multiple commands in one call. Use for 2+ ops — reads AND writes. com... |
 | [`execute_code`](#execute_code) | 🟢 83/100 | 🔴 high | Execute C# code in Unity Editor via Roslyn. 10-40x faster than recompile. |
 | [`export_playtest_aliases_to_defs`](#export_playtest_aliases_to_defs) | 🟢 85/100 | 🟡 medium | Export PlaytestConfig.asset aliases to a readable .defs text file. |
-| [`find_objects`](#find_objects) | 🟢 87/100 | 🟡 medium | Find objects by criteria. Use search_scene for complex queries. Does NOT supp... |
-| [`fingerprint`](#fingerprint) | 🟢 84/100 | 🟡 medium | Scene state hash. Returns fp:XXXXXXXX. If unchanged, skip re-reading. ~5 tokens. |
-| [`get_capabilities`](#get_capabilities) | 🟢 94/100 | 🟢 low | Unity version, platform, render pipeline, scripting backend, and optional pac... |
+| [`find_nodes`](#find_nodes) | 🟢 88/100 | 🟡 medium | Find objects by criteria. Use search_scene for complex queries. Does NOT supp... |
+| [`fingerprint`](#fingerprint) | 🟢 85/100 | 🟡 medium | Scene state hash. Returns fp:XXXXXXXX. If unchanged, skip re-reading. ~5 tokens. |
+| [`get_capabilities`](#get_capabilities) | 🟢 95/100 | 🟢 low | Unity version, platform, render pipeline, scripting backend, and optional pac... |
 | [`get_changes`](#get_changes) | 🟡 79/100 | 🟡 medium | Get Unity editor changes since last call. Tracks: hierarchy changes, undo/redo, |
-| [`get_changeset`](#get_changeset) | 🟢 94/100 | 🟢 low | Return the current ChangeSet: accumulated mutations this session. |
-| [`get_compile_errors`](#get_compile_errors) | 🟢 94/100 | 🟡 medium | Compilation errors with file:line:column. Not lost on Console.Clear(). Struct... |
-| [`get_component`](#get_component) | 🟢 82/100 | 🟡 medium | Component properties as key-value. For MULTIPLE objects, use inspect(paths='a... |
-| [`get_components_list`](#get_components_list) | 🟢 89/100 | 🟢 low | List all components on object by instance ID. |
-| [`get_console`](#get_console) | 🟡 76/100 | 🟢 low | Recent console logs. For C# compile errors use get_compile_errors instead. ke... |
-| [`get_console_since`](#get_console_since) | 🟢 83/100 | 🟢 low | Console entries after the watermark created by console_mark(). |
-| [`get_enabled_tools`](#get_enabled_tools) | 🟢 94/100 | 🟢 low | List enabled tool names, comma-separated. |
-| [`get_frame_stats`](#get_frame_stats) | 🟢 87/100 | 🟢 low | Current frame performance snapshot (fps, cpu, gpu, memory, draw calls). No se... |
-| [`get_hierarchy`](#get_hierarchy) | 🟡 75/100 | 🔴 high | Scene hierarchy as text tree. For finding specific object by name/type use se... |
-| [`get_memory`](#get_memory) | 🟢 87/100 | 🟢 low | Memory snapshot. |
+| [`get_changeset`](#get_changeset) | 🟢 95/100 | 🟢 low | Return the current ChangeSet: accumulated mutations this session. |
+| [`get_compile_errors`](#get_compile_errors) | 🟢 95/100 | 🟡 medium | Compilation errors with file:line:column. Not lost on Console.Clear(). Struct... |
+| [`get_component`](#get_component) | 🟢 83/100 | 🟡 medium | Component properties as key-value. For MULTIPLE objects, use inspect(paths='a... |
+| [`get_console_logs`](#get_console_logs) | 🟡 77/100 | 🟢 low | Recent console logs. For C# compile errors use get_compile_errors instead. ke... |
+| [`get_console_logs_since`](#get_console_logs_since) | 🟢 84/100 | 🟢 low | Console entries after the watermark created by mark_console(). |
+| [`get_enabled_tools`](#get_enabled_tools) | 🟢 95/100 | 🟢 low | List enabled tool names, comma-separated. |
+| [`get_frame_stats`](#get_frame_stats) | 🟢 88/100 | 🟢 low | Current frame performance snapshot (fps, cpu, gpu, memory, draw calls). No se... |
+| [`get_memory`](#get_memory) | 🟢 88/100 | 🟢 low | Memory snapshot. |
 | [`get_metrics`](#get_metrics) | 🟢 82/100 | 🔴 high | Returns telemetry snapshot. Clears counters when reset=True. No confirmation ... |
-| [`get_object_detail`](#get_object_detail) | 🟢 89/100 | 🟢 low | Get ALL components with ALL values. Heavy. Use get_component for single compo... |
-| [`get_schema`](#get_schema) | 🟢 88/100 | 🟢 low | Get all serialized fields of a component type with types. Use before set_prop... |
-| [`get_selection`](#get_selection) | 🟢 94/100 | 🟡 medium | Currently selected GameObject: path and component list. |
-| [`get_spatial_context`](#get_spatial_context) | 🟢 82/100 | 🟡 medium | Collider info + approach vectors + nearby objects within radius. Raycast in P... |
-| [`get_test_count`](#get_test_count) | 🟢 94/100 | 🟢 low | Number of edit-mode and play-mode tests in the project. |
-| [`get_test_progress`](#get_test_progress) | 🟡 79/100 | 🟡 medium | Legacy progress facade. Pass run_id to correlate the response. |
-| [`get_test_results`](#get_test_results) | 🟡 79/100 | 🟡 medium | Legacy result facade. Pass run_id to prevent reading a stale latest run. |
-| [`get_test_run`](#get_test_run) | 🟢 83/100 | 🔴 high | Return the durable JSON snapshot for one exact test run. |
-| [`get_unity_events`](#get_unity_events) | 🟢 89/100 | 🟡 medium | List all UnityEvent persistent listeners in the active scene. |
-| [`get_watches`](#get_watches) | 🟢 94/100 | 🟢 low | Get all active watches and recent log entries. |
-| [`inspect`](#inspect) | 🟢 89/100 | 🟢 low | Get components for multiple objects at once. paths: comma-separated. componen... |
-| [`inspect_uitk`](#inspect_uitk) | 🟢 86/100 | 🟡 medium | Inspect the VisualElement tree of a UIDocument or PanelRenderer panel |
+| [`get_scene_tree`](#get_scene_tree) | 🟢 85/100 | 🔴 high | Scene hierarchy as text tree. For finding specific object by name/type use se... |
+| [`get_schema`](#get_schema) | 🟢 89/100 | 🟢 low | Get all serialized fields of a component type with types. Use before set_comp... |
+| [`get_selection`](#get_selection) | 🟢 95/100 | 🟡 medium | Currently selected GameObject: path and component list. |
+| [`get_spatial_context`](#get_spatial_context) | 🟢 83/100 | 🟡 medium | Collider info + approach vectors + nearby objects within radius. Raycast in P... |
+| [`get_test_count`](#get_test_count) | 🟢 95/100 | 🟢 low | Number of edit-mode and play-mode tests in the project. |
+| [`get_test_progress`](#get_test_progress) | 🟢 89/100 | 🟢 low | Legacy progress facade. Pass run_id to correlate the response. |
+| [`get_test_results`](#get_test_results) | 🟢 89/100 | 🟢 low | Legacy result facade. Pass run_id to prevent reading a stale latest run. |
+| [`get_test_run`](#get_test_run) | 🟡 68/100 | 🔴 high | Return the durable JSON snapshot for one exact test run. |
+| [`get_unity_events`](#get_unity_events) | 🟢 90/100 | 🟡 medium | List all UnityEvent persistent listeners in the active scene. |
+| [`get_watches`](#get_watches) | 🟢 95/100 | 🟢 low | Get all active watches and recent log entries. |
+| [`inspect`](#inspect) | 🟢 90/100 | 🟢 low | Get components for multiple objects at once. paths: comma-separated. componen... |
+| [`inspect_uitk`](#inspect_uitk) | 🟢 87/100 | 🟡 medium | Inspect the VisualElement tree of a UIDocument or PanelRenderer panel |
 | [`invoke_method`](#invoke_method) | 🟢 83/100 | 🟡 medium | [Play Mode] Call public method on a component via reflection. |
-| [`lint_playtest`](#lint_playtest) | 🟢 85/100 | 🔴 high | Static validation for playtest DSL. Read-only — no scene changes. Returns war... |
-| [`lint_playtest_suite`](#lint_playtest_suite) | 🟢 87/100 | 🟡 medium | Read-only preflight check across multiple .playtest files. |
-| [`lint_scene_refs`](#lint_scene_refs) | 🟢 88/100 | 🔴 high | Read-only linter for scene references in DSL scripts or batch commands. |
-| [`lint_ugui`](#lint_ugui) | 🟢 89/100 | 🟡 medium | Diagnose uGUI problems: missing EventSystem, Canvas without GraphicRaycaster.... |
-| [`lint_uitk`](#lint_uitk) | 🟢 88/100 | 🟡 medium | Validate a UXML or USS file for structural errors and broken references |
-| [`list_connections`](#list_connections) | 🟢 94/100 | 🟢 low | List Unity connection status. |
-| [`list_events`](#list_events) | 🟢 85/100 | 🟡 medium | Read persistent listeners on a UnityEvent field. Use after wire_event to verify. |
-| [`list_skills`](#list_skills) | 🟢 94/100 | 🟢 low | List all saved skills with descriptions and usage counts. |
-| [`list_templates`](#list_templates) | 🟢 94/100 | 🟢 low | List available scene templates in .claude/templates/. |
-| [`list_test_runs`](#list_test_runs) | 🟢 84/100 | 🟢 low | List recent durable test runs as JSON, newest first. |
-| [`load_session`](#load_session) | 🟢 94/100 | 🟢 low | Load previous session context beside the current hierarchy. |
+| [`lint_playtest`](#lint_playtest) | 🟡 70/100 | 🔴 high | Static validation for playtest DSL. Read-only — no scene changes. Returns war... |
+| [`lint_playtest_suite`](#lint_playtest_suite) | 🟢 88/100 | 🟡 medium | Read-only preflight check across multiple .playtest files. |
+| [`lint_scene_refs`](#lint_scene_refs) | 🟢 89/100 | 🔴 high | Read-only linter for scene references in DSL scripts or batch commands. |
+| [`lint_ugui`](#lint_ugui) | 🟢 90/100 | 🟡 medium | Diagnose uGUI problems: missing EventSystem, Canvas without GraphicRaycaster.... |
+| [`lint_uitk`](#lint_uitk) | 🟢 89/100 | 🟡 medium | Validate a UXML or USS file for structural errors and broken references |
+| [`list_components`](#list_components) | 🟢 90/100 | 🟢 low | List all components on object by instance ID. |
+| [`list_connections`](#list_connections) | 🟢 95/100 | 🟢 low | List Unity connection status. |
+| [`list_events`](#list_events) | 🟢 86/100 | 🟡 medium | Read persistent listeners on a UnityEvent field. Use after wire_event to verify. |
+| [`list_skills`](#list_skills) | 🟢 95/100 | 🟢 low | List all saved skills with descriptions and usage counts. |
+| [`list_templates`](#list_templates) | 🟢 95/100 | 🟢 low | List available scene templates in .claude/templates/. |
+| [`list_test_runs`](#list_test_runs) | 🟢 85/100 | 🟢 low | List recent durable test runs as JSON, newest first. |
+| [`load_session`](#load_session) | 🟢 95/100 | 🟢 low | Load previous session context beside the current hierarchy. |
 | [`manage_component`](#manage_component) | 🟡 77/100 | 🔴 high | Add or remove a component. Mutates scene. No confirmation required. type: sho... |
+| [`mark_console`](#mark_console) | 🟢 88/100 | 🟢 low | Create a console watermark. Returns mark_id encoding current timestamp. |
 | [`material`](#material) | 🟡 78/100 | 🟡 medium | Material asset management (for quick color change use `set_material`). get/se... |
-| [`material_audit`](#material_audit) | 🟢 87/100 | 🟢 low | Material/texture scene-wide audit. |
-| [`mcp_status`](#mcp_status) | 🟢 94/100 | 🟢 low | Compact MCP status: scene, dirty, play/compile state, port, alias count, |
+| [`material_audit`](#material_audit) | 🟢 88/100 | 🟢 low | Material/texture scene-wide audit. |
+| [`mcp_status`](#mcp_status) | 🟢 95/100 | 🟢 low | Compact MCP status: scene, dirty, play/compile state, port, alias count, |
 | [`menu`](#menu) | 🟢 84/100 | 🟡 medium | Execute or list Unity Editor menu items. Note: Edit/ menu items not supported... |
 | [`move_to`](#move_to) | 🟢 81/100 | 🟡 medium | [Play Mode] Move character to position and wait for arrival. |
 | [`navmesh_query`](#navmesh_query) | 🟡 70/100 | 🔴 high | NavMesh queries and management. Bakes or clears NavMesh data for bake/clear a... |
-| [`object_diff`](#object_diff) | 🟢 80/100 | 🟡 medium | Diff two GameObjects (components, properties, children). Cross-scene: 'SceneA... |
+| [`object_diff`](#object_diff) | 🟢 81/100 | 🟡 medium | Diff two GameObjects (components, properties, children). Cross-scene: 'SceneA... |
 | [`package`](#package) | 🟢 88/100 | 🔴 high | Package manager. Adds or removes packages. No confirmation required. |
 | [`particle`](#particle) | 🟡 76/100 | 🟡 medium | Particle System. module=main|emission|shape|colorOverLifetime|sizeOverLifetim... |
-| [`permission_prompt`](#permission_prompt) | 🟢 80/100 | 🟢 low | Handle Claude permission prompts via MCP. |
+| [`permission_prompt`](#permission_prompt) | 🟢 81/100 | 🟢 low | Handle Claude permission prompts via MCP. |
 | [`ping_object`](#ping_object) | 🟢 88/100 | 🟡 medium | Highlight object in Hierarchy and Project, and select it. |
 | [`prefab`](#prefab) | 🟢 80/100 | 🔴 high | Prefab. Creates or modifies prefab assets. No confirmation required. |
 | [`profile`](#profile) | 🟡 69/100 | 🟢 low | Profile CPU/GPU/memory over time. |
 | [`project_settings`](#project_settings) | 🟢 86/100 | 🔴 high | Project settings. Modifies project settings when action=set. No confirmation ... |
-| [`query_state`](#query_state) | 🟢 92/100 | 🟡 medium | [Play Mode] Snapshot multiple game values in one call. |
+| [`query_state`](#query_state) | 🟢 93/100 | 🟡 medium | [Play Mode] Snapshot multiple game values in one call. |
 | [`recompile`](#recompile) | 🟢 85/100 | 🟡 medium | Trigger Unity to reimport C# scripts. Returns immediately; use await_compile ... |
 | [`reconnect_unity`](#reconnect_unity) | 🟢 83/100 | 🟢 low | Reconnect to Unity. Port 0 or omitted = auto-discover from port files. |
 | [`references`](#references) | 🟡 78/100 | 🟡 medium | References. |
 | [`region_clear`](#region_clear) | 🟢 82/100 | 🔴 high | Delete (or preview) all objects whose XZ pivot is inside the polygon region. ... |
-| [`release_smoke`](#release_smoke) | 🟢 85/100 | 🟡 medium | Run release readiness checks: status, aliases, compile. Returns PASS/FAIL sum... |
-| [`rename_object`](#rename_object) | 🟢 87/100 | 🟡 medium | Rename a GameObject. Returns new scene path after rename. |
-| [`render_analyze`](#render_analyze) | 🟢 80/100 | 🟡 medium | Rendering analysis. |
-| [`resolve_scene_refs`](#resolve_scene_refs) | 🟢 92/100 | 🟡 medium | Read-only scene reference resolver. |
-| [`resolve_test_request`](#resolve_test_request) | 🟢 83/100 | 🟡 medium | Resolve a possibly lost start ACK without dispatching another test run. |
-| [`resolve_tool_schema`](#resolve_tool_schema) | 🟢 92/100 | 🟢 low | Return full parameter schemas for deferred tools. tools=comma-separated names. |
+| [`release_smoke`](#release_smoke) | 🟢 95/100 | 🟢 low | Run release readiness checks: status, aliases, compile. Returns PASS/FAIL sum... |
+| [`rename_node`](#rename_node) | 🟢 87/100 | 🟡 medium | Rename a GameObject. Returns new scene path after rename. |
+| [`render_analyze`](#render_analyze) | 🟢 90/100 | 🟡 medium | Rendering analysis. |
+| [`reparent_node`](#reparent_node) | 🟢 88/100 | 🟡 medium | Reparent existing GameObject. parent=null → move to scene root. world_positio... |
+| [`resolve_scene_refs`](#resolve_scene_refs) | 🟢 93/100 | 🟡 medium | Read-only scene reference resolver. |
+| [`resolve_test_request`](#resolve_test_request) | 🟢 93/100 | 🟢 low | Resolve a possibly lost start ACK without dispatching another test run. |
+| [`resolve_tool_schema`](#resolve_tool_schema) | 🟢 93/100 | 🟢 low | Return full parameter schemas for deferred tools. tools=comma-separated names. |
 | [`run_playtest`](#run_playtest) | 🟡 73/100 | 🔴 high | [Play Mode] Execute a playtest DSL script. Returns structured report (for NUn... |
 | [`run_playtest_suite`](#run_playtest_suite) | 🟡 61/100 | 🔴 high | Run multiple .playtest files sequentially and return a compact matrix. |
 | [`run_tests`](#run_tests) | 🟡 74/100 | 🟡 medium | Dispatch Unity tests and return their durable identity immediately. |
 | [`run_tests_wait`](#run_tests_wait) | 🟡 68/100 | 🔴 high | Dispatch tests and wait for the exact run to become terminal. Dispatches test... |
-| [`runtime_snapshot`](#runtime_snapshot) | 🟢 88/100 | 🟢 low | Snapshot all runtime objects of a given component type. Returns per-object fi... |
+| [`runtime_snapshot`](#runtime_snapshot) | 🟢 89/100 | 🟢 low | Snapshot all runtime objects of a given component type. Returns per-object fi... |
 | [`save_session`](#save_session) | 🟢 94/100 | 🟢 low | Save current scene state to .claude/session-context.json for cold-start recov... |
 | [`save_skill`](#save_skill) | 🟢 90/100 | 🟡 medium | Save a learned skill (C# code or batch commands) for reuse across sessions. |
 | [`save_template`](#save_template) | 🟢 92/100 | 🟡 medium | Save C# code as a reusable scene template in .claude/templates/. |
-| [`scan_scene`](#scan_scene) | 🟢 94/100 | 🟢 low | Scene infrastructure scan: colliders, triggers, audio, lights, rigidbody, can... |
+| [`scan_scene`](#scan_scene) | 🟢 95/100 | 🟢 low | Scene infrastructure scan: colliders, triggers, audio, lights, rigidbody, can... |
 | [`scene`](#scene) | 🟢 88/100 | 🟡 medium | Scene management. |
 | [`scene_change_plan`](#scene_change_plan) | 🟢 81/100 | 🟡 medium | Pre-flight + plan for safe scene edit. |
-| [`scene_diff`](#scene_diff) | 🟢 94/100 | 🟢 low | Compare scene with last snapshot. First call saves snapshot. Returns diff: ad... |
+| [`scene_diff`](#scene_diff) | 🟢 95/100 | 🟢 low | Compare scene with last snapshot. First call saves snapshot. Returns diff: ad... |
 | [`scene_environment`](#scene_environment) | 🟢 84/100 | 🟡 medium | Read/write scene environment: ambient light, fog, skybox, reflections. |
-| [`scene_health`](#scene_health) | 🟢 87/100 | 🟢 low | Scene hierarchy/health audit. |
+| [`scene_health`](#scene_health) | 🟢 88/100 | 🟢 low | Scene hierarchy/health audit. |
 | [`screenshot`](#screenshot) | 🟡 65/100 | 🟡 medium | Capture screenshot (file path); describe= -> Haiku text (15-100x fewer tokens... |
 | [`screenshot_baseline`](#screenshot_baseline) | 🟡 75/100 | 🟡 medium | Save screenshot as baseline for visual regression. name: file-safe identifier. |
 | [`screenshot_compare`](#screenshot_compare) | 🟡 68/100 | 🟡 medium | Compare current screenshot with saved baseline. |
 | [`scriptable_object`](#scriptable_object) | 🟢 84/100 | 🟡 medium | ScriptableObject. get/set: path. set/create fields: \n-separated prop=value p... |
-| [`search_scene`](#search_scene) | 🟢 88/100 | 🟡 medium | Search scene objects. Syntax: name text, t:Component, tag=Tag, layer=N, activ... |
-| [`serialized_field_rename_audit`](#serialized_field_rename_audit) | 🟢 82/100 | 🟢 low | Audit [SerializeField] rename safety. |
+| [`search_scene`](#search_scene) | 🟢 89/100 | 🟡 medium | Search scene objects. Syntax: name text, t:Component, tag=Tag, layer=N, activ... |
+| [`serialized_field_rename_audit`](#serialized_field_rename_audit) | 🟢 83/100 | 🟢 low | Audit [SerializeField] rename safety. |
 | [`set_active`](#set_active) | 🟡 79/100 | 🟡 medium | Set GameObject active/inactive. |
+| [`set_component_property`](#set_component_property) | 🟡 72/100 | 🟡 medium | Set component property (Edit Mode, SerializedObject — for Play Mode use `invo... |
 | [`set_llm_config`](#set_llm_config) | 🟢 83/100 | 🟡 medium | Override LLM profiles for sampling features. Format: feature:model,turns,time... |
 | [`set_material`](#set_material) | 🟡 76/100 | 🟡 medium | Set scene object material color (for full asset management use `material`). c... |
-| [`set_parent`](#set_parent) | 🟡 79/100 | 🟡 medium | Reparent existing GameObject. parent=null → move to scene root. world_positio... |
 | [`set_properties`](#set_properties) | 🟡 77/100 | 🟡 medium | Set multiple properties on ONE object. For multiple objects, use configure_ob... |
-| [`set_property`](#set_property) | 🟡 72/100 | 🟡 medium | Set component property (Edit Mode, SerializedObject — for Play Mode use `invo... |
 | [`set_property_delta`](#set_property_delta) | 🟡 75/100 | 🟡 medium | Apply delta to numeric property. delta: +5, -0.5, (+1,2,0). Returns: old → new. |
 | [`set_rect`](#set_rect) | 🟡 72/100 | 🟡 medium | Set RectTransform. anchor: stretch|center|top-left|top-right|bottom-left|bott... |
 | [`set_sibling_index`](#set_sibling_index) | 🟡 74/100 | 🟡 medium | Set sibling index of a GameObject within its parent. index=0 moves to first c... |
 | [`setup_objects`](#setup_objects) | 🟢 83/100 | 🟡 medium | Create+configure multiple objects in one call. |
 | [`shader`](#shader) | 🔴 59/100 | 🔴 high | Read or write shader assets (.shader / .shadergraph). Creates or modifies sha... |
 | [`smart_build`](#smart_build) | 🟢 92/100 | 🟢 low | Build scene objects from natural language description using MCP sampling + ex... |
-| [`snapshot`](#snapshot) | 🟢 84/100 | 🟡 medium | Capture or compare object state. |
-| [`spatial_query`](#spatial_query) | 🟢 84/100 | 🟡 medium | Spatial queries. |
+| [`snapshot`](#snapshot) | 🟢 85/100 | 🟡 medium | Capture or compare object state. |
+| [`spatial_query`](#spatial_query) | 🟢 85/100 | 🟡 medium | Spatial queries. |
+| [`sync_compilation`](#sync_compilation) | 🟢 82/100 | 🟡 medium | Refresh Unity and await its matching compile cycle within one timeout. |
 | [`sync_playtest_aliases_from_defs`](#sync_playtest_aliases_from_defs) | 🟢 85/100 | 🟡 medium | Overwrite PlaytestConfig.asset aliases from a .defs text file. |
-| [`sync_unity`](#sync_unity) | 🟢 82/100 | 🟡 medium | Refresh Unity and await its matching compile cycle within one timeout. |
 | [`test_step`](#test_step) | 🟡 71/100 | 🟡 medium | [Play Mode] Move character, snapshot state before/after, check console. |
 | [`timeline`](#timeline) | 🟡 69/100 | 🟡 medium | Unity Timeline (PlayableDirector / TimelineAsset). Use for multi-track cinema... |
 | [`transfer_object`](#transfer_object) | 🟢 85/100 | 🟡 medium | Move or copy a GameObject to another loaded scene. |
@@ -162,12 +162,12 @@ hide:
 | [`uitk_element`](#uitk_element) | 🟢 80/100 | 🔴 high | Mutate or query a VisualElement in a UIDocument or PanelRenderer host |
 | [`uitk_file`](#uitk_file) | 🟡 67/100 | 🔴 high | Read or edit a UXML or USS asset file. |
 | [`uitk_intent`](#uitk_intent) | 🟡 79/100 | 🔴 high | Generate a UXML + USS file pair from a natural-language UI description. |
-| [`undo_last`](#undo_last) | 🟢 83/100 | 🟡 medium | Undo the last N AI turns in the Unity Undo stack. Default: 1. |
-| [`unwire_event`](#unwire_event) | 🟢 81/100 | 🔴 high | Remove persistent listener(s) from UnityEvent. Mutates scene. No confirmation... |
+| [`undo`](#undo) | 🟢 83/100 | 🟡 medium | Undo the last N AI turns in the Unity Undo stack. Default: 1. |
+| [`unwire_event`](#unwire_event) | 🟢 86/100 | 🔴 high | Remove persistent listener(s) from UnityEvent. Mutates scene. No confirmation... |
 | [`use_skill`](#use_skill) | 🟢 83/100 | 🟡 medium | Execute a previously saved skill. params: comma-separated key=value for subst... |
-| [`validate_playtest_aliases`](#validate_playtest_aliases) | 🟢 85/100 | 🟡 medium | Compare alias .defs text file vs PlaytestConfig.asset. Reports missing/extra/... |
-| [`validate_references`](#validate_references) | 🟢 81/100 | 🟡 medium | Validate all ObjectReference fields under path recursively. |
-| [`validate_triggers`](#validate_triggers) | 🟡 73/100 | 🟡 medium | Check 3D trigger/collider overlaps. Warns if triggers closer than min_distanc... |
+| [`validate_playtest_aliases`](#validate_playtest_aliases) | 🟢 86/100 | 🟡 medium | Compare alias .defs text file vs PlaytestConfig.asset. Reports missing/extra/... |
+| [`validate_references`](#validate_references) | 🟢 82/100 | 🟡 medium | Validate all ObjectReference fields under path recursively. |
+| [`validate_triggers`](#validate_triggers) | 🟢 83/100 | 🟡 medium | Check 3D trigger/collider overlaps. Warns if triggers closer than min_distanc... |
 | [`verify_after_change`](#verify_after_change) | 🔴 57/100 | 🔴 high | Single verification gate after code/scene changes. |
 | [`vfx_intent`](#vfx_intent) | 🟡 74/100 | 🟡 medium | Convert NL intent to Unity VFX setup. Presets bypass Haiku entirely. |
 | [`wait_until`](#wait_until) | 🟡 69/100 | 🟡 medium | [Play Mode] Poll field until it matches value (or timeout). |
@@ -180,15 +180,14 @@ hide:
 
 ### `alias_status`
 
-🟢 94/100 · Risk: 🟢 low
+🟢 95/100 · Risk: 🟢 low
 
 Check alias table health: loaded/empty/stale, sources, and total alias count.
 
 <details>
-<summary>2 quality issues</summary>
+<summary>1 quality issues</summary>
 
 - **warning**: outputSchema is missing.
-- **info**: Tool appears read-only but does not declare readOnlyHint=true.
 
 </details>
 
@@ -196,7 +195,7 @@ Check alias table health: loaded/empty/stale, sources, and total alias count.
 
 ### `analyze_lod_culling`
 
-🟢 88/100 · Risk: 🟢 low
+🟢 89/100 · Risk: 🟢 low
 
 LOD group coverage + occlusion culling analysis. focus: lod|culling|occlusion|null=all.
 
@@ -207,12 +206,11 @@ LOD group coverage + occlusion culling analysis. focus: lod|culling|occlusion|nu
 | `focus` | any |  |  |
 
 <details>
-<summary>4 quality issues</summary>
+<summary>3 quality issues</summary>
 
 - **warning**: Object schema has properties but no required list.
 - **info**: Parameter 'focus' has no description.
 - **warning**: outputSchema is missing.
-- **info**: Tool appears read-only but does not declare readOnlyHint=true.
 
 </details>
 
@@ -221,6 +219,7 @@ LOD group coverage + occlusion culling analysis. focus: lod|culling|occlusion|nu
 
 ```json
 {
+  "additionalProperties": false,
   "properties": {
     "focus": {
       "anyOf": [
@@ -235,9 +234,8 @@ LOD group coverage + occlusion culling analysis. focus: lod|culling|occlusion|nu
       "title": "Focus"
     }
   },
-  "title": "analyze_lod_cullingArguments",
   "type": "object",
-  "additionalProperties": false
+  "title": "analyze_lod_cullingArguments"
 }
 ```
 
@@ -300,15 +298,16 @@ Animate GameObject properties via AnimationClip. Use when you need to read or au
 
 ```json
 {
+  "additionalProperties": false,
   "properties": {
     "action": {
-      "title": "Action",
       "type": "string",
+      "title": "Action",
       "description": "Operation to perform \u2014 see tool docstring for allowed values"
     },
     "path": {
-      "title": "Path",
       "type": "string",
+      "title": "Path",
       "description": "Scene path to target GameObject (e.g. /Parent/Child)"
     },
     "clip": {
@@ -457,17 +456,16 @@ Animate GameObject properties via AnimationClip. Use when you need to read or au
     },
     "compact": {
       "default": false,
-      "title": "Compact",
-      "type": "boolean"
+      "type": "boolean",
+      "title": "Compact"
     }
   },
   "required": [
     "action",
     "path"
   ],
-  "title": "animationArguments",
   "type": "object",
-  "additionalProperties": false
+  "title": "animationArguments"
 }
 ```
 
@@ -536,7 +534,7 @@ Animator Controller — state machine. Modifies animator assets. No confirmation
 - **info**: Parameter 'avatar_path' has no description.
 - **warning**: outputSchema is missing.
 - **warning**: Tool appears destructive but lacks destructiveHint=true.
-- **warning**: Tool card is about 3555 characters.
+- **warning**: Tool card is about 3553 characters.
 
 </details>
 
@@ -545,15 +543,16 @@ Animator Controller — state machine. Modifies animator assets. No confirmation
 
 ```json
 {
+  "additionalProperties": false,
   "properties": {
     "action": {
-      "title": "Action",
       "type": "string",
+      "title": "Action",
       "description": "Operation to perform \u2014 see tool docstring for allowed values"
     },
     "path": {
-      "title": "Path",
       "type": "string",
+      "title": "Path",
       "description": "Scene path to target GameObject (e.g. /Parent/Child)"
     },
     "state": {
@@ -808,9 +807,8 @@ Animator Controller — state machine. Modifies animator assets. No confirmation
     "action",
     "path"
   ],
-  "title": "animatorArguments",
   "type": "object",
-  "additionalProperties": false
+  "title": "animatorArguments"
 }
 ```
 
@@ -850,19 +848,20 @@ Convert NL intent to Unity Animator Controller setup via DSL. dry_run=True retur
 
 ```json
 {
+  "additionalProperties": false,
   "properties": {
     "target": {
-      "title": "Target",
-      "type": "string"
+      "type": "string",
+      "title": "Target"
     },
     "intent": {
-      "title": "Intent",
-      "type": "string"
+      "type": "string",
+      "title": "Intent"
     },
     "dry_run": {
       "default": false,
-      "title": "Dry Run",
       "type": "boolean",
+      "title": "Dry Run",
       "description": "Preview changes without applying them"
     }
   },
@@ -870,9 +869,8 @@ Convert NL intent to Unity Animator Controller setup via DSL. dry_run=True retur
     "target",
     "intent"
   ],
-  "title": "animator_intentArguments",
   "type": "object",
-  "additionalProperties": false
+  "title": "animator_intentArguments"
 }
 ```
 
@@ -884,7 +882,7 @@ Convert NL intent to Unity Animator Controller setup via DSL. dry_run=True retur
 
 🟢 84/100 · Risk: 🔴 high
 
-Execute scene mutations with atomic apply, post-verify, and optional save. 1. Validate plan_id exists and not expired (TTL 600s) 2. Reject empty input and commands outside the Unity-Undo-safe scene allowlist 3. Execute an atomic, stop-on-error batch 4. On batch failure/rollback: stop without verification or save 5. If verify: require clean references and console before save 6. If save: save only after a successful batch and verification 7. Return applied, verified, and saved states separately Allowed commands: attach_uitk, auto_wire, autofit_collider, create_object, create_ui, delete_object, manage_component, rename_object, set_active, set_parent, set_property, set_property_delta, set_rect, set_sibling_index, unwire_event, wire_event. Use batch for all other command types.
+Execute scene mutations with atomic apply, post-verify, and optional save. 1. Validate plan_id exists and not expired (TTL 600s) 2. Reject empty input and commands outside the Unity-Undo-safe scene allowlist 3. Execute an atomic, stop-on-error batch 4. On batch failure/rollback: stop without verification or save 5. If verify: require clean references and console before save 6. If save: save only after a successful batch and verification 7. Return applied, verified, and saved states separately Allowed commands: attach_uitk, auto_wire, autofit_collider, create_node, create_ui, delete_node, manage_component, rename_node, set_active, reparent_node, set_component_property, set_property_delta, set_rect, set_sibling_index, unwire_event, wire_event. Use batch for all other command types.
 
 **Parameters:**
 
@@ -914,33 +912,33 @@ Execute scene mutations with atomic apply, post-verify, and optional save. 1. Va
 
 ```json
 {
+  "additionalProperties": false,
   "properties": {
     "plan_id": {
-      "title": "Plan Id",
-      "type": "string"
+      "type": "string",
+      "title": "Plan Id"
     },
     "commands": {
-      "title": "Commands",
-      "type": "string"
+      "type": "string",
+      "title": "Commands"
     },
     "verify": {
       "default": true,
-      "title": "Verify",
-      "type": "boolean"
+      "type": "boolean",
+      "title": "Verify"
     },
     "save": {
       "default": true,
-      "title": "Save",
-      "type": "boolean"
+      "type": "boolean",
+      "title": "Save"
     }
   },
   "required": [
     "plan_id",
     "commands"
   ],
-  "title": "apply_scene_changeArguments",
   "type": "object",
-  "additionalProperties": false
+  "title": "apply_scene_changeArguments"
 }
 ```
 
@@ -976,10 +974,11 @@ Apply a scene template (.cs file from .claude/templates/). params: comma-separat
 
 ```json
 {
+  "additionalProperties": false,
   "properties": {
     "name": {
-      "title": "Name",
       "type": "string",
+      "title": "Name",
       "description": "Saved scene-template identifier from .claude/templates (without .cs)"
     },
     "params": {
@@ -998,9 +997,8 @@ Apply a scene template (.cs file from .claude/templates/). params: comma-separat
   "required": [
     "name"
   ],
-  "title": "apply_templateArguments",
   "type": "object",
-  "additionalProperties": false
+  "title": "apply_templateArguments"
 }
 ```
 
@@ -1010,7 +1008,7 @@ Apply a scene template (.cs file from .claude/templates/). params: comma-separat
 
 ### `ask`
 
-🟢 92/100 · Risk: 🟢 low
+🟢 93/100 · Risk: 🟢 low
 
 Answer a read-only question about the Unity scene (AI-routed, not interactive — use `ask_user` to show a UI card and wait for user input). Routes to deterministic tool plans for common patterns, uses Haiku summarization for complex multi-tool results.
 
@@ -1021,12 +1019,11 @@ Answer a read-only question about the Unity scene (AI-routed, not interactive �
 | `question` | string | ✓ |  |
 
 <details>
-<summary>4 quality issues</summary>
+<summary>3 quality issues</summary>
 
 - **info**: Parameter 'question' has no description.
 - **info**: Free-form string parameter 'question' has no maxLength.
 - **warning**: outputSchema is missing.
-- **info**: Tool appears read-only but does not declare readOnlyHint=true.
 
 </details>
 
@@ -1035,18 +1032,18 @@ Answer a read-only question about the Unity scene (AI-routed, not interactive �
 
 ```json
 {
+  "additionalProperties": false,
   "properties": {
     "question": {
-      "title": "Question",
-      "type": "string"
+      "type": "string",
+      "title": "Question"
     }
   },
   "required": [
     "question"
   ],
-  "title": "askArguments",
   "type": "object",
-  "additionalProperties": false
+  "title": "askArguments"
 }
 ```
 
@@ -1056,7 +1053,7 @@ Answer a read-only question about the Unity scene (AI-routed, not interactive �
 
 ### `ask_user`
 
-🟢 92/100 · Risk: 🟢 low
+🟢 93/100 · Risk: 🟢 low
 
 Show a question card in Unity chat; wait for user answer (interactive UI — use `ask` for read-only AI scene questions instead). questions: JSON array matching AskUserQuestion schema: [{"question":"...","header":"...","options":[{"label":"..."}],"multiSelect":false}] Returns JSON map of question→answer (or free text if Other field used). Use this instead of AskUserQuestion for in-Unity interactive prompts.
 
@@ -1067,12 +1064,11 @@ Show a question card in Unity chat; wait for user answer (interactive UI — use
 | `questions` | string | ✓ |  |
 
 <details>
-<summary>4 quality issues</summary>
+<summary>3 quality issues</summary>
 
 - **info**: Parameter 'questions' has no description.
 - **info**: Free-form string parameter 'questions' has no maxLength.
 - **warning**: outputSchema is missing.
-- **info**: Tool appears read-only but does not declare readOnlyHint=true.
 
 </details>
 
@@ -1081,18 +1077,18 @@ Show a question card in Unity chat; wait for user answer (interactive UI — use
 
 ```json
 {
+  "additionalProperties": false,
   "properties": {
     "questions": {
-      "title": "Questions",
-      "type": "string"
+      "type": "string",
+      "title": "Questions"
     }
   },
   "required": [
     "questions"
   ],
-  "title": "ask_userArguments",
   "type": "object",
-  "additionalProperties": false
+  "title": "ask_userArguments"
 }
 ```
 
@@ -1151,10 +1147,11 @@ Asset database. Creates, moves, or deletes assets. No confirmation required. mov
 
 ```json
 {
+  "additionalProperties": false,
   "properties": {
     "action": {
-      "title": "Action",
       "type": "string",
+      "title": "Action",
       "description": "Operation to perform \u2014 see tool docstring for allowed values"
     },
     "path": {
@@ -1260,8 +1257,8 @@ Asset database. Creates, moves, or deletes assets. No confirmation required. mov
     },
     "recursive": {
       "default": false,
-      "title": "Recursive",
-      "type": "boolean"
+      "type": "boolean",
+      "title": "Recursive"
     },
     "labels": {
       "anyOf": [
@@ -1289,8 +1286,8 @@ Asset database. Creates, moves, or deletes assets. No confirmation required. mov
     },
     "include_deps": {
       "default": true,
-      "title": "Include Deps",
-      "type": "boolean"
+      "type": "boolean",
+      "title": "Include Deps"
     },
     "content": {
       "anyOf": [
@@ -1318,16 +1315,15 @@ Asset database. Creates, moves, or deletes assets. No confirmation required. mov
     },
     "path_only": {
       "default": false,
-      "title": "Path Only",
-      "type": "boolean"
+      "type": "boolean",
+      "title": "Path Only"
     }
   },
   "required": [
     "action"
   ],
-  "title": "assetArguments",
   "type": "object",
-  "additionalProperties": false
+  "title": "assetArguments"
 }
 ```
 
@@ -1369,10 +1365,11 @@ Attach UIDocument (or PanelRenderer on Unity 6.4+) to a GameObject (use for UI T
 
 ```json
 {
+  "additionalProperties": false,
   "properties": {
     "path": {
-      "title": "Path",
       "type": "string",
+      "title": "Path",
       "description": "Scene path to target GameObject (e.g. /Parent/Child)"
     },
     "uxml": {
@@ -1415,9 +1412,8 @@ Attach UIDocument (or PanelRenderer on Unity 6.4+) to a GameObject (use for UI T
   "required": [
     "path"
   ],
-  "title": "attach_uitkArguments",
   "type": "object",
-  "additionalProperties": false
+  "title": "attach_uitkArguments"
 }
 ```
 
@@ -1427,15 +1423,14 @@ Attach UIDocument (or PanelRenderer on Unity 6.4+) to a GameObject (use for UI T
 
 ### `auto_fix`
 
-🟢 94/100 · Risk: 🟢 low
+🟢 95/100 · Risk: 🟢 low
 
 Analyze recent Unity errors and ask MCP client sampling for a fix suggestion. This read-only tool does not edit files or apply the suggested change.
 
 <details>
-<summary>2 quality issues</summary>
+<summary>1 quality issues</summary>
 
 - **warning**: outputSchema is missing.
-- **info**: Tool appears read-only but does not declare readOnlyHint=true.
 
 </details>
 
@@ -1468,25 +1463,25 @@ Fill null ObjectReference fields on a GameObject by matching field name or type 
 
 ```json
 {
+  "additionalProperties": false,
   "properties": {
     "path": {
-      "title": "Path",
       "type": "string",
+      "title": "Path",
       "description": "Scene path to target GameObject (e.g. /Parent/Child)"
     },
     "dry_run": {
       "default": false,
-      "title": "Dry Run",
       "type": "boolean",
+      "title": "Dry Run",
       "description": "Preview changes without applying them"
     }
   },
   "required": [
     "path"
   ],
-  "title": "auto_wireArguments",
   "type": "object",
-  "additionalProperties": false
+  "title": "auto_wireArguments"
 }
 ```
 
@@ -1524,25 +1519,25 @@ Auto-fit collider to mesh/renderer bounds. type: box|sphere|capsule.
 
 ```json
 {
+  "additionalProperties": false,
   "properties": {
     "path": {
-      "title": "Path",
       "type": "string",
+      "title": "Path",
       "description": "Scene path to target GameObject (e.g. /Parent/Child)"
     },
     "type": {
       "default": "box",
-      "title": "Type",
       "type": "string",
+      "title": "Type",
       "description": "Collider shape to fit: box|sphere|capsule"
     }
   },
   "required": [
     "path"
   ],
-  "title": "autofit_colliderArguments",
   "type": "object",
-  "additionalProperties": false
+  "title": "autofit_colliderArguments"
 }
 ```
 
@@ -1552,7 +1547,7 @@ Auto-fit collider to mesh/renderer bounds. type: box|sphere|capsule.
 
 ### `await_compile`
 
-🟢 83/100 · Risk: 🟢 low
+🟢 84/100 · Risk: 🟢 low
 
 Block until Unity finishes compiling + reloading, then return compile errors. Use after writing .cs files instead of sleep. Returns errors or 'compile clean (Xs)'. Handles domain reload disconnects transparently. timeout=0 → immediate check, no loop. Epoch-aware via sync_status when available (+10 from MAJOR-1); falls back to compile_status.
 
@@ -1564,13 +1559,12 @@ Block until Unity finishes compiling + reloading, then return compile errors. Us
 | `timeout` | number |  | Seconds before giving up (default varies per tool) (default: `60.0`) |
 
 <details>
-<summary>5 quality issues</summary>
+<summary>4 quality issues</summary>
 
 - **warning**: Object schema has properties but no required list.
 - **warning**: Numeric parameter 'timeout' has no bounds.
 - **info**: Parameter 'expected_generation' has no description.
 - **warning**: outputSchema is missing.
-- **info**: Tool appears read-only but does not declare readOnlyHint=true.
 
 </details>
 
@@ -1579,11 +1573,12 @@ Block until Unity finishes compiling + reloading, then return compile errors. Us
 
 ```json
 {
+  "additionalProperties": false,
   "properties": {
     "timeout": {
       "default": 60.0,
-      "title": "Timeout",
       "type": "number",
+      "title": "Timeout",
       "description": "Seconds before giving up (default varies per tool)"
     },
     "expected_generation": {
@@ -1599,9 +1594,8 @@ Block until Unity finishes compiling + reloading, then return compile errors. Us
       "title": "Expected Generation"
     }
   },
-  "title": "await_compileArguments",
   "type": "object",
-  "additionalProperties": false
+  "title": "await_compileArguments"
 }
 ```
 
@@ -1637,10 +1631,11 @@ Bake operations. target: lighting|occlusion. action (lighting): start(default)|s
 
 ```json
 {
+  "additionalProperties": false,
   "properties": {
     "target": {
-      "title": "Target",
-      "type": "string"
+      "type": "string",
+      "title": "Target"
     },
     "action": {
       "anyOf": [
@@ -1659,85 +1654,8 @@ Bake operations. target: lighting|occlusion. action (lighting): start(default)|s
   "required": [
     "target"
   ],
-  "title": "bakeArguments",
   "type": "object",
-  "additionalProperties": false
-}
-```
-
-</details>
-
----
-
-### `batch`
-
-🟢 83/100 · Risk: 🔴 high
-
-Execute multiple commands in one call. Use for 2+ ops — reads AND writes. commands: one per line (cmd key=value). on_error: continue|stop (default continue). timeout: seconds (default 75; inner soft-timeout capped at 60s). atomic: reverts prior Undo-recorded mutations on failure; external/file/asset/package/process effects may remain. PREFER over individual tool calls.
-
-**Parameters:**
-
-| Parameter | Type | Required | Description |
-|-----------|------|----------|-------------|
-| `atomic` | boolean |  | On failure, revert prior Undo-recorded Unity mutations; external/file/asset/package/process effects may remain (default: `False`) |
-| `commands` | string | ✓ | One command per line (e.g. 'get_component path=/Player type=Transform') |
-| `on_error` | string |  | Error behavior: continue (default) \| stop — stop aborts remaining commands (default: `continue`) |
-| `timeout` | number |  | Total timeout in seconds (default 75) (default: `75.0`) |
-| `validate_aliases` | boolean |  | Dry-run alias validation before executing any mutations (default: `False`) |
-
-<details>
-<summary>5 quality issues</summary>
-
-- **warning**: Risky tool lacks a clear usage boundary.
-- **info**: Free-form string parameter 'commands' has no maxLength.
-- **info**: Free-form string parameter 'on_error' has no maxLength.
-- **warning**: Numeric parameter 'timeout' has no bounds.
-- **warning**: outputSchema is missing.
-
-</details>
-
-<details>
-<summary>JSON Schema</summary>
-
-```json
-{
-  "properties": {
-    "commands": {
-      "title": "Commands",
-      "type": "string",
-      "description": "One command per line (e.g. 'get_component path=/Player type=Transform')"
-    },
-    "on_error": {
-      "default": "continue",
-      "title": "On Error",
-      "type": "string",
-      "description": "Error behavior: continue (default) | stop \u2014 stop aborts remaining commands"
-    },
-    "timeout": {
-      "default": 75.0,
-      "title": "Timeout",
-      "type": "number",
-      "description": "Total timeout in seconds (default 75)"
-    },
-    "atomic": {
-      "default": false,
-      "title": "Atomic",
-      "type": "boolean",
-      "description": "On failure, revert prior Undo-recorded Unity mutations; external/file/asset/package/process effects may remain"
-    },
-    "validate_aliases": {
-      "default": false,
-      "title": "Validate Aliases",
-      "type": "boolean",
-      "description": "Dry-run alias validation before executing any mutations"
-    }
-  },
-  "required": [
-    "commands"
-  ],
-  "title": "batchArguments",
-  "type": "object",
-  "additionalProperties": false
+  "title": "bakeArguments"
 }
 ```
 
@@ -1747,7 +1665,7 @@ Execute multiple commands in one call. Use for 2+ ops — reads AND writes. comm
 
 ### `brief_build`
 
-🟢 81/100 · Risk: 🔴 high
+🟢 82/100 · Risk: 🔴 high
 
 Use to get a snapshot of project state before starting work. Returns compact text block with requested context within token budget. kinds: comma-separated subset of: console, compile_errors, hierarchy, selection, profiler budget: max token estimate (default 2000; 1 token ≈ 4 chars)
 
@@ -1759,7 +1677,7 @@ Use to get a snapshot of project state before starting work. Returns compact tex
 | `kinds` | string |  |  (default: `console,compile_errors,hierarchy`) |
 
 <details>
-<summary>7 quality issues</summary>
+<summary>6 quality issues</summary>
 
 - **warning**: Object schema has properties but no required list.
 - **info**: Parameter 'kinds' has no description.
@@ -1767,7 +1685,6 @@ Use to get a snapshot of project state before starting work. Returns compact tex
 - **info**: Parameter 'budget' has no description.
 - **warning**: Numeric parameter 'budget' has no bounds.
 - **warning**: outputSchema is missing.
-- **info**: Tool appears read-only but does not declare readOnlyHint=true.
 
 </details>
 
@@ -1776,21 +1693,21 @@ Use to get a snapshot of project state before starting work. Returns compact tex
 
 ```json
 {
+  "additionalProperties": false,
   "properties": {
     "kinds": {
       "default": "console,compile_errors,hierarchy",
-      "title": "Kinds",
-      "type": "string"
+      "type": "string",
+      "title": "Kinds"
     },
     "budget": {
       "default": 2000,
-      "title": "Budget",
-      "type": "integer"
+      "type": "integer",
+      "title": "Budget"
     }
   },
-  "title": "brief_buildArguments",
   "type": "object",
-  "additionalProperties": false
+  "title": "brief_buildArguments"
 }
 ```
 
@@ -1800,15 +1717,14 @@ Use to get a snapshot of project state before starting work. Returns compact tex
 
 ### `budget_status`
 
-🟢 94/100 · Risk: 🟢 low
+🟢 95/100 · Risk: 🟢 low
 
 Returns Haiku cost: session/cap/day/skipped features. Text format.
 
 <details>
-<summary>2 quality issues</summary>
+<summary>1 quality issues</summary>
 
 - **warning**: outputSchema is missing.
-- **info**: Tool appears read-only but does not declare readOnlyHint=true.
 
 </details>
 
@@ -1847,10 +1763,11 @@ Build player. target: StandaloneWindows64|StandaloneOSX|Android|iOS|WebGL (defau
 
 ```json
 {
+  "additionalProperties": false,
   "properties": {
     "action": {
-      "title": "Action",
       "type": "string",
+      "title": "Action",
       "description": "Operation to perform \u2014 see tool docstring for allowed values"
     },
     "target": {
@@ -1892,16 +1809,15 @@ Build player. target: StandaloneWindows64|StandaloneOSX|Android|iOS|WebGL (defau
     },
     "dev": {
       "default": false,
-      "title": "Dev",
-      "type": "boolean"
+      "type": "boolean",
+      "title": "Dev"
     }
   },
   "required": [
     "action"
   ],
-  "title": "buildArguments",
   "type": "object",
-  "additionalProperties": false
+  "title": "buildArguments"
 }
 ```
 
@@ -1937,18 +1853,18 @@ Request cancellation of one exact test run; cancellation is asynchronous.
 
 ```json
 {
+  "additionalProperties": false,
   "properties": {
     "run_id": {
-      "title": "Run Id",
-      "type": "string"
+      "type": "string",
+      "title": "Run Id"
     }
   },
   "required": [
     "run_id"
   ],
-  "title": "cancel_test_runArguments",
   "type": "object",
-  "additionalProperties": false
+  "title": "cancel_test_runArguments"
 }
 ```
 
@@ -1958,7 +1874,7 @@ Request cancellation of one exact test run; cancellation is asynchronous.
 
 ### `check_colliders`
 
-🟢 89/100 · Risk: 🟡 medium
+🟢 90/100 · Risk: 🟡 medium
 
 Check collider issues: triggers without Rigidbody, negative scale, micro colliders. Scans whole scene if no path given.
 
@@ -1969,11 +1885,10 @@ Check collider issues: triggers without Rigidbody, negative scale, micro collide
 | `path` | any |  | Scene path to target GameObject (e.g. /Parent/Child) |
 
 <details>
-<summary>3 quality issues</summary>
+<summary>2 quality issues</summary>
 
 - **warning**: Object schema has properties but no required list.
 - **warning**: outputSchema is missing.
-- **info**: Tool appears read-only but does not declare readOnlyHint=true.
 
 </details>
 
@@ -1982,6 +1897,7 @@ Check collider issues: triggers without Rigidbody, negative scale, micro collide
 
 ```json
 {
+  "additionalProperties": false,
   "properties": {
     "path": {
       "anyOf": [
@@ -1997,9 +1913,8 @@ Check collider issues: triggers without Rigidbody, negative scale, micro collide
       "description": "Scene path to target GameObject (e.g. /Parent/Child)"
     }
   },
-  "title": "check_collidersArguments",
   "type": "object",
-  "additionalProperties": false
+  "title": "check_collidersArguments"
 }
 ```
 
@@ -2036,16 +1951,16 @@ Create a named Undo checkpoint. Use before major scene changes. Allows rollback 
 
 ```json
 {
+  "additionalProperties": false,
   "properties": {
     "label": {
       "default": "checkpoint",
-      "title": "Label",
-      "type": "string"
+      "type": "string",
+      "title": "Label"
     }
   },
-  "title": "checkpointArguments",
   "type": "object",
-  "additionalProperties": false
+  "title": "checkpointArguments"
 }
 ```
 
@@ -2082,16 +1997,16 @@ Create a durable checkpoint before an agent turn. paths: comma-separated file pa
 
 ```json
 {
+  "additionalProperties": false,
   "properties": {
     "paths": {
       "default": "",
-      "title": "Paths",
-      "type": "string"
+      "type": "string",
+      "title": "Paths"
     }
   },
-  "title": "checkpoint_createArguments",
   "type": "object",
-  "additionalProperties": false
+  "title": "checkpoint_createArguments"
 }
 ```
 
@@ -2128,23 +2043,23 @@ Restore files to their pre-turn state. Tries Unity Undo first when domain stamp 
 
 ```json
 {
+  "additionalProperties": false,
   "properties": {
     "checkpoint_id": {
-      "title": "Checkpoint Id",
-      "type": "string"
+      "type": "string",
+      "title": "Checkpoint Id"
     },
     "force": {
       "default": false,
-      "title": "Force",
-      "type": "boolean"
+      "type": "boolean",
+      "title": "Force"
     }
   },
   "required": [
     "checkpoint_id"
   ],
-  "title": "checkpoint_restoreArguments",
   "type": "object",
-  "additionalProperties": false
+  "title": "checkpoint_restoreArguments"
 }
 ```
 
@@ -2154,7 +2069,7 @@ Restore files to their pre-turn state. Tries Unity Undo first when domain stamp 
 
 ### `compile_preflight`
 
-🟢 85/100 · Risk: 🟡 medium
+🟢 86/100 · Risk: 🟡 medium
 
 Validate C# WITHOUT writing/recompiling (Roslyn). Use before writing .cs — catches typos in ~200ms vs 30s recompile. file_path: Assets-relative. new_content: full file. Returns OK preflight (ms) / ERR preflight + diagnostics / [ROSLYN UNAVAILABLE].
 
@@ -2166,7 +2081,7 @@ Validate C# WITHOUT writing/recompiling (Roslyn). Use before writing .cs — cat
 | `new_content` | string | ✓ |  |
 
 <details>
-<summary>7 quality issues</summary>
+<summary>6 quality issues</summary>
 
 - **info**: Parameter 'file_path' has no description.
 - **info**: Free-form string parameter 'file_path' has no maxLength.
@@ -2174,7 +2089,6 @@ Validate C# WITHOUT writing/recompiling (Roslyn). Use before writing .cs — cat
 - **info**: Parameter 'new_content' has no description.
 - **info**: Free-form string parameter 'new_content' has no maxLength.
 - **warning**: outputSchema is missing.
-- **info**: Tool appears read-only but does not declare readOnlyHint=true.
 
 </details>
 
@@ -2183,23 +2097,23 @@ Validate C# WITHOUT writing/recompiling (Roslyn). Use before writing .cs — cat
 
 ```json
 {
+  "additionalProperties": false,
   "properties": {
     "file_path": {
-      "title": "File Path",
-      "type": "string"
+      "type": "string",
+      "title": "File Path"
     },
     "new_content": {
-      "title": "New Content",
-      "type": "string"
+      "type": "string",
+      "title": "New Content"
     }
   },
   "required": [
     "file_path",
     "new_content"
   ],
-  "title": "compile_preflightArguments",
   "type": "object",
-  "additionalProperties": false
+  "title": "compile_preflightArguments"
 }
 ```
 
@@ -2234,18 +2148,18 @@ Configure multiple objects at once. Format: /Path component.prop=value [...] per
 
 ```json
 {
+  "additionalProperties": false,
   "properties": {
     "config": {
-      "title": "Config",
-      "type": "string"
+      "type": "string",
+      "title": "Config"
     }
   },
   "required": [
     "config"
   ],
-  "title": "configure_objectsArguments",
   "type": "object",
-  "additionalProperties": false
+  "title": "configure_objectsArguments"
 }
 ```
 
@@ -2253,53 +2167,7 @@ Configure multiple objects at once. Format: /Path component.prop=value [...] per
 
 ---
 
-### `console_mark`
-
-🟡 78/100 · Risk: 🟡 medium
-
-Create a console watermark. Returns mark_id encoding current timestamp. Pass to get_console_since() to retrieve only logs after this point. Pure Python — no TCP call.
-
-**Parameters:**
-
-| Parameter | Type | Required | Description |
-|-----------|------|----------|-------------|
-| `label` | string |  |  (default: ``) |
-
-<details>
-<summary>6 quality issues</summary>
-
-- **warning**: Tool appears to have side effects but the description does not state them clearly.
-- **warning**: Risky tool lacks a clear usage boundary.
-- **warning**: Object schema has properties but no required list.
-- **info**: Parameter 'label' has no description.
-- **info**: Free-form string parameter 'label' has no maxLength.
-- **warning**: outputSchema is missing.
-
-</details>
-
-<details>
-<summary>JSON Schema</summary>
-
-```json
-{
-  "properties": {
-    "label": {
-      "default": "",
-      "title": "Label",
-      "type": "string"
-    }
-  },
-  "title": "console_markArguments",
-  "type": "object",
-  "additionalProperties": false
-}
-```
-
-</details>
-
----
-
-### `create_object`
+### `create_node`
 
 🟢 84/100 · Risk: 🟡 medium
 
@@ -2331,10 +2199,11 @@ Create new GameObject. components: comma-separated types to add on creation. pri
 
 ```json
 {
+  "additionalProperties": false,
   "properties": {
     "name": {
-      "title": "Name",
       "type": "string",
+      "title": "Name",
       "description": "Name for the new GameObject"
     },
     "parent": {
@@ -2406,9 +2275,8 @@ Create new GameObject. components: comma-separated types to add on creation. pri
   "required": [
     "name"
   ],
-  "title": "create_objectArguments",
   "type": "object",
-  "additionalProperties": false
+  "title": "create_nodeArguments"
 }
 ```
 
@@ -2466,10 +2334,11 @@ Create UI element with smart defaults. type: Canvas|Panel|Button|Text|Image|Togg
 
 ```json
 {
+  "additionalProperties": false,
   "properties": {
     "type": {
-      "title": "Type",
       "type": "string",
+      "title": "Type",
       "description": "uGUI element type: Canvas|Panel|Button|Text|Image|Toggle|Slider|InputField|ScrollView"
     },
     "name": {
@@ -2622,9 +2491,8 @@ Create UI element with smart defaults. type: Canvas|Panel|Button|Text|Image|Togg
   "required": [
     "type"
   ],
-  "title": "create_uiArguments",
   "type": "object",
-  "additionalProperties": false
+  "title": "create_uiArguments"
 }
 ```
 
@@ -2634,9 +2502,9 @@ Create UI element with smart defaults. type: Canvas|Panel|Button|Text|Image|Togg
 
 ### `debug`
 
-🟡 79/100 · Risk: 🟡 medium
+🟢 80/100 · Risk: 🟡 medium
 
-AI-assisted scene debug: gather diagnostic context based on symptom (not compile/reload — use `diagnose` for that; not runtime state — use `debug_animator` or `debug_physics`). symptom: Natural language description ("enemy doesn't move", "button not clickable") path: Optional target object path ("/Enemy_01") gather: Override comma-separated batch-safe tool names ("inspect,get_console") Returns structured diagnostic text for LLM analysis.
+AI-assisted scene debug: gather diagnostic context based on symptom (not compile/reload — use `diagnose` for that; not runtime state — use `debug_animator` or `debug_physics`). symptom: Natural language description ("enemy doesn't move", "button not clickable") path: Optional target object path ("/Enemy_01") gather: Override comma-separated batch-safe tool names ("inspect,get_console_logs") Returns structured diagnostic text for LLM analysis.
 
 **Parameters:**
 
@@ -2647,7 +2515,7 @@ AI-assisted scene debug: gather diagnostic context based on symptom (not compile
 | `symptom` | string |  |  (default: ``) |
 
 <details>
-<summary>9 quality issues</summary>
+<summary>8 quality issues</summary>
 
 - **warning**: Object schema has properties but no required list.
 - **info**: Parameter 'symptom' has no description.
@@ -2657,7 +2525,6 @@ AI-assisted scene debug: gather diagnostic context based on symptom (not compile
 - **info**: Parameter 'gather' has no description.
 - **info**: Free-form string parameter 'gather' has no maxLength.
 - **warning**: outputSchema is missing.
-- **info**: Tool appears read-only but does not declare readOnlyHint=true.
 
 </details>
 
@@ -2666,27 +2533,27 @@ AI-assisted scene debug: gather diagnostic context based on symptom (not compile
 
 ```json
 {
+  "additionalProperties": false,
   "properties": {
     "symptom": {
       "default": "",
-      "title": "Symptom",
-      "type": "string"
+      "type": "string",
+      "title": "Symptom"
     },
     "path": {
       "default": "",
-      "title": "Path",
       "type": "string",
+      "title": "Path",
       "description": "Scene path to target GameObject (e.g. /Parent/Child)"
     },
     "gather": {
       "default": "",
-      "title": "Gather",
-      "type": "string"
+      "type": "string",
+      "title": "Gather"
     }
   },
-  "title": "debugArguments",
   "type": "object",
-  "additionalProperties": false
+  "title": "debugArguments"
 }
 ```
 
@@ -2696,7 +2563,7 @@ AI-assisted scene debug: gather diagnostic context based on symptom (not compile
 
 ### `debug_animator`
 
-🟢 88/100 · Risk: 🟡 medium
+🟢 89/100 · Risk: 🟡 medium
 
 [Play Mode] Read Animator state: layers, transitions, parameters (use `debug` for scene; `diagnose` for compile). path: scene path to GameObject with Animator component.
 
@@ -2707,12 +2574,11 @@ AI-assisted scene debug: gather diagnostic context based on symptom (not compile
 | `path` | string | ✓ | Scene path to target GameObject (e.g. /Parent/Child) |
 
 <details>
-<summary>4 quality issues</summary>
+<summary>3 quality issues</summary>
 
 - **info**: Free-form string parameter 'path' has no maxLength.
 - **warning**: Path-like parameter 'path' has no structural constraint.
 - **warning**: outputSchema is missing.
-- **info**: Tool appears read-only but does not declare readOnlyHint=true.
 
 </details>
 
@@ -2721,19 +2587,19 @@ AI-assisted scene debug: gather diagnostic context based on symptom (not compile
 
 ```json
 {
+  "additionalProperties": false,
   "properties": {
     "path": {
-      "title": "Path",
       "type": "string",
+      "title": "Path",
       "description": "Scene path to target GameObject (e.g. /Parent/Child)"
     }
   },
   "required": [
     "path"
   ],
-  "title": "debug_animatorArguments",
   "type": "object",
-  "additionalProperties": false
+  "title": "debug_animatorArguments"
 }
 ```
 
@@ -2743,7 +2609,7 @@ AI-assisted scene debug: gather diagnostic context based on symptom (not compile
 
 ### `debug_physics`
 
-🟢 82/100 · Risk: 🟡 medium
+🟢 83/100 · Risk: 🟡 medium
 
 [Play Mode] Read Rigidbody state, colliders, contacts, and nearby objects (use `debug` for scene; `diagnose` for compile). path: scene path to GameObject. radius: overlap sphere radius for nearby detection (default 5m).
 
@@ -2755,14 +2621,13 @@ AI-assisted scene debug: gather diagnostic context based on symptom (not compile
 | `radius` | number |  |  (default: `5.0`) |
 
 <details>
-<summary>6 quality issues</summary>
+<summary>5 quality issues</summary>
 
 - **info**: Free-form string parameter 'path' has no maxLength.
 - **warning**: Path-like parameter 'path' has no structural constraint.
 - **info**: Parameter 'radius' has no description.
 - **warning**: Numeric parameter 'radius' has no bounds.
 - **warning**: outputSchema is missing.
-- **info**: Tool appears read-only but does not declare readOnlyHint=true.
 
 </details>
 
@@ -2771,24 +2636,24 @@ AI-assisted scene debug: gather diagnostic context based on symptom (not compile
 
 ```json
 {
+  "additionalProperties": false,
   "properties": {
     "path": {
-      "title": "Path",
       "type": "string",
+      "title": "Path",
       "description": "Scene path to target GameObject (e.g. /Parent/Child)"
     },
     "radius": {
       "default": 5.0,
-      "title": "Radius",
-      "type": "number"
+      "type": "number",
+      "title": "Radius"
     }
   },
   "required": [
     "path"
   ],
-  "title": "debug_physicsArguments",
   "type": "object",
-  "additionalProperties": false
+  "title": "debug_physicsArguments"
 }
 ```
 
@@ -2796,9 +2661,9 @@ AI-assisted scene debug: gather diagnostic context based on symptom (not compile
 
 ---
 
-### `delete_object`
+### `delete_node`
 
-🟢 85/100 · Risk: 🔴 high
+🟢 90/100 · Risk: 🔴 high
 
 Delete GameObject by instance ID or scene path. Deletes scene objects. No confirmation required. Provide one. force=True to delete non-empty containers.
 
@@ -2807,15 +2672,14 @@ Delete GameObject by instance ID or scene path. Deletes scene objects. No confir
 | Parameter | Type | Required | Description |
 |-----------|------|----------|-------------|
 | `force` | boolean |  | True to delete non-empty container objects without error (default: `False`) |
-| `id` | any |  | Instance ID of the GameObject to delete (from get_hierarchy) |
+| `id` | any |  | Instance ID of the GameObject to delete (from get_scene_tree) |
 | `path` | any |  | Scene path of the GameObject to delete |
 
 <details>
-<summary>3 quality issues</summary>
+<summary>2 quality issues</summary>
 
 - **warning**: Object schema has properties but no required list.
 - **warning**: outputSchema is missing.
-- **warning**: Tool appears destructive but lacks destructiveHint=true.
 
 </details>
 
@@ -2824,6 +2688,7 @@ Delete GameObject by instance ID or scene path. Deletes scene objects. No confir
 
 ```json
 {
+  "additionalProperties": false,
   "properties": {
     "id": {
       "anyOf": [
@@ -2836,7 +2701,7 @@ Delete GameObject by instance ID or scene path. Deletes scene objects. No confir
       ],
       "default": null,
       "title": "Id",
-      "description": "Instance ID of the GameObject to delete (from get_hierarchy)"
+      "description": "Instance ID of the GameObject to delete (from get_scene_tree)"
     },
     "path": {
       "anyOf": [
@@ -2853,14 +2718,65 @@ Delete GameObject by instance ID or scene path. Deletes scene objects. No confir
     },
     "force": {
       "default": false,
-      "title": "Force",
       "type": "boolean",
+      "title": "Force",
       "description": "True to delete non-empty container objects without error"
     }
   },
-  "title": "delete_objectArguments",
   "type": "object",
-  "additionalProperties": false
+  "title": "delete_nodeArguments"
+}
+```
+
+</details>
+
+---
+
+### `describe_node`
+
+🟢 90/100 · Risk: 🟢 low
+
+Get ALL components with ALL values. Heavy. Use get_component for single component. full=True: bypass distillation.
+
+**Parameters:**
+
+| Parameter | Type | Required | Description |
+|-----------|------|----------|-------------|
+| `full` | boolean |  | Bypass distillation — return raw uncompressed response (default: `False`) |
+| `id` | integer | ✓ | Instance ID of the GameObject (integer from get_scene_tree) |
+
+<details>
+<summary>2 quality issues</summary>
+
+- **warning**: Numeric parameter 'id' has no bounds.
+- **warning**: outputSchema is missing.
+
+</details>
+
+<details>
+<summary>JSON Schema</summary>
+
+```json
+{
+  "additionalProperties": false,
+  "properties": {
+    "id": {
+      "type": "integer",
+      "title": "Id",
+      "description": "Instance ID of the GameObject (integer from get_scene_tree)"
+    },
+    "full": {
+      "default": false,
+      "type": "boolean",
+      "title": "Full",
+      "description": "Bypass distillation \u2014 return raw uncompressed response"
+    }
+  },
+  "required": [
+    "id"
+  ],
+  "type": "object",
+  "title": "describe_nodeArguments"
 }
 ```
 
@@ -2870,7 +2786,7 @@ Delete GameObject by instance ID or scene path. Deletes scene objects. No confir
 
 ### `diagnose`
 
-🟢 86/100 · Risk: 🟢 low
+🟢 87/100 · Risk: 🟢 low
 
 Read Unity compile/reload fact-signals atomically; returns typed verdict. For scene symptom analysis, use `debug`. For runtime component state, use `debug_animator` or `debug_physics`. prev_mvid: MVID from before a sync operation. When provided, enables STALE-DOMAIN detection (unchanged MVID after intended recompile). Pass '' for standalone probing. expected_compile: True when a compile was explicitly triggered (default). False for Bee cache-hit / will_compile=false / reverted-edit probes — prevents false STALE-DOMAIN on legitimately-frozen MVID (A5/G27). Returns: CLEAN-LIVE / FAIL:<CS> / STALE-DOMAIN / WEDGE-ENGINE / WEDGE-STATE /          BUILD-FAILED-WEDGE / STALE-CACHE / TESTS-INVISIBLE / REBUILDING /          NO-OP / UNKNOWN
 
@@ -2882,14 +2798,13 @@ Read Unity compile/reload fact-signals atomically; returns typed verdict. For sc
 | `prev_mvid` | string |  |  (default: ``) |
 
 <details>
-<summary>6 quality issues</summary>
+<summary>5 quality issues</summary>
 
 - **warning**: Object schema has properties but no required list.
 - **info**: Parameter 'prev_mvid' has no description.
 - **info**: Free-form string parameter 'prev_mvid' has no maxLength.
 - **info**: Parameter 'expected_compile' has no description.
 - **warning**: outputSchema is missing.
-- **info**: Tool appears read-only but does not declare readOnlyHint=true.
 
 </details>
 
@@ -2898,21 +2813,21 @@ Read Unity compile/reload fact-signals atomically; returns typed verdict. For sc
 
 ```json
 {
+  "additionalProperties": false,
   "properties": {
     "prev_mvid": {
       "default": "",
-      "title": "Prev Mvid",
-      "type": "string"
+      "type": "string",
+      "title": "Prev Mvid"
     },
     "expected_compile": {
       "default": true,
-      "title": "Expected Compile",
-      "type": "boolean"
+      "type": "boolean",
+      "title": "Expected Compile"
     }
   },
-  "title": "diagnoseArguments",
   "type": "object",
-  "additionalProperties": false
+  "title": "diagnoseArguments"
 }
 ```
 
@@ -2953,6 +2868,7 @@ Find and enable tools by category. Canonical 10: SCENE, COMPONENTS, ASSETS, UGUI
 
 ```json
 {
+  "additionalProperties": false,
   "properties": {
     "category": {
       "anyOf": [
@@ -2968,23 +2884,22 @@ Find and enable tools by category. Canonical 10: SCENE, COMPONENTS, ASSETS, UGUI
     },
     "enable": {
       "default": true,
-      "title": "Enable",
-      "type": "boolean"
+      "type": "boolean",
+      "title": "Enable"
     },
     "include_legacy": {
       "default": false,
-      "title": "Include Legacy",
-      "type": "boolean"
+      "type": "boolean",
+      "title": "Include Legacy"
     },
     "structured": {
       "default": false,
-      "title": "Structured",
-      "type": "boolean"
+      "type": "boolean",
+      "title": "Structured"
     }
   },
-  "title": "discover_toolsArguments",
   "type": "object",
-  "additionalProperties": false
+  "title": "discover_toolsArguments"
 }
 ```
 
@@ -2996,7 +2911,7 @@ Find and enable tools by category. Canonical 10: SCENE, COMPONENTS, ASSETS, UGUI
 
 🟢 83/100 · Risk: 🟡 medium
 
-Convert natural language intent into Unity scene operations. Use when scene structure unknown or task is ambiguous. NOT for targeted mutations on known objects — use batch directly. Haiku generates a batch DSL plan, which is validated then executed. dry_run=True returns the plan without executing it.
+Convert natural language intent into Unity scene operations. Use when scene structure unknown or task is ambiguous. NOT for targeted mutations on known objects — use execute_batch directly. Haiku generates a batch DSL plan, which is validated then executed. dry_run=True returns the plan without executing it.
 
 **Parameters:**
 
@@ -3021,24 +2936,24 @@ Convert natural language intent into Unity scene operations. Use when scene stru
 
 ```json
 {
+  "additionalProperties": false,
   "properties": {
     "intent": {
-      "title": "Intent",
-      "type": "string"
+      "type": "string",
+      "title": "Intent"
     },
     "dry_run": {
       "default": false,
-      "title": "Dry Run",
       "type": "boolean",
+      "title": "Dry Run",
       "description": "Preview changes without applying them"
     }
   },
   "required": [
     "intent"
   ],
-  "title": "doArguments",
   "type": "object",
-  "additionalProperties": false
+  "title": "doArguments"
 }
 ```
 
@@ -3074,16 +2989,16 @@ Run health diagnostics. fix=True removes safe stale port/lock files.
 
 ```json
 {
+  "additionalProperties": false,
   "properties": {
     "fix": {
       "default": false,
-      "title": "Fix",
-      "type": "boolean"
+      "type": "boolean",
+      "title": "Fix"
     }
   },
-  "title": "doctorArguments",
   "type": "object",
-  "additionalProperties": false
+  "title": "doctorArguments"
 }
 ```
 
@@ -3124,11 +3039,12 @@ Editor state/control. action: state|mutation_mode (omit enable to query current 
 
 ```json
 {
+  "additionalProperties": false,
   "properties": {
     "action": {
       "default": "state",
-      "title": "Action",
       "type": "string",
+      "title": "Action",
       "description": "Operation to perform \u2014 see tool docstring for allowed values"
     },
     "path": {
@@ -3169,9 +3085,84 @@ Editor state/control. action: state|mutation_mode (omit enable to query current 
       "title": "Enable"
     }
   },
-  "title": "editorArguments",
   "type": "object",
-  "additionalProperties": false
+  "title": "editorArguments"
+}
+```
+
+</details>
+
+---
+
+### `execute_batch`
+
+🟢 83/100 · Risk: 🔴 high
+
+Execute multiple commands in one call. Use for 2+ ops — reads AND writes. commands: one per line (cmd key=value). on_error: continue|stop (default continue). timeout: seconds (default 75; inner soft-timeout capped at 60s). atomic: reverts prior Undo-recorded mutations on failure; external/file/asset/package/process effects may remain. PREFER over individual tool calls.
+
+**Parameters:**
+
+| Parameter | Type | Required | Description |
+|-----------|------|----------|-------------|
+| `atomic` | boolean |  | On failure, revert prior Undo-recorded Unity mutations; external/file/asset/package/process effects may remain (default: `False`) |
+| `commands` | string | ✓ | One command per line (e.g. 'get_component path=/Player type=Transform') |
+| `on_error` | string |  | Error behavior: continue (default) \| stop — stop aborts remaining commands (default: `continue`) |
+| `timeout` | number |  | Total timeout in seconds (default 75) (default: `75.0`) |
+| `validate_aliases` | boolean |  | Dry-run alias validation before executing any mutations (default: `False`) |
+
+<details>
+<summary>5 quality issues</summary>
+
+- **warning**: Risky tool lacks a clear usage boundary.
+- **info**: Free-form string parameter 'commands' has no maxLength.
+- **info**: Free-form string parameter 'on_error' has no maxLength.
+- **warning**: Numeric parameter 'timeout' has no bounds.
+- **warning**: outputSchema is missing.
+
+</details>
+
+<details>
+<summary>JSON Schema</summary>
+
+```json
+{
+  "additionalProperties": false,
+  "properties": {
+    "commands": {
+      "type": "string",
+      "title": "Commands",
+      "description": "One command per line (e.g. 'get_component path=/Player type=Transform')"
+    },
+    "on_error": {
+      "default": "continue",
+      "type": "string",
+      "title": "On Error",
+      "description": "Error behavior: continue (default) | stop \u2014 stop aborts remaining commands"
+    },
+    "timeout": {
+      "default": 75.0,
+      "type": "number",
+      "title": "Timeout",
+      "description": "Total timeout in seconds (default 75)"
+    },
+    "atomic": {
+      "default": false,
+      "type": "boolean",
+      "title": "Atomic",
+      "description": "On failure, revert prior Undo-recorded Unity mutations; external/file/asset/package/process effects may remain"
+    },
+    "validate_aliases": {
+      "default": false,
+      "type": "boolean",
+      "title": "Validate Aliases",
+      "description": "Dry-run alias validation before executing any mutations"
+    }
+  },
+  "required": [
+    "commands"
+  ],
+  "type": "object",
+  "title": "execute_batchArguments"
 }
 ```
 
@@ -3208,26 +3199,26 @@ Execute C# code in Unity Editor via Roslyn. 10-40x faster than recompile. Securi
 
 ```json
 {
+  "additionalProperties": false,
   "properties": {
     "code": {
-      "title": "Code",
       "type": "string",
+      "title": "Code",
       "description": "C# code to execute in the Unity Editor context",
       "pattern": "^[\\s\\S]+$"
     },
     "undo_label": {
       "default": "execute_code",
-      "title": "Undo Label",
       "type": "string",
+      "title": "Undo Label",
       "description": "Label for the Undo group entry (default 'execute_code')"
     }
   },
   "required": [
     "code"
   ],
-  "title": "execute_codeArguments",
   "type": "object",
-  "additionalProperties": false
+  "title": "execute_codeArguments"
 }
 ```
 
@@ -3266,21 +3257,21 @@ Export PlaytestConfig.asset aliases to a readable .defs text file. asset: asset 
 
 ```json
 {
+  "additionalProperties": false,
   "properties": {
     "asset": {
       "default": "Assets/Configs/PlaytestConfig.asset",
-      "title": "Asset",
-      "type": "string"
+      "type": "string",
+      "title": "Asset"
     },
     "defs": {
       "default": "Assets/PlaytestDefs/farm_core.defs",
-      "title": "Defs",
-      "type": "string"
+      "type": "string",
+      "title": "Defs"
     }
   },
-  "title": "export_playtest_aliases_to_defsArguments",
   "type": "object",
-  "additionalProperties": false
+  "title": "export_playtest_aliases_to_defsArguments"
 }
 ```
 
@@ -3288,9 +3279,9 @@ Export PlaytestConfig.asset aliases to a readable .defs text file. asset: asset 
 
 ---
 
-### `find_objects`
+### `find_nodes`
 
-🟢 87/100 · Risk: 🟡 medium
+🟢 88/100 · Risk: 🟡 medium
 
 Find objects by criteria. Use search_scene for complex queries. Does NOT support: parent, path, active/inactive filtering, regex. Only: name (substring), tag, layer, component (full namespace).
 
@@ -3304,13 +3295,12 @@ Find objects by criteria. Use search_scene for complex queries. Does NOT support
 | `tag` | any |  |  |
 
 <details>
-<summary>5 quality issues</summary>
+<summary>4 quality issues</summary>
 
 - **warning**: Object schema has properties but no required list.
 - **info**: Parameter 'tag' has no description.
 - **info**: Parameter 'layer' has no description.
 - **warning**: outputSchema is missing.
-- **info**: Tool appears read-only but does not declare readOnlyHint=true.
 
 </details>
 
@@ -3319,6 +3309,7 @@ Find objects by criteria. Use search_scene for complex queries. Does NOT support
 
 ```json
 {
+  "additionalProperties": false,
   "properties": {
     "name": {
       "anyOf": [
@@ -3371,9 +3362,8 @@ Find objects by criteria. Use search_scene for complex queries. Does NOT support
       "description": "Component type name on the target object"
     }
   },
-  "title": "find_objectsArguments",
   "type": "object",
-  "additionalProperties": false
+  "title": "find_nodesArguments"
 }
 ```
 
@@ -3383,7 +3373,7 @@ Find objects by criteria. Use search_scene for complex queries. Does NOT support
 
 ### `fingerprint`
 
-🟢 84/100 · Risk: 🟡 medium
+🟢 85/100 · Risk: 🟡 medium
 
 Scene state hash. Returns fp:XXXXXXXX. If unchanged, skip re-reading. ~5 tokens.
 
@@ -3395,12 +3385,11 @@ Scene state hash. Returns fp:XXXXXXXX. If unchanged, skip re-reading. ~5 tokens.
 | `path` | any |  | Scene path to target GameObject (e.g. /Parent/Child) |
 
 <details>
-<summary>4 quality issues</summary>
+<summary>3 quality issues</summary>
 
 - **warning**: Object schema has properties but no required list.
 - **warning**: Numeric parameter 'depth' has no bounds.
 - **warning**: outputSchema is missing.
-- **info**: Tool appears read-only but does not declare readOnlyHint=true.
 
 </details>
 
@@ -3409,6 +3398,7 @@ Scene state hash. Returns fp:XXXXXXXX. If unchanged, skip re-reading. ~5 tokens.
 
 ```json
 {
+  "additionalProperties": false,
   "properties": {
     "path": {
       "anyOf": [
@@ -3425,14 +3415,13 @@ Scene state hash. Returns fp:XXXXXXXX. If unchanged, skip re-reading. ~5 tokens.
     },
     "depth": {
       "default": 3,
-      "title": "Depth",
       "type": "integer",
+      "title": "Depth",
       "description": "Maximum hierarchy depth to traverse"
     }
   },
-  "title": "fingerprintArguments",
   "type": "object",
-  "additionalProperties": false
+  "title": "fingerprintArguments"
 }
 ```
 
@@ -3442,15 +3431,14 @@ Scene state hash. Returns fp:XXXXXXXX. If unchanged, skip re-reading. ~5 tokens.
 
 ### `get_capabilities`
 
-🟢 94/100 · Risk: 🟢 low
+🟢 95/100 · Risk: 🟢 low
 
 Unity version, platform, render pipeline, scripting backend, and optional packages available.
 
 <details>
-<summary>2 quality issues</summary>
+<summary>1 quality issues</summary>
 
 - **warning**: outputSchema is missing.
-- **info**: Tool appears read-only but does not declare readOnlyHint=true.
 
 </details>
 
@@ -3484,16 +3472,16 @@ Get Unity editor changes since last call. Tracks: hierarchy changes, undo/redo, 
 
 ```json
 {
+  "additionalProperties": false,
   "properties": {
     "clear": {
       "default": true,
-      "title": "Clear",
-      "type": "boolean"
+      "type": "boolean",
+      "title": "Clear"
     }
   },
-  "title": "get_changesArguments",
   "type": "object",
-  "additionalProperties": false
+  "title": "get_changesArguments"
 }
 ```
 
@@ -3503,15 +3491,14 @@ Get Unity editor changes since last call. Tracks: hierarchy changes, undo/redo, 
 
 ### `get_changeset`
 
-🟢 94/100 · Risk: 🟢 low
+🟢 95/100 · Risk: 🟢 low
 
 Return the current ChangeSet: accumulated mutations this session. Use after any mutation sequence to review what changed.
 
 <details>
-<summary>2 quality issues</summary>
+<summary>1 quality issues</summary>
 
 - **warning**: outputSchema is missing.
-- **info**: Tool appears read-only but does not declare readOnlyHint=true.
 
 </details>
 
@@ -3519,15 +3506,14 @@ Return the current ChangeSet: accumulated mutations this session. Use after any 
 
 ### `get_compile_errors`
 
-🟢 94/100 · Risk: 🟡 medium
+🟢 95/100 · Risk: 🟡 medium
 
 Compilation errors with file:line:column. Not lost on Console.Clear(). Structured, typed.
 
 <details>
-<summary>2 quality issues</summary>
+<summary>1 quality issues</summary>
 
 - **warning**: outputSchema is missing.
-- **info**: Tool appears read-only but does not declare readOnlyHint=true.
 
 </details>
 
@@ -3535,9 +3521,9 @@ Compilation errors with file:line:column. Not lost on Console.Clear(). Structure
 
 ### `get_component`
 
-🟢 82/100 · Risk: 🟡 medium
+🟢 83/100 · Risk: 🟡 medium
 
-Component properties as key-value. For MULTIPLE objects, use inspect(paths='a,b,c') instead — 1 call vs N. fields: comma-separated field names to keep (e.g. 'mass,position') — projects the result to save tokens; shows requested fields even at default values. Aliases: position, rotation, scale, mass, enabled, active, name. full=True: bypass distillation, return raw response. compress=True: strip default values before transfer. component: alias for type= (backward-compat with set_property naming). type= wins when both provided.
+Component properties as key-value. For MULTIPLE objects, use inspect(paths='a,b,c') instead — 1 call vs N. fields: comma-separated field names to keep (e.g. 'mass,position') — projects the result to save tokens; shows requested fields even at default values. Aliases: position, rotation, scale, mass, enabled, active, name. full=True: bypass distillation, return raw response. compress=True: strip default values before transfer. component: alias for type= (backward-compat with set_component_property naming). type= wins when both provided.
 
 **Parameters:**
 
@@ -3551,14 +3537,13 @@ Component properties as key-value. For MULTIPLE objects, use inspect(paths='a,b,
 | `type` | string |  | Component type name (e.g. 'Transform', 'Rigidbody', 'MeshRenderer') (default: ``) |
 
 <details>
-<summary>6 quality issues</summary>
+<summary>5 quality issues</summary>
 
 - **info**: Free-form string parameter 'path' has no maxLength.
 - **warning**: Path-like parameter 'path' has no structural constraint.
 - **warning**: String parameter 'type' appears categorical but has no enum.
 - **info**: Free-form string parameter 'type' has no maxLength.
 - **warning**: outputSchema is missing.
-- **info**: Tool appears read-only but does not declare readOnlyHint=true.
 
 </details>
 
@@ -3567,16 +3552,17 @@ Component properties as key-value. For MULTIPLE objects, use inspect(paths='a,b,
 
 ```json
 {
+  "additionalProperties": false,
   "properties": {
     "path": {
-      "title": "Path",
       "type": "string",
+      "title": "Path",
       "description": "Scene path to the GameObject (e.g. /Player or /World/Enemy)"
     },
     "type": {
       "default": "",
-      "title": "Type",
       "type": "string",
+      "title": "Type",
       "description": "Component type name (e.g. 'Transform', 'Rigidbody', 'MeshRenderer')"
     },
     "fields": {
@@ -3594,14 +3580,14 @@ Component properties as key-value. For MULTIPLE objects, use inspect(paths='a,b,
     },
     "full": {
       "default": false,
-      "title": "Full",
       "type": "boolean",
+      "title": "Full",
       "description": "Return raw uncompressed response (bypass distillation)"
     },
     "compress": {
       "default": false,
-      "title": "Compress",
       "type": "boolean",
+      "title": "Compress",
       "description": "Strip fields at their default value before TCP transfer \u2014 reduces response size"
     },
     "component": {
@@ -3621,9 +3607,8 @@ Component properties as key-value. For MULTIPLE objects, use inspect(paths='a,b,
   "required": [
     "path"
   ],
-  "title": "get_componentArguments",
   "type": "object",
-  "additionalProperties": false
+  "title": "get_componentArguments"
 }
 ```
 
@@ -3631,55 +3616,9 @@ Component properties as key-value. For MULTIPLE objects, use inspect(paths='a,b,
 
 ---
 
-### `get_components_list`
+### `get_console_logs`
 
-🟢 89/100 · Risk: 🟢 low
-
-List all components on object by instance ID.
-
-**Parameters:**
-
-| Parameter | Type | Required | Description |
-|-----------|------|----------|-------------|
-| `id` | integer | ✓ | Instance ID of the GameObject (integer from get_hierarchy) |
-
-<details>
-<summary>3 quality issues</summary>
-
-- **warning**: Numeric parameter 'id' has no bounds.
-- **warning**: outputSchema is missing.
-- **info**: Tool appears read-only but does not declare readOnlyHint=true.
-
-</details>
-
-<details>
-<summary>JSON Schema</summary>
-
-```json
-{
-  "properties": {
-    "id": {
-      "title": "Id",
-      "type": "integer",
-      "description": "Instance ID of the GameObject (integer from get_hierarchy)"
-    }
-  },
-  "required": [
-    "id"
-  ],
-  "title": "get_components_listArguments",
-  "type": "object",
-  "additionalProperties": false
-}
-```
-
-</details>
-
----
-
-### `get_console`
-
-🟡 76/100 · Risk: 🟢 low
+🟡 77/100 · Risk: 🟢 low
 
 Recent console logs. For C# compile errors use get_compile_errors instead. keyword: case-insensitive substring filter. count_only: return N matches as string. since: only logs from last N seconds.
 
@@ -3695,7 +3634,7 @@ Recent console logs. For C# compile errors use get_compile_errors instead. keywo
 | `since` | any |  |  |
 
 <details>
-<summary>8 quality issues</summary>
+<summary>7 quality issues</summary>
 
 - **warning**: Object schema has properties but no required list.
 - **warning**: Numeric parameter 'count' has no bounds.
@@ -3704,7 +3643,6 @@ Recent console logs. For C# compile errors use get_compile_errors instead. keywo
 - **info**: Parameter 'count_only' has no description.
 - **info**: Parameter 'since' has no description.
 - **warning**: outputSchema is missing.
-- **info**: Tool appears read-only but does not declare readOnlyHint=true.
 
 </details>
 
@@ -3713,11 +3651,12 @@ Recent console logs. For C# compile errors use get_compile_errors instead. keywo
 
 ```json
 {
+  "additionalProperties": false,
   "properties": {
     "count": {
       "default": 10,
-      "title": "Count",
       "type": "integer",
+      "title": "Count",
       "description": "Max log entries to return (default 10)"
     },
     "level": {
@@ -3735,8 +3674,8 @@ Recent console logs. For C# compile errors use get_compile_errors instead. keywo
     },
     "first": {
       "default": 0,
-      "title": "First",
       "type": "integer",
+      "title": "First",
       "description": "Skip the first N entries (pagination offset)"
     },
     "keyword": {
@@ -3753,8 +3692,8 @@ Recent console logs. For C# compile errors use get_compile_errors instead. keywo
     },
     "count_only": {
       "default": false,
-      "title": "Count Only",
-      "type": "boolean"
+      "type": "boolean",
+      "title": "Count Only"
     },
     "since": {
       "anyOf": [
@@ -3769,9 +3708,8 @@ Recent console logs. For C# compile errors use get_compile_errors instead. keywo
       "title": "Since"
     }
   },
-  "title": "get_consoleArguments",
   "type": "object",
-  "additionalProperties": false
+  "title": "get_console_logsArguments"
 }
 ```
 
@@ -3779,11 +3717,11 @@ Recent console logs. For C# compile errors use get_compile_errors instead. keywo
 
 ---
 
-### `get_console_since`
+### `get_console_logs_since`
 
-🟢 83/100 · Risk: 🟢 low
+🟢 84/100 · Risk: 🟢 low
 
-Console entries after the watermark created by console_mark(). mark_id: string from console_mark() or bare float timestamp. level: optional filter ('error,exception,assert'). keyword: case-insensitive substring filter. count_only: return match count as string. count: max entries to return (default 500).
+Console entries after the watermark created by mark_console(). mark_id: string from mark_console() or bare float timestamp. level: optional filter ('error,exception,assert'). keyword: case-insensitive substring filter. count_only: return match count as string. count: max entries to return (default 500).
 
 **Parameters:**
 
@@ -3796,7 +3734,7 @@ Console entries after the watermark created by console_mark(). mark_id: string f
 | `mark_id` | string | ✓ |  |
 
 <details>
-<summary>9 quality issues</summary>
+<summary>8 quality issues</summary>
 
 - **info**: Parameter 'mark_id' has no description.
 - **info**: Free-form string parameter 'mark_id' has no maxLength.
@@ -3806,7 +3744,6 @@ Console entries after the watermark created by console_mark(). mark_id: string f
 - **info**: Parameter 'keyword' has no description.
 - **info**: Parameter 'count_only' has no description.
 - **warning**: outputSchema is missing.
-- **info**: Tool appears read-only but does not declare readOnlyHint=true.
 
 </details>
 
@@ -3815,10 +3752,11 @@ Console entries after the watermark created by console_mark(). mark_id: string f
 
 ```json
 {
+  "additionalProperties": false,
   "properties": {
     "mark_id": {
-      "title": "Mark Id",
-      "type": "string"
+      "type": "string",
+      "title": "Mark Id"
     },
     "level": {
       "anyOf": [
@@ -3834,8 +3772,8 @@ Console entries after the watermark created by console_mark(). mark_id: string f
     },
     "count": {
       "default": 500,
-      "title": "Count",
-      "type": "integer"
+      "type": "integer",
+      "title": "Count"
     },
     "keyword": {
       "anyOf": [
@@ -3851,16 +3789,15 @@ Console entries after the watermark created by console_mark(). mark_id: string f
     },
     "count_only": {
       "default": false,
-      "title": "Count Only",
-      "type": "boolean"
+      "type": "boolean",
+      "title": "Count Only"
     }
   },
   "required": [
     "mark_id"
   ],
-  "title": "get_console_sinceArguments",
   "type": "object",
-  "additionalProperties": false
+  "title": "get_console_logs_sinceArguments"
 }
 ```
 
@@ -3870,15 +3807,14 @@ Console entries after the watermark created by console_mark(). mark_id: string f
 
 ### `get_enabled_tools`
 
-🟢 94/100 · Risk: 🟢 low
+🟢 95/100 · Risk: 🟢 low
 
 List enabled tool names, comma-separated.
 
 <details>
-<summary>2 quality issues</summary>
+<summary>1 quality issues</summary>
 
 - **warning**: outputSchema is missing.
-- **info**: Tool appears read-only but does not declare readOnlyHint=true.
 
 </details>
 
@@ -3886,7 +3822,7 @@ List enabled tool names, comma-separated.
 
 ### `get_frame_stats`
 
-🟢 87/100 · Risk: 🟢 low
+🟢 88/100 · Risk: 🟢 low
 
 Current frame performance snapshot (fps, cpu, gpu, memory, draw calls). No session needed. include: narrow output — e.g. 'gc' for GC stats only.
 
@@ -3897,13 +3833,12 @@ Current frame performance snapshot (fps, cpu, gpu, memory, draw calls). No sessi
 | `include` | string |  |  (default: ``) |
 
 <details>
-<summary>5 quality issues</summary>
+<summary>4 quality issues</summary>
 
 - **warning**: Object schema has properties but no required list.
 - **info**: Parameter 'include' has no description.
 - **info**: Free-form string parameter 'include' has no maxLength.
 - **warning**: outputSchema is missing.
-- **info**: Tool appears read-only but does not declare readOnlyHint=true.
 
 </details>
 
@@ -3912,139 +3847,16 @@ Current frame performance snapshot (fps, cpu, gpu, memory, draw calls). No sessi
 
 ```json
 {
+  "additionalProperties": false,
   "properties": {
     "include": {
       "default": "",
-      "title": "Include",
-      "type": "string"
+      "type": "string",
+      "title": "Include"
     }
   },
-  "title": "get_frame_statsArguments",
   "type": "object",
-  "additionalProperties": false
-}
-```
-
-</details>
-
----
-
-### `get_hierarchy`
-
-🟡 75/100 · Risk: 🔴 high
-
-Scene hierarchy as text tree. For finding specific object by name/type use search_scene. Max 3000 nodes. Use filter/depth to narrow. Set components=true to see component types. Set compress=true to group repeated slots/points/meshes. Set summary=true for compact root-only counts (60-100 tokens). Set incremental=true to get NO_CHANGE if scene unchanged since last call. full=True: bypass distillation. scene: filter to a single scene by name (multi-scene only).
-
-**Parameters:**
-
-| Parameter | Type | Required | Description |
-|-----------|------|----------|-------------|
-| `components` | boolean |  | Show component types next to each object (increases token cost) (default: `False`) |
-| `compress` | boolean |  | Group repeated slot/point/mesh siblings to save tokens on dense scenes (default: `False`) |
-| `depth` | integer |  | Traversal depth (default 2; increase for deeper trees) (default: `2`) |
-| `filter` | any |  | Substring filter on GameObject name |
-| `full` | boolean |  | Bypass distillation — return raw response (default: `False`) |
-| `incremental` | boolean |  | Return NO_CHANGE if scene is unchanged since last call (saves tokens) (default: `False`) |
-| `root` | any |  | Scene path to scope the hierarchy (omit = whole scene) |
-| `scene` | any |  | Filter to a single scene by name (multi-scene only) |
-| `summary` | boolean |  | Return compact root-only counts (~60-100 tokens) instead of the full tree (default: `False`) |
-
-<details>
-<summary>5 quality issues</summary>
-
-- **warning**: Tool appears to have side effects but the description does not state them clearly.
-- **warning**: Risky tool lacks a clear usage boundary.
-- **warning**: Object schema has properties but no required list.
-- **warning**: Numeric parameter 'depth' has no bounds.
-- **warning**: outputSchema is missing.
-
-</details>
-
-<details>
-<summary>JSON Schema</summary>
-
-```json
-{
-  "properties": {
-    "depth": {
-      "default": 2,
-      "title": "Depth",
-      "type": "integer",
-      "description": "Traversal depth (default 2; increase for deeper trees)"
-    },
-    "root": {
-      "anyOf": [
-        {
-          "type": "string"
-        },
-        {
-          "type": "null"
-        }
-      ],
-      "default": null,
-      "title": "Root",
-      "description": "Scene path to scope the hierarchy (omit = whole scene)"
-    },
-    "filter": {
-      "anyOf": [
-        {
-          "type": "string"
-        },
-        {
-          "type": "null"
-        }
-      ],
-      "default": null,
-      "title": "Filter",
-      "description": "Substring filter on GameObject name"
-    },
-    "components": {
-      "default": false,
-      "title": "Components",
-      "type": "boolean",
-      "description": "Show component types next to each object (increases token cost)"
-    },
-    "compress": {
-      "default": false,
-      "title": "Compress",
-      "type": "boolean",
-      "description": "Group repeated slot/point/mesh siblings to save tokens on dense scenes"
-    },
-    "summary": {
-      "default": false,
-      "title": "Summary",
-      "type": "boolean",
-      "description": "Return compact root-only counts (~60-100 tokens) instead of the full tree"
-    },
-    "incremental": {
-      "default": false,
-      "title": "Incremental",
-      "type": "boolean",
-      "description": "Return NO_CHANGE if scene is unchanged since last call (saves tokens)"
-    },
-    "full": {
-      "default": false,
-      "title": "Full",
-      "type": "boolean",
-      "description": "Bypass distillation \u2014 return raw response"
-    },
-    "scene": {
-      "anyOf": [
-        {
-          "type": "string"
-        },
-        {
-          "type": "null"
-        }
-      ],
-      "default": null,
-      "title": "Scene",
-      "description": "Filter to a single scene by name (multi-scene only)"
-    }
-  },
-  "title": "get_hierarchyArguments",
-  "type": "object",
-  "additionalProperties": false
+  "title": "get_frame_statsArguments"
 }
 ```
 
@@ -4054,7 +3866,7 @@ Scene hierarchy as text tree. For finding specific object by name/type use searc
 
 ### `get_memory`
 
-🟢 87/100 · Risk: 🟢 low
+🟢 88/100 · Risk: 🟢 low
 
 Memory snapshot. include: all|textures|meshes|audio|gc — narrow the asset-type breakdown.
 
@@ -4065,13 +3877,12 @@ Memory snapshot. include: all|textures|meshes|audio|gc — narrow the asset-type
 | `include` | string |  |  (default: `all`) |
 
 <details>
-<summary>5 quality issues</summary>
+<summary>4 quality issues</summary>
 
 - **warning**: Object schema has properties but no required list.
 - **info**: Parameter 'include' has no description.
 - **info**: Free-form string parameter 'include' has no maxLength.
 - **warning**: outputSchema is missing.
-- **info**: Tool appears read-only but does not declare readOnlyHint=true.
 
 </details>
 
@@ -4080,16 +3891,16 @@ Memory snapshot. include: all|textures|meshes|audio|gc — narrow the asset-type
 
 ```json
 {
+  "additionalProperties": false,
   "properties": {
     "include": {
       "default": "all",
-      "title": "Include",
-      "type": "string"
+      "type": "string",
+      "title": "Include"
     }
   },
-  "title": "get_memoryArguments",
   "type": "object",
-  "additionalProperties": false
+  "title": "get_memoryArguments"
 }
 ```
 
@@ -4127,21 +3938,21 @@ Returns telemetry snapshot. Clears counters when reset=True. No confirmation req
 
 ```json
 {
+  "additionalProperties": false,
   "properties": {
     "format": {
       "default": "text",
-      "title": "Format",
-      "type": "string"
+      "type": "string",
+      "title": "Format"
     },
     "reset": {
       "default": false,
-      "title": "Reset",
-      "type": "boolean"
+      "type": "boolean",
+      "title": "Reset"
     }
   },
-  "title": "get_metricsArguments",
   "type": "object",
-  "additionalProperties": false
+  "title": "get_metricsArguments"
 }
 ```
 
@@ -4149,25 +3960,32 @@ Returns telemetry snapshot. Clears counters when reset=True. No confirmation req
 
 ---
 
-### `get_object_detail`
+### `get_scene_tree`
 
-🟢 89/100 · Risk: 🟢 low
+🟢 85/100 · Risk: 🔴 high
 
-Get ALL components with ALL values. Heavy. Use get_component for single component. full=True: bypass distillation.
+Scene hierarchy as text tree. For finding specific object by name/type use search_scene. Max 3000 nodes. Use filter/depth to narrow. Set components=true to see component types. Set compress=true to group repeated slots/points/meshes. Set summary=true for compact root-only counts (60-100 tokens). Set incremental=true to get NO_CHANGE if scene unchanged since last call. full=True: bypass distillation. scene: filter to a single scene by name (multi-scene only).
 
 **Parameters:**
 
 | Parameter | Type | Required | Description |
 |-----------|------|----------|-------------|
-| `full` | boolean |  | Bypass distillation — return raw uncompressed response (default: `False`) |
-| `id` | integer | ✓ | Instance ID of the GameObject (integer from get_hierarchy) |
+| `components` | boolean |  | Show component types next to each object (increases token cost) (default: `False`) |
+| `compress` | boolean |  | Group repeated slot/point/mesh siblings to save tokens on dense scenes (default: `False`) |
+| `depth` | integer |  | Traversal depth (default 2; increase for deeper trees) (default: `2`) |
+| `filter` | any |  | Substring filter on GameObject name |
+| `full` | boolean |  | Bypass distillation — return raw response (default: `False`) |
+| `incremental` | boolean |  | Return NO_CHANGE if scene is unchanged since last call (saves tokens) (default: `False`) |
+| `root` | any |  | Scene path to scope the hierarchy (omit = whole scene) |
+| `scene` | any |  | Filter to a single scene by name (multi-scene only) |
+| `summary` | boolean |  | Return compact root-only counts (~60-100 tokens) instead of the full tree (default: `False`) |
 
 <details>
 <summary>3 quality issues</summary>
 
-- **warning**: Numeric parameter 'id' has no bounds.
+- **warning**: Object schema has properties but no required list.
+- **warning**: Numeric parameter 'depth' has no bounds.
 - **warning**: outputSchema is missing.
-- **info**: Tool appears read-only but does not declare readOnlyHint=true.
 
 </details>
 
@@ -4176,25 +3994,86 @@ Get ALL components with ALL values. Heavy. Use get_component for single componen
 
 ```json
 {
+  "additionalProperties": false,
   "properties": {
-    "id": {
-      "title": "Id",
+    "depth": {
+      "default": 2,
       "type": "integer",
-      "description": "Instance ID of the GameObject (integer from get_hierarchy)"
+      "title": "Depth",
+      "description": "Traversal depth (default 2; increase for deeper trees)"
+    },
+    "root": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Root",
+      "description": "Scene path to scope the hierarchy (omit = whole scene)"
+    },
+    "filter": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Filter",
+      "description": "Substring filter on GameObject name"
+    },
+    "components": {
+      "default": false,
+      "type": "boolean",
+      "title": "Components",
+      "description": "Show component types next to each object (increases token cost)"
+    },
+    "compress": {
+      "default": false,
+      "type": "boolean",
+      "title": "Compress",
+      "description": "Group repeated slot/point/mesh siblings to save tokens on dense scenes"
+    },
+    "summary": {
+      "default": false,
+      "type": "boolean",
+      "title": "Summary",
+      "description": "Return compact root-only counts (~60-100 tokens) instead of the full tree"
+    },
+    "incremental": {
+      "default": false,
+      "type": "boolean",
+      "title": "Incremental",
+      "description": "Return NO_CHANGE if scene is unchanged since last call (saves tokens)"
     },
     "full": {
       "default": false,
-      "title": "Full",
       "type": "boolean",
-      "description": "Bypass distillation \u2014 return raw uncompressed response"
+      "title": "Full",
+      "description": "Bypass distillation \u2014 return raw response"
+    },
+    "scene": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Scene",
+      "description": "Filter to a single scene by name (multi-scene only)"
     }
   },
-  "required": [
-    "id"
-  ],
-  "title": "get_object_detailArguments",
   "type": "object",
-  "additionalProperties": false
+  "title": "get_scene_treeArguments"
 }
 ```
 
@@ -4204,9 +4083,9 @@ Get ALL components with ALL values. Heavy. Use get_component for single componen
 
 ### `get_schema`
 
-🟢 88/100 · Risk: 🟢 low
+🟢 89/100 · Risk: 🟢 low
 
-Get all serialized fields of a component type with types. Use before set_property to know exact field names.
+Get all serialized fields of a component type with types. Use before set_component_property to know exact field names.
 
 **Parameters:**
 
@@ -4215,12 +4094,11 @@ Get all serialized fields of a component type with types. Use before set_propert
 | `type` | string | ✓ | Component type name (e.g. 'Rigidbody', 'BoxCollider') |
 
 <details>
-<summary>4 quality issues</summary>
+<summary>3 quality issues</summary>
 
 - **warning**: String parameter 'type' appears categorical but has no enum.
 - **info**: Free-form string parameter 'type' has no maxLength.
 - **warning**: outputSchema is missing.
-- **info**: Tool appears read-only but does not declare readOnlyHint=true.
 
 </details>
 
@@ -4229,19 +4107,19 @@ Get all serialized fields of a component type with types. Use before set_propert
 
 ```json
 {
+  "additionalProperties": false,
   "properties": {
     "type": {
-      "title": "Type",
       "type": "string",
+      "title": "Type",
       "description": "Component type name (e.g. 'Rigidbody', 'BoxCollider')"
     }
   },
   "required": [
     "type"
   ],
-  "title": "get_schemaArguments",
   "type": "object",
-  "additionalProperties": false
+  "title": "get_schemaArguments"
 }
 ```
 
@@ -4251,15 +4129,14 @@ Get all serialized fields of a component type with types. Use before set_propert
 
 ### `get_selection`
 
-🟢 94/100 · Risk: 🟡 medium
+🟢 95/100 · Risk: 🟡 medium
 
 Currently selected GameObject: path and component list.
 
 <details>
-<summary>2 quality issues</summary>
+<summary>1 quality issues</summary>
 
 - **warning**: outputSchema is missing.
-- **info**: Tool appears read-only but does not declare readOnlyHint=true.
 
 </details>
 
@@ -4267,7 +4144,7 @@ Currently selected GameObject: path and component list.
 
 ### `get_spatial_context`
 
-🟢 82/100 · Risk: 🟡 medium
+🟢 83/100 · Risk: 🟡 medium
 
 Collider info + approach vectors + nearby objects within radius. Raycast in Play Mode only.
 
@@ -4279,14 +4156,13 @@ Collider info + approach vectors + nearby objects within radius. Raycast in Play
 | `radius` | number |  |  (default: `5.0`) |
 
 <details>
-<summary>6 quality issues</summary>
+<summary>5 quality issues</summary>
 
 - **info**: Free-form string parameter 'path' has no maxLength.
 - **warning**: Path-like parameter 'path' has no structural constraint.
 - **info**: Parameter 'radius' has no description.
 - **warning**: Numeric parameter 'radius' has no bounds.
 - **warning**: outputSchema is missing.
-- **info**: Tool appears read-only but does not declare readOnlyHint=true.
 
 </details>
 
@@ -4295,24 +4171,24 @@ Collider info + approach vectors + nearby objects within radius. Raycast in Play
 
 ```json
 {
+  "additionalProperties": false,
   "properties": {
     "path": {
-      "title": "Path",
       "type": "string",
+      "title": "Path",
       "description": "Scene path to target GameObject (e.g. /Parent/Child)"
     },
     "radius": {
       "default": 5.0,
-      "title": "Radius",
-      "type": "number"
+      "type": "number",
+      "title": "Radius"
     }
   },
   "required": [
     "path"
   ],
-  "title": "get_spatial_contextArguments",
   "type": "object",
-  "additionalProperties": false
+  "title": "get_spatial_contextArguments"
 }
 ```
 
@@ -4322,15 +4198,14 @@ Collider info + approach vectors + nearby objects within radius. Raycast in Play
 
 ### `get_test_count`
 
-🟢 94/100 · Risk: 🟢 low
+🟢 95/100 · Risk: 🟢 low
 
 Number of edit-mode and play-mode tests in the project.
 
 <details>
-<summary>2 quality issues</summary>
+<summary>1 quality issues</summary>
 
 - **warning**: outputSchema is missing.
-- **info**: Tool appears read-only but does not declare readOnlyHint=true.
 
 </details>
 
@@ -4338,7 +4213,7 @@ Number of edit-mode and play-mode tests in the project.
 
 ### `get_test_progress`
 
-🟡 79/100 · Risk: 🟡 medium
+🟢 89/100 · Risk: 🟢 low
 
 Legacy progress facade. Pass run_id to correlate the response.
 
@@ -4349,10 +4224,8 @@ Legacy progress facade. Pass run_id to correlate the response.
 | `run_id` | any |  |  |
 
 <details>
-<summary>5 quality issues</summary>
+<summary>3 quality issues</summary>
 
-- **warning**: Tool appears to have side effects but the description does not state them clearly.
-- **warning**: Risky tool lacks a clear usage boundary.
 - **warning**: Object schema has properties but no required list.
 - **info**: Parameter 'run_id' has no description.
 - **warning**: outputSchema is missing.
@@ -4364,6 +4237,7 @@ Legacy progress facade. Pass run_id to correlate the response.
 
 ```json
 {
+  "additionalProperties": false,
   "properties": {
     "run_id": {
       "anyOf": [
@@ -4378,9 +4252,8 @@ Legacy progress facade. Pass run_id to correlate the response.
       "title": "Run Id"
     }
   },
-  "title": "get_test_progressArguments",
   "type": "object",
-  "additionalProperties": false
+  "title": "get_test_progressArguments"
 }
 ```
 
@@ -4390,7 +4263,7 @@ Legacy progress facade. Pass run_id to correlate the response.
 
 ### `get_test_results`
 
-🟡 79/100 · Risk: 🟡 medium
+🟢 89/100 · Risk: 🟢 low
 
 Legacy result facade. Pass run_id to prevent reading a stale latest run.
 
@@ -4401,10 +4274,8 @@ Legacy result facade. Pass run_id to prevent reading a stale latest run.
 | `run_id` | any |  |  |
 
 <details>
-<summary>5 quality issues</summary>
+<summary>3 quality issues</summary>
 
-- **warning**: Tool appears to have side effects but the description does not state them clearly.
-- **warning**: Risky tool lacks a clear usage boundary.
 - **warning**: Object schema has properties but no required list.
 - **info**: Parameter 'run_id' has no description.
 - **warning**: outputSchema is missing.
@@ -4416,6 +4287,7 @@ Legacy result facade. Pass run_id to prevent reading a stale latest run.
 
 ```json
 {
+  "additionalProperties": false,
   "properties": {
     "run_id": {
       "anyOf": [
@@ -4430,9 +4302,8 @@ Legacy result facade. Pass run_id to prevent reading a stale latest run.
       "title": "Run Id"
     }
   },
-  "title": "get_test_resultsArguments",
   "type": "object",
-  "additionalProperties": false
+  "title": "get_test_resultsArguments"
 }
 ```
 
@@ -4442,7 +4313,7 @@ Legacy result facade. Pass run_id to prevent reading a stale latest run.
 
 ### `get_test_run`
 
-🟢 83/100 · Risk: 🔴 high
+🟡 68/100 · Risk: 🔴 high
 
 Return the durable JSON snapshot for one exact test run. Fails closed on terminal-invalid evidence: a snapshot claiming ``state == "terminal"`` that doesn't pass ARC-1/ARC-3 validation (an honest zero-match filter, a stalled/unresponsive terminal claim, a corrupted count) comes back as ``PROTOCOL-ERROR|run_id=...|reason=...|snapshot=...`` instead of the raw snapshot -- closes the direct-poll path around ``run_tests_wait``'s own validation. compact=True trims leaf-detail arrays on a non-terminal snapshot (A27) -- use for a tight-cadence poll loop; a terminal snapshot is unaffected.
 
@@ -4454,13 +4325,14 @@ Return the durable JSON snapshot for one exact test run. Fails closed on termina
 | `run_id` | string | ✓ |  |
 
 <details>
-<summary>5 quality issues</summary>
+<summary>6 quality issues</summary>
 
 - **warning**: Tool appears to have side effects but the description does not state them clearly.
 - **warning**: Risky tool lacks a clear usage boundary.
 - **info**: Parameter 'run_id' has no description.
 - **info**: Free-form string parameter 'run_id' has no maxLength.
 - **warning**: outputSchema is missing.
+- **error**: Tool appears to have side effects but is annotated as read-only.
 
 </details>
 
@@ -4469,24 +4341,24 @@ Return the durable JSON snapshot for one exact test run. Fails closed on termina
 
 ```json
 {
+  "additionalProperties": false,
   "properties": {
     "run_id": {
-      "title": "Run Id",
-      "type": "string"
+      "type": "string",
+      "title": "Run Id"
     },
     "compact": {
       "default": false,
-      "title": "Compact",
       "type": "boolean",
+      "title": "Compact",
       "description": "Return a shorter summary instead of the full per-test breakdown"
     }
   },
   "required": [
     "run_id"
   ],
-  "title": "get_test_runArguments",
   "type": "object",
-  "additionalProperties": false
+  "title": "get_test_runArguments"
 }
 ```
 
@@ -4496,7 +4368,7 @@ Return the durable JSON snapshot for one exact test run. Fails closed on termina
 
 ### `get_unity_events`
 
-🟢 89/100 · Risk: 🟡 medium
+🟢 90/100 · Risk: 🟡 medium
 
 List all UnityEvent persistent listeners in the active scene. path: optional scene-path prefix filter (e.g. '/UI' to scan only the UI subtree).
 
@@ -4507,11 +4379,10 @@ List all UnityEvent persistent listeners in the active scene. path: optional sce
 | `path` | any |  | Scene path to target GameObject (e.g. /Parent/Child) |
 
 <details>
-<summary>3 quality issues</summary>
+<summary>2 quality issues</summary>
 
 - **warning**: Object schema has properties but no required list.
 - **warning**: outputSchema is missing.
-- **info**: Tool appears read-only but does not declare readOnlyHint=true.
 
 </details>
 
@@ -4520,6 +4391,7 @@ List all UnityEvent persistent listeners in the active scene. path: optional sce
 
 ```json
 {
+  "additionalProperties": false,
   "properties": {
     "path": {
       "anyOf": [
@@ -4535,9 +4407,8 @@ List all UnityEvent persistent listeners in the active scene. path: optional sce
       "description": "Scene path to target GameObject (e.g. /Parent/Child)"
     }
   },
-  "title": "get_unity_eventsArguments",
   "type": "object",
-  "additionalProperties": false
+  "title": "get_unity_eventsArguments"
 }
 ```
 
@@ -4547,15 +4418,14 @@ List all UnityEvent persistent listeners in the active scene. path: optional sce
 
 ### `get_watches`
 
-🟢 94/100 · Risk: 🟢 low
+🟢 95/100 · Risk: 🟢 low
 
 Get all active watches and recent log entries.
 
 <details>
-<summary>2 quality issues</summary>
+<summary>1 quality issues</summary>
 
 - **warning**: outputSchema is missing.
-- **info**: Tool appears read-only but does not declare readOnlyHint=true.
 
 </details>
 
@@ -4563,7 +4433,7 @@ Get all active watches and recent log entries.
 
 ### `inspect`
 
-🟢 89/100 · Risk: 🟢 low
+🟢 90/100 · Risk: 🟢 low
 
 Get components for multiple objects at once. paths: comma-separated. components: comma-separated types (default: all). find_type: component type to find — populates paths automatically (replaces explicit paths). fields: comma-separated field names to keep across all objects — projects the result to save tokens. full=True: bypass distillation. compress=True: strip default values before transfer.
 
@@ -4579,11 +4449,10 @@ Get components for multiple objects at once. paths: comma-separated. components:
 | `paths` | any |  | Comma-separated scene paths (e.g. '/Player,/Enemy,/Camera') |
 
 <details>
-<summary>3 quality issues</summary>
+<summary>2 quality issues</summary>
 
 - **warning**: Object schema has properties but no required list.
 - **warning**: outputSchema is missing.
-- **info**: Tool appears read-only but does not declare readOnlyHint=true.
 
 </details>
 
@@ -4592,6 +4461,7 @@ Get components for multiple objects at once. paths: comma-separated. components:
 
 ```json
 {
+  "additionalProperties": false,
   "properties": {
     "paths": {
       "anyOf": [
@@ -4634,14 +4504,14 @@ Get components for multiple objects at once. paths: comma-separated. components:
     },
     "full": {
       "default": false,
-      "title": "Full",
       "type": "boolean",
+      "title": "Full",
       "description": "Return raw uncompressed response (bypass distillation)"
     },
     "compress": {
       "default": false,
-      "title": "Compress",
       "type": "boolean",
+      "title": "Compress",
       "description": "Strip fields at their default value before TCP transfer \u2014 reduces response size"
     },
     "find_type": {
@@ -4658,9 +4528,8 @@ Get components for multiple objects at once. paths: comma-separated. components:
       "description": "Component type \u2014 auto-populates paths from all scene objects with this component"
     }
   },
-  "title": "inspectArguments",
   "type": "object",
-  "additionalProperties": false
+  "title": "inspectArguments"
 }
 ```
 
@@ -4670,9 +4539,9 @@ Get components for multiple objects at once. paths: comma-separated. components:
 
 ### `inspect_uitk`
 
-🟢 86/100 · Risk: 🟡 medium
+🟢 87/100 · Risk: 🟡 medium
 
-Inspect the VisualElement tree of a UIDocument or PanelRenderer panel (UI Toolkit only — use `get_component` for UIDocument component fields, use `get_hierarchy` for the scene GameObject tree, use `create_ui` for uGUI Canvas elements). Returns compact text tree with ~N refids; pass ~N to uitk_element as selector. path: scene path to UIDocument or PanelRenderer GameObject (e.g. /HUD), or 'scene' to list all. depth: max traversal depth (default 4; use selector to focus a subtree). selector: start tree from first matching element (name, .class, TypeName, ~refid). filter: show only elements whose name or classes contain this substring. show_unity_private: show #unity-* prefixed elements normally hidden by default. show_style: include non-default computed style values per element.
+Inspect the VisualElement tree of a UIDocument or PanelRenderer panel (UI Toolkit only — use `get_component` for UIDocument component fields, use `get_scene_tree` for the scene GameObject tree, use `create_ui` for uGUI Canvas elements). Returns compact text tree with ~N refids; pass ~N to uitk_element as selector. path: scene path to UIDocument or PanelRenderer GameObject (e.g. /HUD), or 'scene' to list all. depth: max traversal depth (default 4; use selector to focus a subtree). selector: start tree from first matching element (name, .class, TypeName, ~refid). filter: show only elements whose name or classes contain this substring. show_unity_private: show #unity-* prefixed elements normally hidden by default. show_style: include non-default computed style values per element.
 
 **Parameters:**
 
@@ -4686,14 +4555,13 @@ Inspect the VisualElement tree of a UIDocument or PanelRenderer panel (UI Toolki
 | `show_unity_private` | any |  |  |
 
 <details>
-<summary>6 quality issues</summary>
+<summary>5 quality issues</summary>
 
 - **warning**: Object schema has properties but no required list.
 - **info**: Parameter 'selector' has no description.
 - **info**: Parameter 'show_unity_private' has no description.
 - **info**: Parameter 'show_style' has no description.
 - **warning**: outputSchema is missing.
-- **info**: Tool appears read-only but does not declare readOnlyHint=true.
 
 </details>
 
@@ -4702,6 +4570,7 @@ Inspect the VisualElement tree of a UIDocument or PanelRenderer panel (UI Toolki
 
 ```json
 {
+  "additionalProperties": false,
   "properties": {
     "path": {
       "anyOf": [
@@ -4779,9 +4648,8 @@ Inspect the VisualElement tree of a UIDocument or PanelRenderer panel (UI Toolki
       "title": "Show Style"
     }
   },
-  "title": "inspect_uitkArguments",
   "type": "object",
-  "additionalProperties": false
+  "title": "inspect_uitkArguments"
 }
 ```
 
@@ -4824,25 +4692,26 @@ Inspect the VisualElement tree of a UIDocument or PanelRenderer panel (UI Toolki
 
 ```json
 {
+  "additionalProperties": false,
   "properties": {
     "path": {
-      "title": "Path",
       "type": "string",
+      "title": "Path",
       "description": "Scene path to target GameObject (e.g. /Parent/Child)"
     },
     "component": {
-      "title": "Component",
       "type": "string",
+      "title": "Component",
       "description": "Component type name on the target object"
     },
     "method": {
-      "title": "Method",
-      "type": "string"
+      "type": "string",
+      "title": "Method"
     },
     "args": {
       "default": "",
-      "title": "Args",
-      "type": "string"
+      "type": "string",
+      "title": "Args"
     }
   },
   "required": [
@@ -4850,9 +4719,8 @@ Inspect the VisualElement tree of a UIDocument or PanelRenderer panel (UI Toolki
     "component",
     "method"
   ],
-  "title": "invoke_methodArguments",
   "type": "object",
-  "additionalProperties": false
+  "title": "invoke_methodArguments"
 }
 ```
 
@@ -4862,7 +4730,7 @@ Inspect the VisualElement tree of a UIDocument or PanelRenderer panel (UI Toolki
 
 ### `lint_playtest`
 
-🟢 85/100 · Risk: 🔴 high
+🟡 70/100 · Risk: 🔴 high
 
 Static validation for playtest DSL. Read-only — no scene changes. Returns warnings list. Checks: $alias resolution, deprecated ALIAS, unimplemented steps, missing ASSERT_CONSOLE_CLEAN. path: project-relative path to .playtest file. script: inline DSL (mutually exclusive with path).
 
@@ -4874,11 +4742,12 @@ Static validation for playtest DSL. Read-only — no scene changes. Returns warn
 | `script` | any |  | Inline DSL (mutually exclusive with path) |
 
 <details>
-<summary>3 quality issues</summary>
+<summary>4 quality issues</summary>
 
 - **warning**: Tool appears to have side effects but the description does not state them clearly.
 - **warning**: Object schema has properties but no required list.
 - **warning**: outputSchema is missing.
+- **error**: Tool appears to have side effects but is annotated as read-only.
 
 </details>
 
@@ -4887,6 +4756,7 @@ Static validation for playtest DSL. Read-only — no scene changes. Returns warn
 
 ```json
 {
+  "additionalProperties": false,
   "properties": {
     "path": {
       "anyOf": [
@@ -4915,9 +4785,8 @@ Static validation for playtest DSL. Read-only — no scene changes. Returns warn
       "description": "Inline DSL (mutually exclusive with path)"
     }
   },
-  "title": "lint_playtestArguments",
   "type": "object",
-  "additionalProperties": false
+  "title": "lint_playtestArguments"
 }
 ```
 
@@ -4927,7 +4796,7 @@ Static validation for playtest DSL. Read-only — no scene changes. Returns warn
 
 ### `lint_playtest_suite`
 
-🟢 87/100 · Risk: 🟡 medium
+🟢 88/100 · Risk: 🟡 medium
 
 Read-only preflight check across multiple .playtest files. pattern: glob pattern (e.g. 'Playtests/*.playtest') or comma-separated list. suite_path: absolute path to a .suite file (lines = project-relative .playtest paths, # = comment). Returns: aggregated lint report, one block per file.
 
@@ -4939,13 +4808,12 @@ Read-only preflight check across multiple .playtest files. pattern: glob pattern
 | `suite_path` | any |  |  |
 
 <details>
-<summary>5 quality issues</summary>
+<summary>4 quality issues</summary>
 
 - **warning**: Object schema has properties but no required list.
 - **info**: Parameter 'pattern' has no description.
 - **info**: Parameter 'suite_path' has no description.
 - **warning**: outputSchema is missing.
-- **info**: Tool appears read-only but does not declare readOnlyHint=true.
 
 </details>
 
@@ -4954,6 +4822,7 @@ Read-only preflight check across multiple .playtest files. pattern: glob pattern
 
 ```json
 {
+  "additionalProperties": false,
   "properties": {
     "pattern": {
       "anyOf": [
@@ -4980,9 +4849,8 @@ Read-only preflight check across multiple .playtest files. pattern: glob pattern
       "title": "Suite Path"
     }
   },
-  "title": "lint_playtest_suiteArguments",
   "type": "object",
-  "additionalProperties": false
+  "title": "lint_playtest_suiteArguments"
 }
 ```
 
@@ -4992,7 +4860,7 @@ Read-only preflight check across multiple .playtest files. pattern: glob pattern
 
 ### `lint_scene_refs`
 
-🟢 88/100 · Risk: 🔴 high
+🟢 89/100 · Risk: 🔴 high
 
 Read-only linter for scene references in DSL scripts or batch commands. path: project-relative path to .playtest file. snippet: inline DSL or batch commands to lint (mutually exclusive with path). Checks: unresolved aliases, embedded aliases, missing objects, ambiguous names. Returns: 'OK: no issues' or severity-tagged issues (ERROR/WARN) with file:line:token.
 
@@ -5004,12 +4872,11 @@ Read-only linter for scene references in DSL scripts or batch commands. path: pr
 | `snippet` | any |  |  |
 
 <details>
-<summary>4 quality issues</summary>
+<summary>3 quality issues</summary>
 
 - **warning**: Object schema has properties but no required list.
 - **info**: Parameter 'snippet' has no description.
 - **warning**: outputSchema is missing.
-- **info**: Tool appears read-only but does not declare readOnlyHint=true.
 
 </details>
 
@@ -5018,6 +4885,7 @@ Read-only linter for scene references in DSL scripts or batch commands. path: pr
 
 ```json
 {
+  "additionalProperties": false,
   "properties": {
     "path": {
       "anyOf": [
@@ -5045,9 +4913,8 @@ Read-only linter for scene references in DSL scripts or batch commands. path: pr
       "title": "Snippet"
     }
   },
-  "title": "lint_scene_refsArguments",
   "type": "object",
-  "additionalProperties": false
+  "title": "lint_scene_refsArguments"
 }
 ```
 
@@ -5057,7 +4924,7 @@ Read-only linter for scene references in DSL scripts or batch commands. path: pr
 
 ### `lint_ugui`
 
-🟢 89/100 · Risk: 🟡 medium
+🟢 90/100 · Risk: 🟡 medium
 
 Diagnose uGUI problems: missing EventSystem, Canvas without GraphicRaycaster. Use when clicks miss or UI appears broken. Returns compact text: 'ok: 0 issues' or newline-separated warnings. root: scene path to root GameObject to scan (default: scan all loaded scenes).
 
@@ -5068,11 +4935,10 @@ Diagnose uGUI problems: missing EventSystem, Canvas without GraphicRaycaster. Us
 | `root` | any |  | Scene path to scope the tree (omit = whole scene) |
 
 <details>
-<summary>3 quality issues</summary>
+<summary>2 quality issues</summary>
 
 - **warning**: Object schema has properties but no required list.
 - **warning**: outputSchema is missing.
-- **info**: Tool appears read-only but does not declare readOnlyHint=true.
 
 </details>
 
@@ -5081,6 +4947,7 @@ Diagnose uGUI problems: missing EventSystem, Canvas without GraphicRaycaster. Us
 
 ```json
 {
+  "additionalProperties": false,
   "properties": {
     "root": {
       "anyOf": [
@@ -5096,9 +4963,8 @@ Diagnose uGUI problems: missing EventSystem, Canvas without GraphicRaycaster. Us
       "description": "Scene path to scope the tree (omit = whole scene)"
     }
   },
-  "title": "lint_uguiArguments",
   "type": "object",
-  "additionalProperties": false
+  "title": "lint_uguiArguments"
 }
 ```
 
@@ -5108,7 +4974,7 @@ Diagnose uGUI problems: missing EventSystem, Canvas without GraphicRaycaster. Us
 
 ### `lint_uitk`
 
-🟢 88/100 · Risk: 🟡 medium
+🟢 89/100 · Risk: 🟡 medium
 
 Validate a UXML or USS file for structural errors and broken references (use `get_compile_errors` for C# compile errors, use `verify_after_change` for multi-gate scene verification after mutations). Checks: A1 malformed UXML; A2 broken <Style src>; A3 missing <Template src>; A4 unnamed interactive elements; A5 duplicate USS selectors; A6 empty USS rules. fix: reserved for compatibility. True is unsupported and never changes the file. path: Assets/ path to UXML or USS file.
 
@@ -5120,12 +4986,11 @@ Validate a UXML or USS file for structural errors and broken references (use `ge
 | `path` | any |  | Assets/ path to the UXML or USS file to validate |
 
 <details>
-<summary>4 quality issues</summary>
+<summary>3 quality issues</summary>
 
 - **warning**: Object schema has properties but no required list.
 - **info**: Parameter 'fix' has no description.
 - **warning**: outputSchema is missing.
-- **info**: Tool appears read-only but does not declare readOnlyHint=true.
 
 </details>
 
@@ -5134,6 +4999,7 @@ Validate a UXML or USS file for structural errors and broken references (use `ge
 
 ```json
 {
+  "additionalProperties": false,
   "properties": {
     "path": {
       "anyOf": [
@@ -5161,9 +5027,53 @@ Validate a UXML or USS file for structural errors and broken references (use `ge
       "title": "Fix"
     }
   },
-  "title": "lint_uitkArguments",
   "type": "object",
-  "additionalProperties": false
+  "title": "lint_uitkArguments"
+}
+```
+
+</details>
+
+---
+
+### `list_components`
+
+🟢 90/100 · Risk: 🟢 low
+
+List all components on object by instance ID.
+
+**Parameters:**
+
+| Parameter | Type | Required | Description |
+|-----------|------|----------|-------------|
+| `id` | integer | ✓ | Instance ID of the GameObject (integer from get_scene_tree) |
+
+<details>
+<summary>2 quality issues</summary>
+
+- **warning**: Numeric parameter 'id' has no bounds.
+- **warning**: outputSchema is missing.
+
+</details>
+
+<details>
+<summary>JSON Schema</summary>
+
+```json
+{
+  "additionalProperties": false,
+  "properties": {
+    "id": {
+      "type": "integer",
+      "title": "Id",
+      "description": "Instance ID of the GameObject (integer from get_scene_tree)"
+    }
+  },
+  "required": [
+    "id"
+  ],
+  "type": "object",
+  "title": "list_componentsArguments"
 }
 ```
 
@@ -5173,15 +5083,14 @@ Validate a UXML or USS file for structural errors and broken references (use `ge
 
 ### `list_connections`
 
-🟢 94/100 · Risk: 🟢 low
+🟢 95/100 · Risk: 🟢 low
 
 List Unity connection status.
 
 <details>
-<summary>2 quality issues</summary>
+<summary>1 quality issues</summary>
 
 - **warning**: outputSchema is missing.
-- **info**: Tool appears read-only but does not declare readOnlyHint=true.
 
 </details>
 
@@ -5189,7 +5098,7 @@ List Unity connection status.
 
 ### `list_events`
 
-🟢 85/100 · Risk: 🟡 medium
+🟢 86/100 · Risk: 🟡 medium
 
 Read persistent listeners on a UnityEvent field. Use after wire_event to verify. Returns listener details: target path, method name, call state, arg type/value. event: serialized field name — same as wire_event 'event' param (e.g. 'onClick').
 
@@ -5202,7 +5111,7 @@ Read persistent listeners on a UnityEvent field. Use after wire_event to verify.
 | `path` | string | ✓ | Scene path to target GameObject (e.g. /Parent/Child) |
 
 <details>
-<summary>7 quality issues</summary>
+<summary>6 quality issues</summary>
 
 - **info**: Free-form string parameter 'path' has no maxLength.
 - **warning**: Path-like parameter 'path' has no structural constraint.
@@ -5210,7 +5119,6 @@ Read persistent listeners on a UnityEvent field. Use after wire_event to verify.
 - **info**: Parameter 'event' has no description.
 - **info**: Free-form string parameter 'event' has no maxLength.
 - **warning**: outputSchema is missing.
-- **info**: Tool appears read-only but does not declare readOnlyHint=true.
 
 </details>
 
@@ -5219,20 +5127,21 @@ Read persistent listeners on a UnityEvent field. Use after wire_event to verify.
 
 ```json
 {
+  "additionalProperties": false,
   "properties": {
     "path": {
-      "title": "Path",
       "type": "string",
+      "title": "Path",
       "description": "Scene path to target GameObject (e.g. /Parent/Child)"
     },
     "component": {
-      "title": "Component",
       "type": "string",
+      "title": "Component",
       "description": "Component type name on the target object"
     },
     "event": {
-      "title": "Event",
-      "type": "string"
+      "type": "string",
+      "title": "Event"
     }
   },
   "required": [
@@ -5240,9 +5149,8 @@ Read persistent listeners on a UnityEvent field. Use after wire_event to verify.
     "component",
     "event"
   ],
-  "title": "list_eventsArguments",
   "type": "object",
-  "additionalProperties": false
+  "title": "list_eventsArguments"
 }
 ```
 
@@ -5252,15 +5160,14 @@ Read persistent listeners on a UnityEvent field. Use after wire_event to verify.
 
 ### `list_skills`
 
-🟢 94/100 · Risk: 🟢 low
+🟢 95/100 · Risk: 🟢 low
 
 List all saved skills with descriptions and usage counts.
 
 <details>
-<summary>2 quality issues</summary>
+<summary>1 quality issues</summary>
 
 - **warning**: outputSchema is missing.
-- **info**: Tool appears read-only but does not declare readOnlyHint=true.
 
 </details>
 
@@ -5268,15 +5175,14 @@ List all saved skills with descriptions and usage counts.
 
 ### `list_templates`
 
-🟢 94/100 · Risk: 🟢 low
+🟢 95/100 · Risk: 🟢 low
 
 List available scene templates in .claude/templates/.
 
 <details>
-<summary>2 quality issues</summary>
+<summary>1 quality issues</summary>
 
 - **warning**: outputSchema is missing.
-- **info**: Tool appears read-only but does not declare readOnlyHint=true.
 
 </details>
 
@@ -5284,7 +5190,7 @@ List available scene templates in .claude/templates/.
 
 ### `list_test_runs`
 
-🟢 84/100 · Risk: 🟢 low
+🟢 85/100 · Risk: 🟢 low
 
 List recent durable test runs as JSON, newest first.
 
@@ -5295,12 +5201,11 @@ List recent durable test runs as JSON, newest first.
 | `limit` | integer |  | Maximum number of results to return (default: `20`) |
 
 <details>
-<summary>4 quality issues</summary>
+<summary>3 quality issues</summary>
 
 - **warning**: Object schema has properties but no required list.
 - **warning**: Numeric parameter 'limit' has no bounds.
 - **warning**: outputSchema is missing.
-- **info**: Tool appears read-only but does not declare readOnlyHint=true.
 
 </details>
 
@@ -5309,17 +5214,17 @@ List recent durable test runs as JSON, newest first.
 
 ```json
 {
+  "additionalProperties": false,
   "properties": {
     "limit": {
       "default": 20,
-      "title": "Limit",
       "type": "integer",
+      "title": "Limit",
       "description": "Maximum number of results to return"
     }
   },
-  "title": "list_test_runsArguments",
   "type": "object",
-  "additionalProperties": false
+  "title": "list_test_runsArguments"
 }
 ```
 
@@ -5329,15 +5234,14 @@ List recent durable test runs as JSON, newest first.
 
 ### `load_session`
 
-🟢 94/100 · Risk: 🟢 low
+🟢 95/100 · Risk: 🟢 low
 
 Load previous session context beside the current hierarchy.
 
 <details>
-<summary>2 quality issues</summary>
+<summary>1 quality issues</summary>
 
 - **warning**: outputSchema is missing.
-- **info**: Tool appears read-only but does not declare readOnlyHint=true.
 
 </details>
 
@@ -5347,13 +5251,13 @@ Load previous session context beside the current hierarchy.
 
 🟡 77/100 · Risk: 🔴 high
 
-Add or remove a component. Mutates scene. No confirmation required. type: short name (e.g. 'Button') or full namespace (e.g. 'UnityEngine.UI.Button'). no 'enable'/'disable' — use set_property with prop='m_Enabled' for that. action: add|remove.
+Add or remove a component. Mutates scene. No confirmation required. type: short name (e.g. 'Button') or full namespace (e.g. 'UnityEngine.UI.Button'). no 'enable'/'disable' — use set_component_property with prop='m_Enabled' for that. action: add|remove.
 
 **Parameters:**
 
 | Parameter | Type | Required | Description |
 |-----------|------|----------|-------------|
-| `action` | string | ✓ | 'add' or 'remove' — not 'enable'/'disable' (use set_property m_Enabled for that) |
+| `action` | string | ✓ | 'add' or 'remove' — not 'enable'/'disable' (use set_component_property m_Enabled for that) |
 | `path` | string | ✓ | Scene path to the GameObject |
 | `type` | string | ✓ | Component type (short: 'Button' or full namespace: 'UnityEngine.UI.Button') |
 
@@ -5375,21 +5279,22 @@ Add or remove a component. Mutates scene. No confirmation required. type: short 
 
 ```json
 {
+  "additionalProperties": false,
   "properties": {
     "path": {
-      "title": "Path",
       "type": "string",
+      "title": "Path",
       "description": "Scene path to the GameObject"
     },
     "type": {
-      "title": "Type",
       "type": "string",
+      "title": "Type",
       "description": "Component type (short: 'Button' or full namespace: 'UnityEngine.UI.Button')"
     },
     "action": {
-      "title": "Action",
       "type": "string",
-      "description": "'add' or 'remove' \u2014 not 'enable'/'disable' (use set_property m_Enabled for that)"
+      "title": "Action",
+      "description": "'add' or 'remove' \u2014 not 'enable'/'disable' (use set_component_property m_Enabled for that)"
     }
   },
   "required": [
@@ -5397,9 +5302,52 @@ Add or remove a component. Mutates scene. No confirmation required. type: short 
     "type",
     "action"
   ],
-  "title": "manage_componentArguments",
   "type": "object",
-  "additionalProperties": false
+  "title": "manage_componentArguments"
+}
+```
+
+</details>
+
+---
+
+### `mark_console`
+
+🟢 88/100 · Risk: 🟢 low
+
+Create a console watermark. Returns mark_id encoding current timestamp. Pass to get_console_logs_since() to retrieve only logs after this point. Pure Python — no TCP call.
+
+**Parameters:**
+
+| Parameter | Type | Required | Description |
+|-----------|------|----------|-------------|
+| `label` | string |  |  (default: ``) |
+
+<details>
+<summary>4 quality issues</summary>
+
+- **warning**: Object schema has properties but no required list.
+- **info**: Parameter 'label' has no description.
+- **info**: Free-form string parameter 'label' has no maxLength.
+- **warning**: outputSchema is missing.
+
+</details>
+
+<details>
+<summary>JSON Schema</summary>
+
+```json
+{
+  "additionalProperties": false,
+  "properties": {
+    "label": {
+      "default": "",
+      "type": "string",
+      "title": "Label"
+    }
+  },
+  "type": "object",
+  "title": "mark_consoleArguments"
 }
 ```
 
@@ -5450,10 +5398,11 @@ Material asset management (for quick color change use `set_material`). get/set: 
 
 ```json
 {
+  "additionalProperties": false,
   "properties": {
     "action": {
-      "title": "Action",
       "type": "string",
+      "title": "Action",
       "description": "Operation to perform \u2014 see tool docstring for allowed values"
     },
     "path": {
@@ -5584,9 +5533,8 @@ Material asset management (for quick color change use `set_material`). get/set: 
   "required": [
     "action"
   ],
-  "title": "materialArguments",
   "type": "object",
-  "additionalProperties": false
+  "title": "materialArguments"
 }
 ```
 
@@ -5596,7 +5544,7 @@ Material asset management (for quick color change use `set_material`). get/set: 
 
 ### `material_audit`
 
-🟢 87/100 · Risk: 🟢 low
+🟢 88/100 · Risk: 🟢 low
 
 Material/texture scene-wide audit. platform: Android|iOS|Standalone|Default (for compression check). action: summary|materials|textures|duplicates|compression|recommendations.
 
@@ -5608,13 +5556,12 @@ Material/texture scene-wide audit. platform: Android|iOS|Standalone|Default (for
 | `platform` | any |  |  |
 
 <details>
-<summary>5 quality issues</summary>
+<summary>4 quality issues</summary>
 
 - **warning**: Object schema has properties but no required list.
 - **info**: Free-form string parameter 'action' has no maxLength.
 - **info**: Parameter 'platform' has no description.
 - **warning**: outputSchema is missing.
-- **info**: Tool appears read-only but does not declare readOnlyHint=true.
 
 </details>
 
@@ -5623,11 +5570,12 @@ Material/texture scene-wide audit. platform: Android|iOS|Standalone|Default (for
 
 ```json
 {
+  "additionalProperties": false,
   "properties": {
     "action": {
       "default": "summary",
-      "title": "Action",
       "type": "string",
+      "title": "Action",
       "description": "Operation to perform \u2014 see tool docstring for allowed values"
     },
     "platform": {
@@ -5643,9 +5591,8 @@ Material/texture scene-wide audit. platform: Android|iOS|Standalone|Default (for
       "title": "Platform"
     }
   },
-  "title": "material_auditArguments",
   "type": "object",
-  "additionalProperties": false
+  "title": "material_auditArguments"
 }
 ```
 
@@ -5655,15 +5602,14 @@ Material/texture scene-wide audit. platform: Android|iOS|Standalone|Default (for
 
 ### `mcp_status`
 
-🟢 94/100 · Risk: 🟢 low
+🟢 95/100 · Risk: 🟢 low
 
 Compact MCP status: scene, dirty, play/compile state, port, alias count, version — plus Python-side liveness diagnostics (ARC-7 T3) that answer honestly, never raising, when Unity itself is unreachable. liveness: connected | connected-stalled | waking | reconnecting | domain-reloading | dormant | disconnected | unknown
 
 <details>
-<summary>2 quality issues</summary>
+<summary>1 quality issues</summary>
 
 - **warning**: outputSchema is missing.
-- **info**: Tool appears read-only but does not declare readOnlyHint=true.
 
 </details>
 
@@ -5697,10 +5643,11 @@ Execute or list Unity Editor menu items. Note: Edit/ menu items not supported by
 
 ```json
 {
+  "additionalProperties": false,
   "properties": {
     "action": {
-      "title": "Action",
       "type": "string",
+      "title": "Action",
       "description": "Operation to perform \u2014 see tool docstring for allowed values"
     },
     "path": {
@@ -5720,9 +5667,8 @@ Execute or list Unity Editor menu items. Note: Edit/ menu items not supported by
   "required": [
     "action"
   ],
-  "title": "menuArguments",
   "type": "object",
-  "additionalProperties": false
+  "title": "menuArguments"
 }
 ```
 
@@ -5762,20 +5708,21 @@ Execute or list Unity Editor menu items. Note: Edit/ menu items not supported by
 
 ```json
 {
+  "additionalProperties": false,
   "properties": {
     "path": {
-      "title": "Path",
       "type": "string",
+      "title": "Path",
       "description": "Scene path to target GameObject (e.g. /Parent/Child)"
     },
     "position": {
-      "title": "Position",
-      "type": "string"
+      "type": "string",
+      "title": "Position"
     },
     "timeout": {
       "default": 15.0,
-      "title": "Timeout",
       "type": "number",
+      "title": "Timeout",
       "description": "Seconds before giving up (default varies per tool)"
     }
   },
@@ -5783,9 +5730,8 @@ Execute or list Unity Editor menu items. Note: Edit/ menu items not supported by
     "path",
     "position"
   ],
-  "title": "move_toArguments",
   "type": "object",
-  "additionalProperties": false
+  "title": "move_toArguments"
 }
 ```
 
@@ -5839,10 +5785,11 @@ NavMesh queries and management. Bakes or clears NavMesh data for bake/clear acti
 
 ```json
 {
+  "additionalProperties": false,
   "properties": {
     "action": {
-      "title": "Action",
       "type": "string",
+      "title": "Action",
       "description": "Operation to perform \u2014 see tool docstring for allowed values"
     },
     "center": {
@@ -5883,13 +5830,13 @@ NavMesh queries and management. Bakes or clears NavMesh data for bake/clear acti
     },
     "max_distance": {
       "default": 5.0,
-      "title": "Max Distance",
-      "type": "number"
+      "type": "number",
+      "title": "Max Distance"
     },
     "area_mask": {
       "default": -1,
-      "title": "Area Mask",
-      "type": "integer"
+      "type": "integer",
+      "title": "Area Mask"
     },
     "agentRadius": {
       "anyOf": [
@@ -5943,9 +5890,8 @@ NavMesh queries and management. Bakes or clears NavMesh data for bake/clear acti
   "required": [
     "action"
   ],
-  "title": "navmesh_queryArguments",
   "type": "object",
-  "additionalProperties": false
+  "title": "navmesh_queryArguments"
 }
 ```
 
@@ -5955,7 +5901,7 @@ NavMesh queries and management. Bakes or clears NavMesh data for bake/clear acti
 
 ### `object_diff`
 
-🟢 80/100 · Risk: 🟡 medium
+🟢 81/100 · Risk: 🟡 medium
 
 Diff two GameObjects (components, properties, children). Cross-scene: 'SceneA:/Alice'.
 
@@ -5967,7 +5913,7 @@ Diff two GameObjects (components, properties, children). Cross-scene: 'SceneA:/A
 | `path_b` | string | ✓ |  |
 
 <details>
-<summary>8 quality issues</summary>
+<summary>7 quality issues</summary>
 
 - **info**: Parameter 'path_a' has no description.
 - **info**: Free-form string parameter 'path_a' has no maxLength.
@@ -5976,7 +5922,6 @@ Diff two GameObjects (components, properties, children). Cross-scene: 'SceneA:/A
 - **info**: Free-form string parameter 'path_b' has no maxLength.
 - **warning**: Path-like parameter 'path_b' has no structural constraint.
 - **warning**: outputSchema is missing.
-- **info**: Tool appears read-only but does not declare readOnlyHint=true.
 
 </details>
 
@@ -5985,23 +5930,23 @@ Diff two GameObjects (components, properties, children). Cross-scene: 'SceneA:/A
 
 ```json
 {
+  "additionalProperties": false,
   "properties": {
     "path_a": {
-      "title": "Path A",
-      "type": "string"
+      "type": "string",
+      "title": "Path A"
     },
     "path_b": {
-      "title": "Path B",
-      "type": "string"
+      "type": "string",
+      "title": "Path B"
     }
   },
   "required": [
     "path_a",
     "path_b"
   ],
-  "title": "object_diffArguments",
   "type": "object",
-  "additionalProperties": false
+  "title": "object_diffArguments"
 }
 ```
 
@@ -6039,10 +5984,11 @@ Package manager. Adds or removes packages. No confirmation required. action: lis
 
 ```json
 {
+  "additionalProperties": false,
   "properties": {
     "action": {
-      "title": "Action",
       "type": "string",
+      "title": "Action",
       "description": "Operation to perform \u2014 see tool docstring for allowed values"
     },
     "name": {
@@ -6087,9 +6033,8 @@ Package manager. Adds or removes packages. No confirmation required. action: lis
   "required": [
     "action"
   ],
-  "title": "packageArguments",
   "type": "object",
-  "additionalProperties": false
+  "title": "packageArguments"
 }
 ```
 
@@ -6134,15 +6079,16 @@ Particle System. module=main|emission|shape|colorOverLifetime|sizeOverLifetime|v
 
 ```json
 {
+  "additionalProperties": false,
   "properties": {
     "action": {
-      "title": "Action",
       "type": "string",
+      "title": "Action",
       "description": "Operation to perform \u2014 see tool docstring for allowed values"
     },
     "path": {
-      "title": "Path",
       "type": "string",
+      "title": "Path",
       "description": "Scene path to target GameObject (e.g. /Parent/Child)"
     },
     "name": {
@@ -6213,9 +6159,8 @@ Particle System. module=main|emission|shape|colorOverLifetime|sizeOverLifetime|v
     "action",
     "path"
   ],
-  "title": "particleArguments",
   "type": "object",
-  "additionalProperties": false
+  "title": "particleArguments"
 }
 ```
 
@@ -6225,7 +6170,7 @@ Particle System. module=main|emission|shape|colorOverLifetime|sizeOverLifetime|v
 
 ### `permission_prompt`
 
-🟢 80/100 · Risk: 🟢 low
+🟢 81/100 · Risk: 🟢 low
 
 Handle Claude permission prompts via MCP. Registered as --permission-prompt-tool so Claude routes all permission checks here instead of blocking on stdin.
 
@@ -6238,7 +6183,7 @@ Handle Claude permission prompts via MCP. Registered as --permission-prompt-tool
 | `tool_use_id` | string | ✓ |  |
 
 <details>
-<summary>8 quality issues</summary>
+<summary>7 quality issues</summary>
 
 - **info**: Parameter 'tool_name' has no description.
 - **info**: Free-form string parameter 'tool_name' has no maxLength.
@@ -6247,7 +6192,6 @@ Handle Claude permission prompts via MCP. Registered as --permission-prompt-tool
 - **info**: Parameter 'tool_use_id' has no description.
 - **info**: Free-form string parameter 'tool_use_id' has no maxLength.
 - **warning**: outputSchema is missing.
-- **info**: Tool appears read-only but does not declare readOnlyHint=true.
 
 </details>
 
@@ -6256,17 +6200,18 @@ Handle Claude permission prompts via MCP. Registered as --permission-prompt-tool
 
 ```json
 {
+  "additionalProperties": false,
   "properties": {
     "tool_name": {
-      "title": "Tool Name",
-      "type": "string"
+      "type": "string",
+      "title": "Tool Name"
     },
     "input": {
       "title": "Input"
     },
     "tool_use_id": {
-      "title": "Tool Use Id",
-      "type": "string"
+      "type": "string",
+      "title": "Tool Use Id"
     }
   },
   "required": [
@@ -6274,9 +6219,8 @@ Handle Claude permission prompts via MCP. Registered as --permission-prompt-tool
     "input",
     "tool_use_id"
   ],
-  "title": "permission_promptArguments",
   "type": "object",
-  "additionalProperties": false
+  "title": "permission_promptArguments"
 }
 ```
 
@@ -6311,19 +6255,19 @@ Highlight object in Hierarchy and Project, and select it.
 
 ```json
 {
+  "additionalProperties": false,
   "properties": {
     "path": {
-      "title": "Path",
       "type": "string",
+      "title": "Path",
       "description": "Scene path to target GameObject (e.g. /Parent/Child)"
     }
   },
   "required": [
     "path"
   ],
-  "title": "ping_objectArguments",
   "type": "object",
-  "additionalProperties": false
+  "title": "ping_objectArguments"
 }
 ```
 
@@ -6381,10 +6325,11 @@ Prefab. Creates or modifies prefab assets. No confirmation required. action: sav
 
 ```json
 {
+  "additionalProperties": false,
   "properties": {
     "action": {
-      "title": "Action",
       "type": "string",
+      "title": "Action",
       "description": "Operation to perform \u2014 see tool docstring for allowed values"
     },
     "path": {
@@ -6501,8 +6446,8 @@ Prefab. Creates or modifies prefab assets. No confirmation required. action: sav
     },
     "recursive": {
       "default": false,
-      "title": "Recursive",
-      "type": "boolean"
+      "type": "boolean",
+      "title": "Recursive"
     },
     "mode": {
       "anyOf": [
@@ -6570,9 +6515,8 @@ Prefab. Creates or modifies prefab assets. No confirmation required. action: sav
   "required": [
     "action"
   ],
-  "title": "prefabArguments",
   "type": "object",
-  "additionalProperties": false
+  "title": "prefabArguments"
 }
 ```
 
@@ -6624,50 +6568,50 @@ Profile CPU/GPU/memory over time. mode: burst (auto-stop after duration) | manua
 
 ```json
 {
+  "additionalProperties": false,
   "properties": {
     "action": {
-      "title": "Action",
       "type": "string",
+      "title": "Action",
       "description": "Operation to perform \u2014 see tool docstring for allowed values"
     },
     "duration": {
       "default": 5.0,
-      "title": "Duration",
-      "type": "number"
+      "type": "number",
+      "title": "Duration"
     },
     "session": {
       "default": "",
-      "title": "Session",
-      "type": "string"
+      "type": "string",
+      "title": "Session"
     },
     "compare_with": {
       "default": "",
-      "title": "Compare With",
-      "type": "string"
+      "type": "string",
+      "title": "Compare With"
     },
     "focus": {
       "default": "",
-      "title": "Focus",
-      "type": "string"
+      "type": "string",
+      "title": "Focus"
     },
     "mode": {
       "default": "burst",
-      "title": "Mode",
       "type": "string",
+      "title": "Mode",
       "description": "Execution mode \u2014 see tool docstring for allowed values"
     },
     "threshold_ms": {
       "default": 33.3,
-      "title": "Threshold Ms",
-      "type": "number"
+      "type": "number",
+      "title": "Threshold Ms"
     }
   },
   "required": [
     "action"
   ],
-  "title": "profileArguments",
   "type": "object",
-  "additionalProperties": false
+  "title": "profileArguments"
 }
 ```
 
@@ -6709,15 +6653,16 @@ Project settings. Modifies project settings when action=set. No confirmation req
 
 ```json
 {
+  "additionalProperties": false,
   "properties": {
     "action": {
-      "title": "Action",
       "type": "string",
+      "title": "Action",
       "description": "Operation to perform \u2014 see tool docstring for allowed values"
     },
     "target": {
-      "title": "Target",
-      "type": "string"
+      "type": "string",
+      "title": "Target"
     },
     "prop": {
       "anyOf": [
@@ -6775,9 +6720,8 @@ Project settings. Modifies project settings when action=set. No confirmation req
     "action",
     "target"
   ],
-  "title": "project_settingsArguments",
   "type": "object",
-  "additionalProperties": false
+  "title": "project_settingsArguments"
 }
 ```
 
@@ -6787,7 +6731,7 @@ Project settings. Modifies project settings when action=set. No confirmation req
 
 ### `query_state`
 
-🟢 92/100 · Risk: 🟡 medium
+🟢 93/100 · Risk: 🟡 medium
 
 [Play Mode] Snapshot multiple game values in one call. queries: comma-separated 'path|component|field_or_method' triplets. Example: query_state('/GridPlayer|GridPlayer|Score,/GridPlayer|GridPlayer|PosX')
 
@@ -6798,12 +6742,11 @@ Project settings. Modifies project settings when action=set. No confirmation req
 | `queries` | string | ✓ |  |
 
 <details>
-<summary>4 quality issues</summary>
+<summary>3 quality issues</summary>
 
 - **info**: Parameter 'queries' has no description.
 - **info**: Free-form string parameter 'queries' has no maxLength.
 - **warning**: outputSchema is missing.
-- **info**: Tool appears read-only but does not declare readOnlyHint=true.
 
 </details>
 
@@ -6812,18 +6755,18 @@ Project settings. Modifies project settings when action=set. No confirmation req
 
 ```json
 {
+  "additionalProperties": false,
   "properties": {
     "queries": {
-      "title": "Queries",
-      "type": "string"
+      "type": "string",
+      "title": "Queries"
     }
   },
   "required": [
     "queries"
   ],
-  "title": "query_stateArguments",
   "type": "object",
-  "additionalProperties": false
+  "title": "query_stateArguments"
 }
 ```
 
@@ -6876,16 +6819,16 @@ Reconnect to Unity. Port 0 or omitted = auto-discover from port files.
 
 ```json
 {
+  "additionalProperties": false,
   "properties": {
     "port": {
       "default": 0,
-      "title": "Port",
-      "type": "integer"
+      "type": "integer",
+      "title": "Port"
     }
   },
-  "title": "reconnect_unityArguments",
   "type": "object",
-  "additionalProperties": false
+  "title": "reconnect_unityArguments"
 }
 ```
 
@@ -6932,26 +6875,27 @@ References. action: get (outgoing refs)|find_to (reverse search)|remap (remap re
 
 ```json
 {
+  "additionalProperties": false,
   "properties": {
     "action": {
-      "title": "Action",
       "type": "string",
+      "title": "Action",
       "description": "Operation to perform \u2014 see tool docstring for allowed values"
     },
     "path": {
-      "title": "Path",
       "type": "string",
+      "title": "Path",
       "description": "Scene path to target GameObject (e.g. /Parent/Child)"
     },
     "children": {
       "default": false,
-      "title": "Children",
-      "type": "boolean"
+      "type": "boolean",
+      "title": "Children"
     },
     "depth": {
       "default": 1,
-      "title": "Depth",
       "type": "integer",
+      "title": "Depth",
       "description": "Maximum hierarchy depth to traverse"
     },
     "source": {
@@ -6995,9 +6939,8 @@ References. action: get (outgoing refs)|find_to (reverse search)|remap (remap re
     "action",
     "path"
   ],
-  "title": "referencesArguments",
   "type": "object",
-  "additionalProperties": false
+  "title": "referencesArguments"
 }
 ```
 
@@ -7037,15 +6980,16 @@ Delete (or preview) all objects whose XZ pivot is inside the polygon region. Del
 
 ```json
 {
+  "additionalProperties": false,
   "properties": {
     "vertices": {
-      "title": "Vertices",
-      "type": "string"
+      "type": "string",
+      "title": "Vertices"
     },
     "dry_run": {
       "default": true,
-      "title": "Dry Run",
       "type": "boolean",
+      "title": "Dry Run",
       "description": "Preview changes without applying them"
     },
     "filter": {
@@ -7063,16 +7007,15 @@ Delete (or preview) all objects whose XZ pivot is inside the polygon region. Del
     },
     "cap": {
       "default": 50,
-      "title": "Cap",
-      "type": "integer"
+      "type": "integer",
+      "title": "Cap"
     }
   },
   "required": [
     "vertices"
   ],
-  "title": "region_clearArguments",
   "type": "object",
-  "additionalProperties": false
+  "title": "region_clearArguments"
 }
 ```
 
@@ -7082,22 +7025,20 @@ Delete (or preview) all objects whose XZ pivot is inside the polygon region. Del
 
 ### `release_smoke`
 
-🟢 85/100 · Risk: 🟡 medium
+🟢 95/100 · Risk: 🟢 low
 
 Run release readiness checks: status, aliases, compile. Returns PASS/FAIL summary.
 
 <details>
-<summary>3 quality issues</summary>
+<summary>1 quality issues</summary>
 
-- **warning**: Tool appears to have side effects but the description does not state them clearly.
-- **warning**: Risky tool lacks a clear usage boundary.
 - **warning**: outputSchema is missing.
 
 </details>
 
 ---
 
-### `rename_object`
+### `rename_node`
 
 🟢 87/100 · Risk: 🟡 medium
 
@@ -7126,15 +7067,16 @@ Rename a GameObject. Returns new scene path after rename. path: current scene pa
 
 ```json
 {
+  "additionalProperties": false,
   "properties": {
     "path": {
-      "title": "Path",
       "type": "string",
+      "title": "Path",
       "description": "Scene path to target GameObject (e.g. /Parent/Child)"
     },
     "name": {
-      "title": "Name",
       "type": "string",
+      "title": "Name",
       "description": "Name of the GameObject"
     }
   },
@@ -7142,9 +7084,8 @@ Rename a GameObject. Returns new scene path after rename. path: current scene pa
     "path",
     "name"
   ],
-  "title": "rename_objectArguments",
   "type": "object",
-  "additionalProperties": false
+  "title": "rename_nodeArguments"
 }
 ```
 
@@ -7154,7 +7095,7 @@ Rename a GameObject. Returns new scene path after rename. path: current scene pa
 
 ### `render_analyze`
 
-🟢 80/100 · Risk: 🟡 medium
+🟢 90/100 · Risk: 🟡 medium
 
 Rendering analysis. detail: brief (default) | full.  path: optional subtree root. action: stats (draw calls, batches, tris, verts, set-pass from UnityStats)|materials|shaders|overdraw| audit (full rendering health check (all sections, brief))|compare (diff against last baseline snapshot)| batching (SRP Batcher / static / dynamic / GPU instancing analysis)|lights|shadow_audit|probe_audit|light_optimize| frame_debug (per-draw-call data via FrameDebugger reflection (pauses rendering briefly)).
 
@@ -7169,10 +7110,8 @@ Rendering analysis. detail: brief (default) | full.  path: optional subtree root
 | `path` | any |  | Scene path to target GameObject (e.g. /Parent/Child) |
 
 <details>
-<summary>8 quality issues</summary>
+<summary>6 quality issues</summary>
 
-- **warning**: Tool appears to have side effects but the description does not state them clearly.
-- **warning**: Risky tool lacks a clear usage boundary.
 - **info**: Free-form string parameter 'action' has no maxLength.
 - **info**: Parameter 'detail' has no description.
 - **info**: Free-form string parameter 'detail' has no maxLength.
@@ -7187,10 +7126,11 @@ Rendering analysis. detail: brief (default) | full.  path: optional subtree root
 
 ```json
 {
+  "additionalProperties": false,
   "properties": {
     "action": {
-      "title": "Action",
       "type": "string",
+      "title": "Action",
       "description": "Operation to perform \u2014 see tool docstring for allowed values"
     },
     "path": {
@@ -7208,8 +7148,8 @@ Rendering analysis. detail: brief (default) | full.  path: optional subtree root
     },
     "detail": {
       "default": "brief",
-      "title": "Detail",
-      "type": "string"
+      "type": "string",
+      "title": "Detail"
     },
     "baseline_id": {
       "anyOf": [
@@ -7239,9 +7179,76 @@ Rendering analysis. detail: brief (default) | full.  path: optional subtree root
   "required": [
     "action"
   ],
-  "title": "render_analyzeArguments",
   "type": "object",
-  "additionalProperties": false
+  "title": "render_analyzeArguments"
+}
+```
+
+</details>
+
+---
+
+### `reparent_node`
+
+🟢 88/100 · Risk: 🟡 medium
+
+Reparent existing GameObject. parent=null → move to scene root. world_position_stays=True (default): preserves world transform. False: stays local to new parent.
+
+**Parameters:**
+
+| Parameter | Type | Required | Description |
+|-----------|------|----------|-------------|
+| `parent` | any |  | New parent scene path (omit or null = move to scene root) |
+| `path` | string | ✓ | Scene path of the GameObject to reparent |
+| `world_position_stays` | boolean |  | True (default) = preserve world transform; False = keep local transform relative to new parent (default: `True`) |
+
+<details>
+<summary>4 quality issues</summary>
+
+- **info**: Free-form string parameter 'path' has no maxLength.
+- **warning**: Path-like parameter 'path' has no structural constraint.
+- **warning**: outputSchema is missing.
+- **info**: Tool appears read-only but does not declare readOnlyHint=true.
+
+</details>
+
+<details>
+<summary>JSON Schema</summary>
+
+```json
+{
+  "additionalProperties": false,
+  "properties": {
+    "path": {
+      "type": "string",
+      "title": "Path",
+      "description": "Scene path of the GameObject to reparent"
+    },
+    "parent": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Parent",
+      "description": "New parent scene path (omit or null = move to scene root)"
+    },
+    "world_position_stays": {
+      "default": true,
+      "type": "boolean",
+      "title": "World Position Stays",
+      "description": "True (default) = preserve world transform; False = keep local transform relative to new parent"
+    }
+  },
+  "required": [
+    "path"
+  ],
+  "type": "object",
+  "title": "reparent_nodeArguments"
 }
 ```
 
@@ -7251,7 +7258,7 @@ Rendering analysis. detail: brief (default) | full.  path: optional subtree root
 
 ### `resolve_scene_refs`
 
-🟢 92/100 · Risk: 🟡 medium
+🟢 93/100 · Risk: 🟡 medium
 
 Read-only scene reference resolver. refs: comma-separated list of $alias, /path, or t:Type tokens. fields: optional comma-separated field names to check existence on matched component. Returns one tab-aligned line per ref: OK|MISS|AMB + path + details.
 
@@ -7263,12 +7270,11 @@ Read-only scene reference resolver. refs: comma-separated list of $alias, /path,
 | `refs` | string | ✓ |  |
 
 <details>
-<summary>4 quality issues</summary>
+<summary>3 quality issues</summary>
 
 - **info**: Parameter 'refs' has no description.
 - **info**: Free-form string parameter 'refs' has no maxLength.
 - **warning**: outputSchema is missing.
-- **info**: Tool appears read-only but does not declare readOnlyHint=true.
 
 </details>
 
@@ -7277,10 +7283,11 @@ Read-only scene reference resolver. refs: comma-separated list of $alias, /path,
 
 ```json
 {
+  "additionalProperties": false,
   "properties": {
     "refs": {
-      "title": "Refs",
-      "type": "string"
+      "type": "string",
+      "title": "Refs"
     },
     "fields": {
       "anyOf": [
@@ -7299,9 +7306,8 @@ Read-only scene reference resolver. refs: comma-separated list of $alias, /path,
   "required": [
     "refs"
   ],
-  "title": "resolve_scene_refsArguments",
   "type": "object",
-  "additionalProperties": false
+  "title": "resolve_scene_refsArguments"
 }
 ```
 
@@ -7311,7 +7317,7 @@ Read-only scene reference resolver. refs: comma-separated list of $alias, /path,
 
 ### `resolve_test_request`
 
-🟢 83/100 · Risk: 🟡 medium
+🟢 93/100 · Risk: 🟢 low
 
 Resolve a possibly lost start ACK without dispatching another test run.
 
@@ -7322,10 +7328,8 @@ Resolve a possibly lost start ACK without dispatching another test run.
 | `request_id` | string | ✓ |  |
 
 <details>
-<summary>5 quality issues</summary>
+<summary>3 quality issues</summary>
 
-- **warning**: Tool appears to have side effects but the description does not state them clearly.
-- **warning**: Risky tool lacks a clear usage boundary.
 - **info**: Parameter 'request_id' has no description.
 - **info**: Free-form string parameter 'request_id' has no maxLength.
 - **warning**: outputSchema is missing.
@@ -7337,18 +7341,18 @@ Resolve a possibly lost start ACK without dispatching another test run.
 
 ```json
 {
+  "additionalProperties": false,
   "properties": {
     "request_id": {
-      "title": "Request Id",
-      "type": "string"
+      "type": "string",
+      "title": "Request Id"
     }
   },
   "required": [
     "request_id"
   ],
-  "title": "resolve_test_requestArguments",
   "type": "object",
-  "additionalProperties": false
+  "title": "resolve_test_requestArguments"
 }
 ```
 
@@ -7358,7 +7362,7 @@ Resolve a possibly lost start ACK without dispatching another test run.
 
 ### `resolve_tool_schema`
 
-🟢 92/100 · Risk: 🟢 low
+🟢 93/100 · Risk: 🟢 low
 
 Return full parameter schemas for deferred tools. tools=comma-separated names.
 
@@ -7369,12 +7373,11 @@ Return full parameter schemas for deferred tools. tools=comma-separated names.
 | `tools` | string | ✓ |  |
 
 <details>
-<summary>4 quality issues</summary>
+<summary>3 quality issues</summary>
 
 - **info**: Parameter 'tools' has no description.
 - **info**: Free-form string parameter 'tools' has no maxLength.
 - **warning**: outputSchema is missing.
-- **info**: Tool appears read-only but does not declare readOnlyHint=true.
 
 </details>
 
@@ -7383,18 +7386,18 @@ Return full parameter schemas for deferred tools. tools=comma-separated names.
 
 ```json
 {
+  "additionalProperties": false,
   "properties": {
     "tools": {
-      "title": "Tools",
-      "type": "string"
+      "type": "string",
+      "title": "Tools"
     }
   },
   "required": [
     "tools"
   ],
-  "title": "resolve_tool_schemaArguments",
   "type": "object",
-  "additionalProperties": false
+  "title": "resolve_tool_schemaArguments"
 }
 ```
 
@@ -7441,6 +7444,7 @@ Return full parameter schemas for deferred tools. tools=comma-separated names.
 
 ```json
 {
+  "additionalProperties": false,
   "properties": {
     "script": {
       "anyOf": [
@@ -7457,14 +7461,14 @@ Return full parameter schemas for deferred tools. tools=comma-separated names.
     },
     "timeout": {
       "default": 120.0,
-      "title": "Timeout",
       "type": "number",
+      "title": "Timeout",
       "description": "Max seconds to wait for the playtest to finish (default 120)"
     },
     "abort_on_fail": {
       "default": false,
-      "title": "Abort On Fail",
       "type": "boolean",
+      "title": "Abort On Fail",
       "description": "Stop after the first failed step or automatic console failure; remaining steps, including teardown, are skipped"
     },
     "defs": {
@@ -7495,14 +7499,14 @@ Return full parameter schemas for deferred tools. tools=comma-separated names.
     },
     "snapshot_on_failure": {
       "default": false,
-      "title": "Snapshot On Failure",
       "type": "boolean",
+      "title": "Snapshot On Failure",
       "description": "Auto-capture screenshot on first ASSERT failure"
     },
     "fresh": {
       "default": false,
-      "title": "Fresh",
       "type": "boolean",
+      "title": "Fresh",
       "description": "Stop and restart Play Mode before running the script"
     },
     "before_hook": {
@@ -7533,13 +7537,12 @@ Return full parameter schemas for deferred tools. tools=comma-separated names.
     },
     "format": {
       "default": "text",
-      "title": "Format",
-      "type": "string"
+      "type": "string",
+      "title": "Format"
     }
   },
-  "title": "run_playtestArguments",
   "type": "object",
-  "additionalProperties": false
+  "title": "run_playtestArguments"
 }
 ```
 
@@ -7593,6 +7596,7 @@ Run multiple .playtest files sequentially and return a compact matrix. Side effe
 
 ```json
 {
+  "additionalProperties": false,
   "properties": {
     "pattern": {
       "anyOf": [
@@ -7620,33 +7624,33 @@ Run multiple .playtest files sequentially and return a compact matrix. Side effe
     },
     "timeout_per_test": {
       "default": 120.0,
-      "title": "Timeout Per Test",
-      "type": "number"
+      "type": "number",
+      "title": "Timeout Per Test"
     },
     "stop_on_fail": {
       "default": false,
-      "title": "Stop On Fail",
-      "type": "boolean"
+      "type": "boolean",
+      "title": "Stop On Fail"
     },
     "stop_after": {
       "default": true,
-      "title": "Stop After",
-      "type": "boolean"
+      "type": "boolean",
+      "title": "Stop After"
     },
     "auto_play": {
       "default": false,
-      "title": "Auto Play",
-      "type": "boolean"
+      "type": "boolean",
+      "title": "Auto Play"
     },
     "restart_between": {
       "default": false,
-      "title": "Restart Between",
-      "type": "boolean"
+      "type": "boolean",
+      "title": "Restart Between"
     },
     "suite_timeout": {
       "default": 300.0,
-      "title": "Suite Timeout",
-      "type": "number"
+      "type": "number",
+      "title": "Suite Timeout"
     },
     "tag": {
       "anyOf": [
@@ -7661,9 +7665,8 @@ Run multiple .playtest files sequentially and return a compact matrix. Side effe
       "title": "Tag"
     }
   },
-  "title": "run_playtest_suiteArguments",
   "type": "object",
-  "additionalProperties": false
+  "title": "run_playtest_suiteArguments"
 }
 ```
 
@@ -7706,11 +7709,12 @@ Dispatch Unity tests and return their durable identity immediately. A successful
 
 ```json
 {
+  "additionalProperties": false,
   "properties": {
     "mode": {
       "default": "EditMode",
-      "title": "Mode",
       "type": "string",
+      "title": "Mode",
       "description": "Test runner mode: EditMode or PlayMode"
     },
     "filter": {
@@ -7792,9 +7796,8 @@ Dispatch Unity tests and return their durable identity immediately. A successful
       "description": "Comma-separated fully-qualified test names to restrict the run to"
     }
   },
-  "title": "run_testsArguments",
   "type": "object",
-  "additionalProperties": false
+  "title": "run_testsArguments"
 }
 ```
 
@@ -7837,29 +7840,30 @@ Dispatch tests and wait for the exact run to become terminal. Dispatches test ru
 
 ```json
 {
+  "additionalProperties": false,
   "properties": {
     "mode": {
       "default": "EditMode",
-      "title": "Mode",
       "type": "string",
+      "title": "Mode",
       "description": "Test runner mode: EditMode or PlayMode"
     },
     "filter": {
       "default": "",
-      "title": "Filter",
       "type": "string",
+      "title": "Filter",
       "description": "NUnit filter expression (e.g. 'MyNamespace.MyTest')"
     },
     "timeout": {
       "default": 900.0,
-      "title": "Timeout",
       "type": "number",
+      "title": "Timeout",
       "description": "Max seconds to wait for completion (default 900)"
     },
     "poll_interval": {
       "default": 5.0,
-      "title": "Poll Interval",
       "type": "number",
+      "title": "Poll Interval",
       "description": "Seconds between status polls (default 5)"
     },
     "request_id": {
@@ -7876,9 +7880,8 @@ Dispatch tests and wait for the exact run to become terminal. Dispatches test ru
       "description": "Caller-supplied idempotency ID"
     }
   },
-  "title": "run_tests_waitArguments",
   "type": "object",
-  "additionalProperties": false
+  "title": "run_tests_waitArguments"
 }
 ```
 
@@ -7888,7 +7891,7 @@ Dispatch tests and wait for the exact run to become terminal. Dispatches test ru
 
 ### `runtime_snapshot`
 
-🟢 88/100 · Risk: 🟢 low
+🟢 89/100 · Risk: 🟢 low
 
 Snapshot all runtime objects of a given component type. Returns per-object field dump. type: component type name (e.g. 'Rigidbody', 'EnemyController'). name: optional name substring filter. component: component type to serialize (defaults to type). compress: strip default-value fields to reduce response size.
 
@@ -7902,12 +7905,11 @@ Snapshot all runtime objects of a given component type. Returns per-object field
 | `type` | string | ✓ | Component type name (e.g. 'Rigidbody', 'BoxCollider') |
 
 <details>
-<summary>4 quality issues</summary>
+<summary>3 quality issues</summary>
 
 - **warning**: String parameter 'type' appears categorical but has no enum.
 - **info**: Free-form string parameter 'type' has no maxLength.
 - **warning**: outputSchema is missing.
-- **info**: Tool appears read-only but does not declare readOnlyHint=true.
 
 </details>
 
@@ -7916,10 +7918,11 @@ Snapshot all runtime objects of a given component type. Returns per-object field
 
 ```json
 {
+  "additionalProperties": false,
   "properties": {
     "type": {
-      "title": "Type",
       "type": "string",
+      "title": "Type",
       "description": "Component type name (e.g. 'Rigidbody', 'BoxCollider')"
     },
     "name": {
@@ -7950,17 +7953,16 @@ Snapshot all runtime objects of a given component type. Returns per-object field
     },
     "compress": {
       "default": false,
-      "title": "Compress",
       "type": "boolean",
+      "title": "Compress",
       "description": "Strip default values before TCP transfer to reduce response size"
     }
   },
   "required": [
     "type"
   ],
-  "title": "runtime_snapshotArguments",
   "type": "object",
-  "additionalProperties": false
+  "title": "runtime_snapshotArguments"
 }
 ```
 
@@ -8015,19 +8017,20 @@ Save a learned skill (C# code or batch commands) for reuse across sessions. name
 
 ```json
 {
+  "additionalProperties": false,
   "properties": {
     "name": {
-      "title": "Name",
       "type": "string",
+      "title": "Name",
       "description": "File-safe identifier for the learned skill"
     },
     "description": {
-      "title": "Description",
-      "type": "string"
+      "type": "string",
+      "title": "Description"
     },
     "code": {
-      "title": "Code",
       "type": "string",
+      "title": "Code",
       "description": "C# code or batch commands to save as a reusable skill",
       "pattern": "^[\\s\\S]+$"
     }
@@ -8037,9 +8040,8 @@ Save a learned skill (C# code or batch commands) for reuse across sessions. name
     "description",
     "code"
   ],
-  "title": "save_skillArguments",
   "type": "object",
-  "additionalProperties": false
+  "title": "save_skillArguments"
 }
 ```
 
@@ -8075,15 +8077,16 @@ Save C# code as a reusable scene template in .claude/templates/.
 
 ```json
 {
+  "additionalProperties": false,
   "properties": {
     "name": {
-      "title": "Name",
       "type": "string",
+      "title": "Name",
       "description": "File-safe identifier for the reusable scene template"
     },
     "code": {
-      "title": "Code",
       "type": "string",
+      "title": "Code",
       "description": "C# code or batch commands to save as a scene template",
       "pattern": "^[\\s\\S]+$"
     }
@@ -8092,9 +8095,8 @@ Save C# code as a reusable scene template in .claude/templates/.
     "name",
     "code"
   ],
-  "title": "save_templateArguments",
   "type": "object",
-  "additionalProperties": false
+  "title": "save_templateArguments"
 }
 ```
 
@@ -8104,15 +8106,14 @@ Save C# code as a reusable scene template in .claude/templates/.
 
 ### `scan_scene`
 
-🟢 94/100 · Risk: 🟢 low
+🟢 95/100 · Risk: 🟢 low
 
 Scene infrastructure scan: colliders, triggers, audio, lights, rigidbody, canvas, nav. Coverage stats.
 
 <details>
-<summary>2 quality issues</summary>
+<summary>1 quality issues</summary>
 
 - **warning**: outputSchema is missing.
-- **info**: Tool appears read-only but does not declare readOnlyHint=true.
 
 </details>
 
@@ -8148,10 +8149,11 @@ Scene management. path: required for open/open_additive/close/set_active/save_co
 
 ```json
 {
+  "additionalProperties": false,
   "properties": {
     "action": {
-      "title": "Action",
       "type": "string",
+      "title": "Action",
       "description": "Operation: new|open|save|discard|open_additive|close|set_active|list|save_copy"
     },
     "path": {
@@ -8182,16 +8184,15 @@ Scene management. path: required for open/open_additive/close/set_active/save_co
     },
     "include_unsaved": {
       "default": true,
-      "title": "Include Unsaved",
-      "type": "boolean"
+      "type": "boolean",
+      "title": "Include Unsaved"
     }
   },
   "required": [
     "action"
   ],
-  "title": "sceneArguments",
   "type": "object",
-  "additionalProperties": false
+  "title": "sceneArguments"
 }
 ```
 
@@ -8231,29 +8232,29 @@ Pre-flight + plan for safe scene edit. 1. Check Play Mode — reject if playing 
 
 ```json
 {
+  "additionalProperties": false,
   "properties": {
     "goal": {
-      "title": "Goal",
-      "type": "string"
+      "type": "string",
+      "title": "Goal"
     },
     "targets": {
       "default": "",
-      "title": "Targets",
-      "type": "string"
+      "type": "string",
+      "title": "Targets"
     },
     "dry_run": {
       "default": false,
-      "title": "Dry Run",
       "type": "boolean",
+      "title": "Dry Run",
       "description": "False (default) = create plan_id. True = probe pre-flights only, no plan created."
     }
   },
   "required": [
     "goal"
   ],
-  "title": "scene_change_planArguments",
   "type": "object",
-  "additionalProperties": false
+  "title": "scene_change_planArguments"
 }
 ```
 
@@ -8263,15 +8264,14 @@ Pre-flight + plan for safe scene edit. 1. Check Play Mode — reject if playing 
 
 ### `scene_diff`
 
-🟢 94/100 · Risk: 🟢 low
+🟢 95/100 · Risk: 🟢 low
 
 Compare scene with last snapshot. First call saves snapshot. Returns diff: added/removed lines.
 
 <details>
-<summary>2 quality issues</summary>
+<summary>1 quality issues</summary>
 
 - **warning**: outputSchema is missing.
-- **info**: Tool appears read-only but does not declare readOnlyHint=true.
 
 </details>
 
@@ -8306,11 +8306,12 @@ Read/write scene environment: ambient light, fog, skybox, reflections. Props: am
 
 ```json
 {
+  "additionalProperties": false,
   "properties": {
     "action": {
       "default": "get",
-      "title": "Action",
       "type": "string",
+      "title": "Action",
       "description": "Operation to perform \u2014 see tool docstring for allowed values"
     },
     "prop": {
@@ -8340,9 +8341,8 @@ Read/write scene environment: ambient light, fog, skybox, reflections. Props: am
       "description": "New value to set"
     }
   },
-  "title": "scene_environmentArguments",
   "type": "object",
-  "additionalProperties": false
+  "title": "scene_environmentArguments"
 }
 ```
 
@@ -8352,7 +8352,7 @@ Read/write scene environment: ambient light, fog, skybox, reflections. Props: am
 
 ### `scene_health`
 
-🟢 87/100 · Risk: 🟢 low
+🟢 88/100 · Risk: 🟢 low
 
 Scene hierarchy/health audit. focus: all | hierarchy | naming | duplicates | origins | missing | empty | disabled Returns severity-tagged findings: CRITICAL/WARNING/INFO/OK per check.
 
@@ -8363,13 +8363,12 @@ Scene hierarchy/health audit. focus: all | hierarchy | naming | duplicates | ori
 | `focus` | string |  |  (default: `all`) |
 
 <details>
-<summary>5 quality issues</summary>
+<summary>4 quality issues</summary>
 
 - **warning**: Object schema has properties but no required list.
 - **info**: Parameter 'focus' has no description.
 - **info**: Free-form string parameter 'focus' has no maxLength.
 - **warning**: outputSchema is missing.
-- **info**: Tool appears read-only but does not declare readOnlyHint=true.
 
 </details>
 
@@ -8378,16 +8377,16 @@ Scene hierarchy/health audit. focus: all | hierarchy | naming | duplicates | ori
 
 ```json
 {
+  "additionalProperties": false,
   "properties": {
     "focus": {
       "default": "all",
-      "title": "Focus",
-      "type": "string"
+      "type": "string",
+      "title": "Focus"
     }
   },
-  "title": "scene_healthArguments",
   "type": "object",
-  "additionalProperties": false
+  "title": "scene_healthArguments"
 }
 ```
 
@@ -8431,7 +8430,7 @@ Capture screenshot (file path); describe= -> Haiku text (15-100x fewer tokens), 
 - **warning**: Numeric parameter 'width' has no bounds.
 - **warning**: Numeric parameter 'height' has no bounds.
 - **warning**: outputSchema is missing.
-- **warning**: Tool card is about 3459 characters.
+- **warning**: Tool card is about 3457 characters.
 
 </details>
 
@@ -8440,17 +8439,18 @@ Capture screenshot (file path); describe= -> Haiku text (15-100x fewer tokens), 
 
 ```json
 {
+  "additionalProperties": false,
   "properties": {
     "width": {
       "default": 640,
-      "title": "Width",
       "type": "integer",
+      "title": "Width",
       "description": "Image width in pixels (default 640)"
     },
     "height": {
       "default": 480,
-      "title": "Height",
       "type": "integer",
+      "title": "Height",
       "description": "Image height in pixels (default 480)"
     },
     "camera": {
@@ -8507,8 +8507,8 @@ Capture screenshot (file path); describe= -> Haiku text (15-100x fewer tokens), 
     },
     "raw": {
       "default": false,
-      "title": "Raw",
       "type": "boolean",
+      "title": "Raw",
       "description": "Force returning file path even when describe= is set"
     },
     "zoom": {
@@ -8629,9 +8629,8 @@ Capture screenshot (file path); describe= -> Haiku text (15-100x fewer tokens), 
       "description": "Frame + highlight annotation by ID (auto-sets camera=annotation_frame)"
     }
   },
-  "title": "screenshotArguments",
   "type": "object",
-  "additionalProperties": false
+  "title": "screenshotArguments"
 }
 ```
 
@@ -8674,22 +8673,23 @@ Save screenshot as baseline for visual regression. name: file-safe identifier.
 
 ```json
 {
+  "additionalProperties": false,
   "properties": {
     "name": {
       "default": "default",
-      "title": "Name",
       "type": "string",
+      "title": "Name",
       "description": "File-safe baseline identifier (not a GameObject name; no '/', '\\', or '..')"
     },
     "width": {
       "default": 640,
-      "title": "Width",
-      "type": "integer"
+      "type": "integer",
+      "title": "Width"
     },
     "height": {
       "default": 480,
-      "title": "Height",
-      "type": "integer"
+      "type": "integer",
+      "title": "Height"
     },
     "camera": {
       "anyOf": [
@@ -8704,9 +8704,8 @@ Save screenshot as baseline for visual regression. name: file-safe identifier.
       "title": "Camera"
     }
   },
-  "title": "screenshot_baselineArguments",
   "type": "object",
-  "additionalProperties": false
+  "title": "screenshot_baselineArguments"
 }
 ```
 
@@ -8754,22 +8753,23 @@ Compare current screenshot with saved baseline. mode: auto (pixel->escalate), pi
 
 ```json
 {
+  "additionalProperties": false,
   "properties": {
     "name": {
       "default": "default",
-      "title": "Name",
       "type": "string",
+      "title": "Name",
       "description": "File-safe saved-baseline identifier (not a GameObject name; no '/', '\\', or '..')"
     },
     "width": {
       "default": 640,
-      "title": "Width",
-      "type": "integer"
+      "type": "integer",
+      "title": "Width"
     },
     "height": {
       "default": 480,
-      "title": "Height",
-      "type": "integer"
+      "type": "integer",
+      "title": "Height"
     },
     "camera": {
       "anyOf": [
@@ -8785,8 +8785,8 @@ Compare current screenshot with saved baseline. mode: auto (pixel->escalate), pi
     },
     "mode": {
       "default": "auto",
-      "title": "Mode",
       "type": "string",
+      "title": "Mode",
       "description": "Execution mode \u2014 see tool docstring for allowed values"
     },
     "question": {
@@ -8802,9 +8802,8 @@ Compare current screenshot with saved baseline. mode: auto (pixel->escalate), pi
       "title": "Question"
     }
   },
-  "title": "screenshot_compareArguments",
   "type": "object",
-  "additionalProperties": false
+  "title": "screenshot_compareArguments"
 }
 ```
 
@@ -8845,10 +8844,11 @@ ScriptableObject. get/set: path. set/create fields: \n-separated prop=value pair
 
 ```json
 {
+  "additionalProperties": false,
   "properties": {
     "action": {
-      "title": "Action",
       "type": "string",
+      "title": "Action",
       "description": "Operation to perform \u2014 see tool docstring for allowed values"
     },
     "path": {
@@ -8933,9 +8933,8 @@ ScriptableObject. get/set: path. set/create fields: \n-separated prop=value pair
   "required": [
     "action"
   ],
-  "title": "scriptable_objectArguments",
   "type": "object",
-  "additionalProperties": false
+  "title": "scriptable_objectArguments"
 }
 ```
 
@@ -8945,7 +8944,7 @@ ScriptableObject. get/set: path. set/create fields: \n-separated prop=value pair
 
 ### `search_scene`
 
-🟢 88/100 · Risk: 🟡 medium
+🟢 89/100 · Risk: 🟡 medium
 
 Search scene objects. Syntax: name text, t:Component, tag=Tag, layer=N, active=bool. Combine with spaces. root: scope search to subtree (path or None for whole scene). limit: max results (default 50; 0=unlimited). scene: filter to a single scene by name (multi-scene only).
 
@@ -8959,12 +8958,11 @@ Search scene objects. Syntax: name text, t:Component, tag=Tag, layer=N, active=b
 | `scene` | any |  | Filter to a single scene by name (multi-scene only) |
 
 <details>
-<summary>4 quality issues</summary>
+<summary>3 quality issues</summary>
 
 - **info**: Free-form string parameter 'query' has no maxLength.
 - **warning**: Numeric parameter 'limit' has no bounds.
 - **warning**: outputSchema is missing.
-- **info**: Tool appears read-only but does not declare readOnlyHint=true.
 
 </details>
 
@@ -8973,10 +8971,11 @@ Search scene objects. Syntax: name text, t:Component, tag=Tag, layer=N, active=b
 
 ```json
 {
+  "additionalProperties": false,
   "properties": {
     "query": {
-      "title": "Query",
       "type": "string",
+      "title": "Query",
       "description": "Syntax: 'name text', 't:Component', 'tag=Tag', 'layer=N', 'active=bool' \u2014 combine with spaces"
     },
     "root": {
@@ -8994,8 +8993,8 @@ Search scene objects. Syntax: name text, t:Component, tag=Tag, layer=N, active=b
     },
     "limit": {
       "default": 50,
-      "title": "Limit",
       "type": "integer",
+      "title": "Limit",
       "description": "Max results (default 50; 0 = unlimited)"
     },
     "scene": {
@@ -9015,9 +9014,8 @@ Search scene objects. Syntax: name text, t:Component, tag=Tag, layer=N, active=b
   "required": [
     "query"
   ],
-  "title": "search_sceneArguments",
   "type": "object",
-  "additionalProperties": false
+  "title": "search_sceneArguments"
 }
 ```
 
@@ -9027,7 +9025,7 @@ Search scene objects. Syntax: name text, t:Component, tag=Tag, layer=N, active=b
 
 ### `serialized_field_rename_audit`
 
-🟢 82/100 · Risk: 🟢 low
+🟢 83/100 · Risk: 🟢 low
 
 Audit [SerializeField] rename safety. type: fully-qualified or simple component type name (e.g. 'MyNamespace.PlayerStats'). old_field: field name as it exists in serialized assets. new_field: renamed field name in current C# source. include: comma-separated scan targets (prefabs,scenes,scriptable_objects). Returns: has_formerly_serialized_as, stale_assets, safe_to_remove_attribute, recommended_actions.
 
@@ -9041,7 +9039,7 @@ Audit [SerializeField] rename safety. type: fully-qualified or simple component 
 | `type` | string | ✓ | Component type name (e.g. 'Rigidbody', 'BoxCollider') |
 
 <details>
-<summary>10 quality issues</summary>
+<summary>9 quality issues</summary>
 
 - **warning**: String parameter 'type' appears categorical but has no enum.
 - **info**: Free-form string parameter 'type' has no maxLength.
@@ -9052,7 +9050,6 @@ Audit [SerializeField] rename safety. type: fully-qualified or simple component 
 - **info**: Parameter 'include' has no description.
 - **info**: Free-form string parameter 'include' has no maxLength.
 - **warning**: outputSchema is missing.
-- **info**: Tool appears read-only but does not declare readOnlyHint=true.
 
 </details>
 
@@ -9061,24 +9058,25 @@ Audit [SerializeField] rename safety. type: fully-qualified or simple component 
 
 ```json
 {
+  "additionalProperties": false,
   "properties": {
     "type": {
-      "title": "Type",
       "type": "string",
+      "title": "Type",
       "description": "Component type name (e.g. 'Rigidbody', 'BoxCollider')"
     },
     "old_field": {
-      "title": "Old Field",
-      "type": "string"
+      "type": "string",
+      "title": "Old Field"
     },
     "new_field": {
-      "title": "New Field",
-      "type": "string"
+      "type": "string",
+      "title": "New Field"
     },
     "include": {
       "default": "prefabs,scenes,scriptable_objects",
-      "title": "Include",
-      "type": "string"
+      "type": "string",
+      "title": "Include"
     }
   },
   "required": [
@@ -9086,9 +9084,8 @@ Audit [SerializeField] rename safety. type: fully-qualified or simple component 
     "old_field",
     "new_field"
   ],
-  "title": "serialized_field_rename_auditArguments",
   "type": "object",
-  "additionalProperties": false
+  "title": "serialized_field_rename_auditArguments"
 }
 ```
 
@@ -9125,15 +9122,16 @@ Set GameObject active/inactive.
 
 ```json
 {
+  "additionalProperties": false,
   "properties": {
     "path": {
-      "title": "Path",
       "type": "string",
+      "title": "Path",
       "description": "Scene path to the GameObject"
     },
     "active": {
-      "title": "Active",
       "type": "boolean",
+      "title": "Active",
       "description": "True to activate, False to deactivate"
     }
   },
@@ -9141,9 +9139,118 @@ Set GameObject active/inactive.
     "path",
     "active"
   ],
-  "title": "set_activeArguments",
   "type": "object",
-  "additionalProperties": false
+  "title": "set_activeArguments"
+}
+```
+
+</details>
+
+---
+
+### `set_component_property`
+
+🟡 72/100 · Risk: 🟡 medium
+
+Set component property (Edit Mode, SerializedObject — for Play Mode use `invoke_method` or `execute_code`). find_type: component type — bulk-sets prop on all matching objects without specifying paths. For GO rename use rename_node(). ObjectReference: scene path (/Player), asset path (Assets/X.mat), sub-asset (Assets/X.fbx::ClipName), &ref (e.g. &1) or $hexId (legacy), #instanceID (legacy), or 'null'. dry_run=True shows what would change without applying. ref_component_type: when value is a plain scene path and the field expects a specific Component type (e.g. 'BoxCollider'), appends '::TypeName' to the value so C# resolves the correct component. Ignored when value already contains '::'. effects: mutates scene via SerializedObject, creates an undo entry. Verify with get_component after.
+
+**Parameters:**
+
+| Parameter | Type | Required | Description |
+|-----------|------|----------|-------------|
+| `component` | string |  | Component type (empty string = Transform) (default: ``) |
+| `dry_run` | boolean |  | Show what would change without applying (safe preview) (default: `False`) |
+| `find_type` | any |  | Component type — bulk-sets prop on ALL scene objects with this component (no path needed) |
+| `path` | any |  | Scene path to the GameObject (e.g. /Player/Body) |
+| `prop` | string |  | Property name as shown in Inspector (e.g. 'mass', 'localPosition.x') (default: ``) |
+| `ref_component_type` | any |  |  |
+| `value` | any |  | New value. ObjectReference: scene path (/Player), asset path (Assets/X.mat), sub-asset (Assets/X.fbx::ClipName), &ref... |
+
+<details>
+<summary>8 quality issues</summary>
+
+- **warning**: Tool appears to have side effects but the description does not state them clearly.
+- **warning**: Risky tool lacks a clear usage boundary.
+- **warning**: Object schema has properties but no required list.
+- **info**: Free-form string parameter 'component' has no maxLength.
+- **info**: Free-form string parameter 'prop' has no maxLength.
+- **warning**: Schema node has no type.
+- **info**: Parameter 'ref_component_type' has no description.
+- **warning**: outputSchema is missing.
+
+</details>
+
+<details>
+<summary>JSON Schema</summary>
+
+```json
+{
+  "additionalProperties": false,
+  "properties": {
+    "path": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Path",
+      "description": "Scene path to the GameObject (e.g. /Player/Body)"
+    },
+    "component": {
+      "default": "",
+      "type": "string",
+      "title": "Component",
+      "description": "Component type (empty string = Transform)"
+    },
+    "prop": {
+      "default": "",
+      "type": "string",
+      "title": "Prop",
+      "description": "Property name as shown in Inspector (e.g. 'mass', 'localPosition.x')"
+    },
+    "value": {
+      "default": null,
+      "title": "Value",
+      "description": "New value. ObjectReference: scene path (/Player), asset path (Assets/X.mat), sub-asset (Assets/X.fbx::ClipName), &ref (e.g. &1) or $hexId (legacy), #instanceID (legacy), or 'null'"
+    },
+    "dry_run": {
+      "default": false,
+      "type": "boolean",
+      "title": "Dry Run",
+      "description": "Show what would change without applying (safe preview)"
+    },
+    "find_type": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Find Type",
+      "description": "Component type \u2014 bulk-sets prop on ALL scene objects with this component (no path needed)"
+    },
+    "ref_component_type": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Ref Component Type"
+    }
+  },
+  "type": "object",
+  "title": "set_component_propertyArguments"
 }
 ```
 
@@ -9179,18 +9286,18 @@ Override LLM profiles for sampling features. Format: feature:model,turns,timeout
 
 ```json
 {
+  "additionalProperties": false,
   "properties": {
     "config": {
-      "title": "Config",
-      "type": "string"
+      "type": "string",
+      "title": "Config"
     }
   },
   "required": [
     "config"
   ],
-  "title": "set_llm_configArguments",
   "type": "object",
-  "additionalProperties": false
+  "title": "set_llm_configArguments"
 }
 ```
 
@@ -9231,15 +9338,16 @@ Set scene object material color (for full asset management use `material`). colo
 
 ```json
 {
+  "additionalProperties": false,
   "properties": {
     "path": {
-      "title": "Path",
       "type": "string",
+      "title": "Path",
       "description": "Scene path to target GameObject (e.g. /Parent/Child)"
     },
     "color": {
-      "title": "Color",
-      "type": "string"
+      "type": "string",
+      "title": "Color"
     },
     "shader": {
       "anyOf": [
@@ -9258,78 +9366,8 @@ Set scene object material color (for full asset management use `material`). colo
     "path",
     "color"
   ],
-  "title": "set_materialArguments",
   "type": "object",
-  "additionalProperties": false
-}
-```
-
-</details>
-
----
-
-### `set_parent`
-
-🟡 79/100 · Risk: 🟡 medium
-
-Reparent existing GameObject. parent=null → move to scene root. world_position_stays=True (default): preserves world transform. False: stays local to new parent.
-
-**Parameters:**
-
-| Parameter | Type | Required | Description |
-|-----------|------|----------|-------------|
-| `parent` | any |  | New parent scene path (omit or null = move to scene root) |
-| `path` | string | ✓ | Scene path of the GameObject to reparent |
-| `world_position_stays` | boolean |  | True (default) = preserve world transform; False = keep local transform relative to new parent (default: `True`) |
-
-<details>
-<summary>5 quality issues</summary>
-
-- **warning**: Tool appears to have side effects but the description does not state them clearly.
-- **warning**: Risky tool lacks a clear usage boundary.
-- **info**: Free-form string parameter 'path' has no maxLength.
-- **warning**: Path-like parameter 'path' has no structural constraint.
-- **warning**: outputSchema is missing.
-
-</details>
-
-<details>
-<summary>JSON Schema</summary>
-
-```json
-{
-  "properties": {
-    "path": {
-      "title": "Path",
-      "type": "string",
-      "description": "Scene path of the GameObject to reparent"
-    },
-    "parent": {
-      "anyOf": [
-        {
-          "type": "string"
-        },
-        {
-          "type": "null"
-        }
-      ],
-      "default": null,
-      "title": "Parent",
-      "description": "New parent scene path (omit or null = move to scene root)"
-    },
-    "world_position_stays": {
-      "default": true,
-      "title": "World Position Stays",
-      "type": "boolean",
-      "description": "True (default) = preserve world transform; False = keep local transform relative to new parent"
-    }
-  },
-  "required": [
-    "path"
-  ],
-  "title": "set_parentArguments",
-  "type": "object",
-  "additionalProperties": false
+  "title": "set_materialArguments"
 }
 ```
 
@@ -9368,134 +9406,24 @@ Set multiple properties on ONE object. For multiple objects, use configure_objec
 
 ```json
 {
+  "additionalProperties": false,
   "properties": {
     "path": {
-      "title": "Path",
       "type": "string",
+      "title": "Path",
       "description": "Scene path to target GameObject (e.g. /Parent/Child)"
     },
     "props": {
-      "title": "Props",
-      "type": "string"
+      "type": "string",
+      "title": "Props"
     }
   },
   "required": [
     "path",
     "props"
   ],
-  "title": "set_propertiesArguments",
   "type": "object",
-  "additionalProperties": false
-}
-```
-
-</details>
-
----
-
-### `set_property`
-
-🟡 72/100 · Risk: 🟡 medium
-
-Set component property (Edit Mode, SerializedObject — for Play Mode use `invoke_method` or `execute_code`). find_type: component type — bulk-sets prop on all matching objects without specifying paths. For GO rename use rename_object(). ObjectReference: scene path (/Player), asset path (Assets/X.mat), sub-asset (Assets/X.fbx::ClipName), &ref (e.g. &1) or $hexId (legacy), #instanceID (legacy), or 'null'. dry_run=True shows what would change without applying. ref_component_type: when value is a plain scene path and the field expects a specific Component type (e.g. 'BoxCollider'), appends '::TypeName' to the value so C# resolves the correct component. Ignored when value already contains '::'. effects: mutates scene via SerializedObject, creates an undo entry. Verify with get_component after.
-
-**Parameters:**
-
-| Parameter | Type | Required | Description |
-|-----------|------|----------|-------------|
-| `component` | string |  | Component type (empty string = Transform) (default: ``) |
-| `dry_run` | boolean |  | Show what would change without applying (safe preview) (default: `False`) |
-| `find_type` | any |  | Component type — bulk-sets prop on ALL scene objects with this component (no path needed) |
-| `path` | any |  | Scene path to the GameObject (e.g. /Player/Body) |
-| `prop` | string |  | Property name as shown in Inspector (e.g. 'mass', 'localPosition.x') (default: ``) |
-| `ref_component_type` | any |  |  |
-| `value` | any |  | New value. ObjectReference: scene path (/Player), asset path (Assets/X.mat), sub-asset (Assets/X.fbx::ClipName), &ref... |
-
-<details>
-<summary>8 quality issues</summary>
-
-- **warning**: Tool appears to have side effects but the description does not state them clearly.
-- **warning**: Risky tool lacks a clear usage boundary.
-- **warning**: Object schema has properties but no required list.
-- **info**: Free-form string parameter 'component' has no maxLength.
-- **info**: Free-form string parameter 'prop' has no maxLength.
-- **warning**: Schema node has no type.
-- **info**: Parameter 'ref_component_type' has no description.
-- **warning**: outputSchema is missing.
-
-</details>
-
-<details>
-<summary>JSON Schema</summary>
-
-```json
-{
-  "properties": {
-    "path": {
-      "anyOf": [
-        {
-          "type": "string"
-        },
-        {
-          "type": "null"
-        }
-      ],
-      "default": null,
-      "title": "Path",
-      "description": "Scene path to the GameObject (e.g. /Player/Body)"
-    },
-    "component": {
-      "default": "",
-      "title": "Component",
-      "type": "string",
-      "description": "Component type (empty string = Transform)"
-    },
-    "prop": {
-      "default": "",
-      "title": "Prop",
-      "type": "string",
-      "description": "Property name as shown in Inspector (e.g. 'mass', 'localPosition.x')"
-    },
-    "value": {
-      "default": null,
-      "title": "Value",
-      "description": "New value. ObjectReference: scene path (/Player), asset path (Assets/X.mat), sub-asset (Assets/X.fbx::ClipName), &ref (e.g. &1) or $hexId (legacy), #instanceID (legacy), or 'null'"
-    },
-    "dry_run": {
-      "default": false,
-      "title": "Dry Run",
-      "type": "boolean",
-      "description": "Show what would change without applying (safe preview)"
-    },
-    "find_type": {
-      "anyOf": [
-        {
-          "type": "string"
-        },
-        {
-          "type": "null"
-        }
-      ],
-      "default": null,
-      "title": "Find Type",
-      "description": "Component type \u2014 bulk-sets prop on ALL scene objects with this component (no path needed)"
-    },
-    "ref_component_type": {
-      "anyOf": [
-        {
-          "type": "string"
-        },
-        {
-          "type": "null"
-        }
-      ],
-      "default": null,
-      "title": "Ref Component Type"
-    }
-  },
-  "title": "set_propertyArguments",
-  "type": "object",
-  "additionalProperties": false
+  "title": "set_propertiesArguments"
 }
 ```
 
@@ -9538,25 +9466,26 @@ Apply delta to numeric property. delta: +5, -0.5, (+1,2,0). Returns: old → new
 
 ```json
 {
+  "additionalProperties": false,
   "properties": {
     "path": {
-      "title": "Path",
       "type": "string",
+      "title": "Path",
       "description": "Scene path to target GameObject (e.g. /Parent/Child)"
     },
     "component": {
-      "title": "Component",
       "type": "string",
+      "title": "Component",
       "description": "Component type name on the target object"
     },
     "prop": {
-      "title": "Prop",
       "type": "string",
+      "title": "Prop",
       "description": "Property name as shown in Inspector (e.g. 'mass', 'localPosition.x')"
     },
     "delta": {
-      "title": "Delta",
-      "type": "string"
+      "type": "string",
+      "title": "Delta"
     }
   },
   "required": [
@@ -9565,9 +9494,8 @@ Apply delta to numeric property. delta: +5, -0.5, (+1,2,0). Returns: old → new
     "prop",
     "delta"
   ],
-  "title": "set_property_deltaArguments",
   "type": "object",
-  "additionalProperties": false
+  "title": "set_property_deltaArguments"
 }
 ```
 
@@ -9617,10 +9545,11 @@ Set RectTransform. anchor: stretch|center|top-left|top-right|bottom-left|bottom-
 
 ```json
 {
+  "additionalProperties": false,
   "properties": {
     "path": {
-      "title": "Path",
       "type": "string",
+      "title": "Path",
       "description": "Scene path to target GameObject (e.g. /Parent/Child)"
     },
     "anchor": {
@@ -9711,9 +9640,8 @@ Set RectTransform. anchor: stretch|center|top-left|top-right|bottom-left|bottom-
   "required": [
     "path"
   ],
-  "title": "set_rectArguments",
   "type": "object",
-  "additionalProperties": false
+  "title": "set_rectArguments"
 }
 ```
 
@@ -9751,15 +9679,16 @@ Set sibling index of a GameObject within its parent. index=0 moves to first chil
 
 ```json
 {
+  "additionalProperties": false,
   "properties": {
     "path": {
-      "title": "Path",
       "type": "string",
+      "title": "Path",
       "description": "Scene path to target GameObject (e.g. /Parent/Child)"
     },
     "index": {
-      "title": "Index",
       "type": "integer",
+      "title": "Index",
       "description": "Zero-based index"
     }
   },
@@ -9767,9 +9696,8 @@ Set sibling index of a GameObject within its parent. index=0 moves to first chil
     "path",
     "index"
   ],
-  "title": "set_sibling_indexArguments",
   "type": "object",
-  "additionalProperties": false
+  "title": "set_sibling_indexArguments"
 }
 ```
 
@@ -9805,18 +9733,18 @@ Create+configure multiple objects in one call. One per line: name [primitive=X] 
 
 ```json
 {
+  "additionalProperties": false,
   "properties": {
     "specs": {
-      "title": "Specs",
-      "type": "string"
+      "type": "string",
+      "title": "Specs"
     }
   },
   "required": [
     "specs"
   ],
-  "title": "setup_objectsArguments",
   "type": "object",
-  "additionalProperties": false
+  "title": "setup_objectsArguments"
 }
 ```
 
@@ -9888,7 +9816,7 @@ Read or write shader assets (.shader / .shadergraph). Creates or modifies shader
 - **info**: Parameter 'v_gap' has no description.
 - **warning**: outputSchema is missing.
 - **warning**: Tool appears destructive but lacks destructiveHint=true.
-- **warning**: Tool card is about 4075 characters.
+- **warning**: Tool card is about 4073 characters.
 
 </details>
 
@@ -9897,15 +9825,16 @@ Read or write shader assets (.shader / .shadergraph). Creates or modifies shader
 
 ```json
 {
+  "additionalProperties": false,
   "properties": {
     "action": {
-      "title": "Action",
       "type": "string",
+      "title": "Action",
       "description": "Operation to perform \u2014 see tool docstring for allowed values"
     },
     "path": {
-      "title": "Path",
       "type": "string",
+      "title": "Path",
       "description": "Project asset path to a .shader or .shadergraph file"
     },
     "target": {
@@ -10206,9 +10135,8 @@ Read or write shader assets (.shader / .shadergraph). Creates or modifies shader
     "action",
     "path"
   ],
-  "title": "shaderArguments",
   "type": "object",
-  "additionalProperties": false
+  "title": "shaderArguments"
 }
 ```
 
@@ -10243,18 +10171,18 @@ Build scene objects from natural language description using MCP sampling + execu
 
 ```json
 {
+  "additionalProperties": false,
   "properties": {
     "description": {
-      "title": "Description",
-      "type": "string"
+      "type": "string",
+      "title": "Description"
     }
   },
   "required": [
     "description"
   ],
-  "title": "smart_buildArguments",
   "type": "object",
-  "additionalProperties": false
+  "title": "smart_buildArguments"
 }
 ```
 
@@ -10264,7 +10192,7 @@ Build scene objects from natural language description using MCP sampling + execu
 
 ### `snapshot`
 
-🟢 84/100 · Risk: 🟡 medium
+🟢 85/100 · Risk: 🟡 medium
 
 Capture or compare object state.  path: Object path ("/Enemy_01") label: Snapshot label ("before", "after") compare: Label to diff against (empty = capture only)  Returns:     Capture: "snapshot 'label' saved (N fields)"     Compare: structured diff or error if compare label missing
 
@@ -10277,7 +10205,7 @@ Capture or compare object state.  path: Object path ("/Enemy_01") label: Snapsho
 | `path` | string | ✓ | Scene path to target GameObject (e.g. /Parent/Child) |
 
 <details>
-<summary>8 quality issues</summary>
+<summary>7 quality issues</summary>
 
 - **info**: Free-form string parameter 'path' has no maxLength.
 - **warning**: Path-like parameter 'path' has no structural constraint.
@@ -10286,7 +10214,6 @@ Capture or compare object state.  path: Object path ("/Enemy_01") label: Snapsho
 - **info**: Parameter 'compare' has no description.
 - **info**: Free-form string parameter 'compare' has no maxLength.
 - **warning**: outputSchema is missing.
-- **info**: Tool appears read-only but does not declare readOnlyHint=true.
 
 </details>
 
@@ -10295,29 +10222,29 @@ Capture or compare object state.  path: Object path ("/Enemy_01") label: Snapsho
 
 ```json
 {
+  "additionalProperties": false,
   "properties": {
     "path": {
-      "title": "Path",
       "type": "string",
+      "title": "Path",
       "description": "Scene path to target GameObject (e.g. /Parent/Child)"
     },
     "label": {
       "default": "default",
-      "title": "Label",
-      "type": "string"
+      "type": "string",
+      "title": "Label"
     },
     "compare": {
       "default": "",
-      "title": "Compare",
-      "type": "string"
+      "type": "string",
+      "title": "Compare"
     }
   },
   "required": [
     "path"
   ],
-  "title": "snapshotArguments",
   "type": "object",
-  "additionalProperties": false
+  "title": "snapshotArguments"
 }
 ```
 
@@ -10327,7 +10254,7 @@ Capture or compare object state.  path: Object path ("/Enemy_01") label: Snapsho
 
 ### `spatial_query`
 
-🟢 84/100 · Risk: 🟡 medium
+🟢 85/100 · Risk: 🟡 medium
 
 Spatial queries. action: nearest (find closest object (optionally filtered by component name))| in_front_of (position in front of object at distance)| objects_in_radius (list all objects within radius; path is optional when center='x,y,z' is given)| bounds_info (detailed bounds/dimensions of object)| raycast (cast ray from path/pos to target, returns hits sorted by distance)| spatial_map (ASCII grid map of objects in XZ plane; cell_size in meters)| objects_in_polygon (objects whose XZ pivot is inside a polygon; vertices='x1,z1;x2,z2;...' (>=3 pairs) or a previously defined region_id (always validated); cap=max results (default 50)).
 
@@ -10349,7 +10276,7 @@ Spatial queries. action: nearest (find closest object (optionally filtered by co
 | `vertices` | any |  |  |
 
 <details>
-<summary>12 quality issues</summary>
+<summary>11 quality issues</summary>
 
 - **info**: Free-form string parameter 'action' has no maxLength.
 - **info**: Parameter 'target' has no description.
@@ -10362,7 +10289,6 @@ Spatial queries. action: nearest (find closest object (optionally filtered by co
 - **info**: Parameter 'region_id' has no description.
 - **info**: Parameter 'cap' has no description.
 - **warning**: outputSchema is missing.
-- **info**: Tool appears read-only but does not declare readOnlyHint=true.
 
 </details>
 
@@ -10371,10 +10297,11 @@ Spatial queries. action: nearest (find closest object (optionally filtered by co
 
 ```json
 {
+  "additionalProperties": false,
   "properties": {
     "action": {
-      "title": "Action",
       "type": "string",
+      "title": "Action",
       "description": "Operation to perform \u2014 see tool docstring for allowed values"
     },
     "path": {
@@ -10515,9 +10442,67 @@ Spatial queries. action: nearest (find closest object (optionally filtered by co
   "required": [
     "action"
   ],
-  "title": "spatial_queryArguments",
   "type": "object",
-  "additionalProperties": false
+  "title": "spatial_queryArguments"
+}
+```
+
+</details>
+
+---
+
+### `sync_compilation`
+
+🟢 82/100 · Risk: 🟡 medium
+
+Refresh Unity and await its matching compile cycle within one timeout.  resolve=True resolves packages first; bump=True increments the plugin patch version once per connection and implies resolve. 'sync clean' means the observed cycle completed without captured errors; it is not a hash proof that every source file was compiled. Timeout does not cancel Unity effects.
+
+**Parameters:**
+
+| Parameter | Type | Required | Description |
+|-----------|------|----------|-------------|
+| `bump` | boolean |  |  (default: `False`) |
+| `resolve` | boolean |  |  (default: `False`) |
+| `timeout` | number |  | Seconds before giving up (default varies per tool) (default: `120.0`) |
+
+<details>
+<summary>6 quality issues</summary>
+
+- **warning**: Object schema has properties but no required list.
+- **info**: Parameter 'resolve' has no description.
+- **info**: Parameter 'bump' has no description.
+- **warning**: Numeric parameter 'timeout' has no bounds.
+- **warning**: outputSchema is missing.
+- **info**: Tool appears read-only but does not declare readOnlyHint=true.
+
+</details>
+
+<details>
+<summary>JSON Schema</summary>
+
+```json
+{
+  "additionalProperties": false,
+  "properties": {
+    "resolve": {
+      "default": false,
+      "type": "boolean",
+      "title": "Resolve"
+    },
+    "bump": {
+      "default": false,
+      "type": "boolean",
+      "title": "Bump"
+    },
+    "timeout": {
+      "default": 120.0,
+      "type": "number",
+      "title": "Timeout",
+      "description": "Seconds before giving up (default varies per tool)"
+    }
+  },
+  "type": "object",
+  "title": "sync_compilationArguments"
 }
 ```
 
@@ -10556,80 +10541,21 @@ Overwrite PlaytestConfig.asset aliases from a .defs text file. defs: project-rel
 
 ```json
 {
+  "additionalProperties": false,
   "properties": {
     "defs": {
       "default": "Assets/PlaytestDefs/farm_core.defs",
-      "title": "Defs",
-      "type": "string"
+      "type": "string",
+      "title": "Defs"
     },
     "asset": {
       "default": "Assets/Configs/PlaytestConfig.asset",
-      "title": "Asset",
-      "type": "string"
+      "type": "string",
+      "title": "Asset"
     }
   },
-  "title": "sync_playtest_aliases_from_defsArguments",
   "type": "object",
-  "additionalProperties": false
-}
-```
-
-</details>
-
----
-
-### `sync_unity`
-
-🟢 82/100 · Risk: 🟡 medium
-
-Refresh Unity and await its matching compile cycle within one timeout.  resolve=True resolves packages first; bump=True increments the plugin patch version once per connection and implies resolve. 'sync clean' means the observed cycle completed without captured errors; it is not a hash proof that every source file was compiled. Timeout does not cancel Unity effects.
-
-**Parameters:**
-
-| Parameter | Type | Required | Description |
-|-----------|------|----------|-------------|
-| `bump` | boolean |  |  (default: `False`) |
-| `resolve` | boolean |  |  (default: `False`) |
-| `timeout` | number |  | Seconds before giving up (default varies per tool) (default: `120.0`) |
-
-<details>
-<summary>6 quality issues</summary>
-
-- **warning**: Object schema has properties but no required list.
-- **info**: Parameter 'resolve' has no description.
-- **info**: Parameter 'bump' has no description.
-- **warning**: Numeric parameter 'timeout' has no bounds.
-- **warning**: outputSchema is missing.
-- **info**: Tool appears read-only but does not declare readOnlyHint=true.
-
-</details>
-
-<details>
-<summary>JSON Schema</summary>
-
-```json
-{
-  "properties": {
-    "resolve": {
-      "default": false,
-      "title": "Resolve",
-      "type": "boolean"
-    },
-    "bump": {
-      "default": false,
-      "title": "Bump",
-      "type": "boolean"
-    },
-    "timeout": {
-      "default": 120.0,
-      "title": "Timeout",
-      "type": "number",
-      "description": "Seconds before giving up (default varies per tool)"
-    }
-  },
-  "title": "sync_unityArguments",
-  "type": "object",
-  "additionalProperties": false
+  "title": "sync_playtest_aliases_from_defsArguments"
 }
 ```
 
@@ -10678,35 +10604,36 @@ Refresh Unity and await its matching compile cycle within one timeout.  resolve=
 
 ```json
 {
+  "additionalProperties": false,
   "properties": {
     "path": {
-      "title": "Path",
       "type": "string",
+      "title": "Path",
       "description": "Scene path to target GameObject (e.g. /Parent/Child)"
     },
     "position": {
-      "title": "Position",
-      "type": "string"
+      "type": "string",
+      "title": "Position"
     },
     "checks_before": {
       "default": "",
-      "title": "Checks Before",
-      "type": "string"
+      "type": "string",
+      "title": "Checks Before"
     },
     "checks_after": {
       "default": "",
-      "title": "Checks After",
-      "type": "string"
+      "type": "string",
+      "title": "Checks After"
     },
     "wait_after": {
       "default": 0.5,
-      "title": "Wait After",
-      "type": "number"
+      "type": "number",
+      "title": "Wait After"
     },
     "timeout": {
       "default": 15.0,
-      "title": "Timeout",
       "type": "number",
+      "title": "Timeout",
       "description": "Seconds before giving up (default varies per tool)"
     }
   },
@@ -10714,9 +10641,8 @@ Refresh Unity and await its matching compile cycle within one timeout.  resolve=
     "path",
     "position"
   ],
-  "title": "test_stepArguments",
   "type": "object",
-  "additionalProperties": false
+  "title": "test_stepArguments"
 }
 ```
 
@@ -10784,15 +10710,16 @@ Unity Timeline (PlayableDirector / TimelineAsset). Use for multi-track cinematic
 
 ```json
 {
+  "additionalProperties": false,
   "properties": {
     "path": {
-      "title": "Path",
       "type": "string",
+      "title": "Path",
       "description": "Scene path to target GameObject (e.g. /Parent/Child)"
     },
     "action": {
-      "title": "Action",
       "type": "string",
+      "title": "Action",
       "description": "Operation to perform \u2014 see tool docstring for allowed values"
     },
     "track": {
@@ -11007,9 +10934,8 @@ Unity Timeline (PlayableDirector / TimelineAsset). Use for multi-track cinematic
     "path",
     "action"
   ],
-  "title": "timelineArguments",
   "type": "object",
-  "additionalProperties": false
+  "title": "timelineArguments"
 }
 ```
 
@@ -11051,15 +10977,16 @@ Move or copy a GameObject to another loaded scene. target_scene: destination sce
 
 ```json
 {
+  "additionalProperties": false,
   "properties": {
     "path": {
-      "title": "Path",
       "type": "string",
+      "title": "Path",
       "description": "Scene path to target GameObject (e.g. /Parent/Child)"
     },
     "action": {
-      "title": "Action",
       "type": "string",
+      "title": "Action",
       "description": "Operation to perform \u2014 see tool docstring for allowed values"
     },
     "target_scene": {
@@ -11089,17 +11016,16 @@ Move or copy a GameObject to another loaded scene. target_scene: destination sce
     },
     "world_position_stays": {
       "default": true,
-      "title": "World Position Stays",
-      "type": "boolean"
+      "type": "boolean",
+      "title": "World Position Stays"
     }
   },
   "required": [
     "path",
     "action"
   ],
-  "title": "transfer_objectArguments",
   "type": "object",
-  "additionalProperties": false
+  "title": "transfer_objectArguments"
 }
 ```
 
@@ -11139,10 +11065,11 @@ Convert NL intent to Unity UI hierarchy. Templates bypass Haiku. template: hud|m
 
 ```json
 {
+  "additionalProperties": false,
   "properties": {
     "intent": {
-      "title": "Intent",
-      "type": "string"
+      "type": "string",
+      "title": "Intent"
     },
     "parent": {
       "anyOf": [
@@ -11171,17 +11098,16 @@ Convert NL intent to Unity UI hierarchy. Templates bypass Haiku. template: hud|m
     },
     "dry_run": {
       "default": false,
-      "title": "Dry Run",
       "type": "boolean",
+      "title": "Dry Run",
       "description": "Preview changes without applying them"
     }
   },
   "required": [
     "intent"
   ],
-  "title": "ui_intentArguments",
   "type": "object",
-  "additionalProperties": false
+  "title": "ui_intentArguments"
 }
 ```
 
@@ -11193,7 +11119,7 @@ Convert NL intent to Unity UI hierarchy. Templates bypass Haiku. template: hud|m
 
 🟢 80/100 · Risk: 🔴 high
 
-Mutate or query a VisualElement in a UIDocument or PanelRenderer host (use inspect_uitk to find elements first, then pass ~N ref for zero-token addressing; use set_property for serialized component fields on the UIDocument GameObject; use create_ui for uGUI Canvas elements). Element addressing priority: ref (~N from inspect_uitk) → name → selector (CSS class/type). path: scene path to UIDocument or PanelRenderer GameObject (e.g. /HUD). ref: ~N refid from inspect_uitk (highest priority, stale after re-inspect or domain reload). selector: CSS selector — .class-name, TypeName, or element name. name: element name (equivalent to bare name in selector). value: value to write (for set_style/add_class). property: CSS property name for set_style/get_style. class_name: USS class name for add_class/remove_class (no leading dot). warn: set_style/add_class/remove_class/enable/disable in Play Mode — change not persisted.  action: query (find elements)|get (read value/text)|set_style|add_class|remove_class|get_style|enable|disable.
+Mutate or query a VisualElement in a UIDocument or PanelRenderer host (use inspect_uitk to find elements first, then pass ~N ref for zero-token addressing; use set_component_property for serialized component fields on the UIDocument GameObject; use create_ui for uGUI Canvas elements). Element addressing priority: ref (~N from inspect_uitk) → name → selector (CSS class/type). path: scene path to UIDocument or PanelRenderer GameObject (e.g. /HUD). ref: ~N refid from inspect_uitk (highest priority, stale after re-inspect or domain reload). selector: CSS selector — .class-name, TypeName, or element name. name: element name (equivalent to bare name in selector). value: value to write (for set_style/add_class). property: CSS property name for set_style/get_style. class_name: USS class name for add_class/remove_class (no leading dot). warn: set_style/add_class/remove_class/enable/disable in Play Mode — change not persisted.  action: query (find elements)|get (read value/text)|set_style|add_class|remove_class|get_style|enable|disable.
 
 **Parameters:**
 
@@ -11227,6 +11153,7 @@ Mutate or query a VisualElement in a UIDocument or PanelRenderer host (use inspe
 
 ```json
 {
+  "additionalProperties": false,
   "properties": {
     "action": {
       "enum": [
@@ -11239,8 +11166,8 @@ Mutate or query a VisualElement in a UIDocument or PanelRenderer host (use inspe
         "enable",
         "disable"
       ],
-      "title": "Action",
       "type": "string",
+      "title": "Action",
       "description": "Operation to perform \u2014 see tool docstring for allowed values"
     },
     "path": {
@@ -11334,9 +11261,8 @@ Mutate or query a VisualElement in a UIDocument or PanelRenderer host (use inspe
   "required": [
     "action"
   ],
-  "title": "uitk_elementArguments",
   "type": "object",
-  "additionalProperties": false
+  "title": "uitk_elementArguments"
 }
 ```
 
@@ -11381,7 +11307,7 @@ Read or edit a UXML or USS asset file. action=read is read-only. Side effect: ev
 - **info**: Parameter 'attrs' has no description.
 - **warning**: outputSchema is missing.
 - **warning**: Tool appears destructive but lacks destructiveHint=true.
-- **warning**: Tool card is about 2876 characters.
+- **warning**: Tool card is about 2874 characters.
 
 </details>
 
@@ -11390,10 +11316,11 @@ Read or edit a UXML or USS asset file. action=read is read-only. Side effect: ev
 
 ```json
 {
+  "additionalProperties": false,
   "properties": {
     "path": {
-      "title": "Path",
       "type": "string",
+      "title": "Path",
       "description": "Assets/ path to a .uxml or .uss project file; Library/ and Packages/ are rejected"
     },
     "action": {
@@ -11412,8 +11339,8 @@ Read or edit a UXML or USS asset file. action=read is read-only. Side effect: ev
         "remove-rule",
         "revert"
       ],
-      "title": "Action",
       "type": "string",
+      "title": "Action",
       "description": "Operation to perform \u2014 see tool docstring for allowed values"
     },
     "content": {
@@ -11531,9 +11458,8 @@ Read or edit a UXML or USS asset file. action=read is read-only. Side effect: ev
   "required": [
     "path"
   ],
-  "title": "uitk_fileArguments",
   "type": "object",
-  "additionalProperties": false
+  "title": "uitk_fileArguments"
 }
 ```
 
@@ -11578,20 +11504,21 @@ Generate a UXML + USS file pair from a natural-language UI description. Side eff
 
 ```json
 {
+  "additionalProperties": false,
   "properties": {
     "intent": {
-      "title": "Intent",
-      "type": "string"
+      "type": "string",
+      "title": "Intent"
     },
     "name": {
-      "title": "Name",
       "type": "string",
+      "title": "Name",
       "description": "Base asset filename without extension (for <name>.uxml and <name>.uss)"
     },
     "path": {
       "default": "Assets/UI",
-      "title": "Path",
       "type": "string",
+      "title": "Path",
       "description": "Project asset output folder for the generated UXML/USS pair (default Assets/UI)"
     },
     "attach_to": {
@@ -11620,8 +11547,8 @@ Generate a UXML + USS file pair from a natural-language UI description. Side eff
     },
     "dry_run": {
       "default": false,
-      "title": "Dry Run",
       "type": "boolean",
+      "title": "Dry Run",
       "description": "Preview changes without applying them"
     }
   },
@@ -11629,9 +11556,8 @@ Generate a UXML + USS file pair from a natural-language UI description. Side eff
     "intent",
     "name"
   ],
-  "title": "uitk_intentArguments",
   "type": "object",
-  "additionalProperties": false
+  "title": "uitk_intentArguments"
 }
 ```
 
@@ -11639,7 +11565,7 @@ Generate a UXML + USS file pair from a natural-language UI description. Side eff
 
 ---
 
-### `undo_last`
+### `undo`
 
 🟢 83/100 · Risk: 🟡 medium
 
@@ -11667,16 +11593,16 @@ Undo the last N AI turns in the Unity Undo stack. Default: 1. warn: file-system 
 
 ```json
 {
+  "additionalProperties": false,
   "properties": {
     "turns": {
       "default": 1,
-      "title": "Turns",
-      "type": "integer"
+      "type": "integer",
+      "title": "Turns"
     }
   },
-  "title": "undo_lastArguments",
   "type": "object",
-  "additionalProperties": false
+  "title": "undoArguments"
 }
 ```
 
@@ -11686,7 +11612,7 @@ Undo the last N AI turns in the Unity Undo stack. Default: 1. warn: file-system 
 
 ### `unwire_event`
 
-🟢 81/100 · Risk: 🔴 high
+🟢 86/100 · Risk: 🔴 high
 
 Remove persistent listener(s) from UnityEvent. Mutates scene. No confirmation required. index: remove specific entry (0-based). Omit to clear all.
 
@@ -11700,7 +11626,7 @@ Remove persistent listener(s) from UnityEvent. Mutates scene. No confirmation re
 | `path` | string | ✓ | Scene path to target GameObject (e.g. /Parent/Child) |
 
 <details>
-<summary>7 quality issues</summary>
+<summary>6 quality issues</summary>
 
 - **info**: Free-form string parameter 'path' has no maxLength.
 - **warning**: Path-like parameter 'path' has no structural constraint.
@@ -11708,7 +11634,6 @@ Remove persistent listener(s) from UnityEvent. Mutates scene. No confirmation re
 - **info**: Parameter 'event' has no description.
 - **info**: Free-form string parameter 'event' has no maxLength.
 - **warning**: outputSchema is missing.
-- **warning**: Tool appears destructive but lacks destructiveHint=true.
 
 </details>
 
@@ -11717,20 +11642,21 @@ Remove persistent listener(s) from UnityEvent. Mutates scene. No confirmation re
 
 ```json
 {
+  "additionalProperties": false,
   "properties": {
     "path": {
-      "title": "Path",
       "type": "string",
+      "title": "Path",
       "description": "Scene path to target GameObject (e.g. /Parent/Child)"
     },
     "component": {
-      "title": "Component",
       "type": "string",
+      "title": "Component",
       "description": "Component type name on the target object"
     },
     "event": {
-      "title": "Event",
-      "type": "string"
+      "type": "string",
+      "title": "Event"
     },
     "index": {
       "anyOf": [
@@ -11751,9 +11677,8 @@ Remove persistent listener(s) from UnityEvent. Mutates scene. No confirmation re
     "component",
     "event"
   ],
-  "title": "unwire_eventArguments",
   "type": "object",
-  "additionalProperties": false
+  "title": "unwire_eventArguments"
 }
 ```
 
@@ -11790,10 +11715,11 @@ Execute a previously saved skill. params: comma-separated key=value for substitu
 
 ```json
 {
+  "additionalProperties": false,
   "properties": {
     "name": {
-      "title": "Name",
       "type": "string",
+      "title": "Name",
       "description": "Saved learned-skill identifier from list_skills"
     },
     "params": {
@@ -11812,9 +11738,8 @@ Execute a previously saved skill. params: comma-separated key=value for substitu
   "required": [
     "name"
   ],
-  "title": "use_skillArguments",
   "type": "object",
-  "additionalProperties": false
+  "title": "use_skillArguments"
 }
 ```
 
@@ -11824,7 +11749,7 @@ Execute a previously saved skill. params: comma-separated key=value for substitu
 
 ### `validate_playtest_aliases`
 
-🟢 85/100 · Risk: 🟡 medium
+🟢 86/100 · Risk: 🟡 medium
 
 Compare alias .defs text file vs PlaytestConfig.asset. Reports missing/extra/changed. defs: project-relative path to .defs file (default: Assets/PlaytestDefs/farm_core.defs). asset: asset path to PlaytestConfig (default: Assets/Configs/PlaytestConfig.asset). Returns 'ok: N aliases in sync' when identical, or a diff report.
 
@@ -11836,7 +11761,7 @@ Compare alias .defs text file vs PlaytestConfig.asset. Reports missing/extra/cha
 | `defs` | string |  |  (default: `Assets/PlaytestDefs/farm_core.defs`) |
 
 <details>
-<summary>7 quality issues</summary>
+<summary>6 quality issues</summary>
 
 - **warning**: Object schema has properties but no required list.
 - **info**: Parameter 'defs' has no description.
@@ -11844,7 +11769,6 @@ Compare alias .defs text file vs PlaytestConfig.asset. Reports missing/extra/cha
 - **info**: Parameter 'asset' has no description.
 - **info**: Free-form string parameter 'asset' has no maxLength.
 - **warning**: outputSchema is missing.
-- **info**: Tool appears read-only but does not declare readOnlyHint=true.
 
 </details>
 
@@ -11853,21 +11777,21 @@ Compare alias .defs text file vs PlaytestConfig.asset. Reports missing/extra/cha
 
 ```json
 {
+  "additionalProperties": false,
   "properties": {
     "defs": {
       "default": "Assets/PlaytestDefs/farm_core.defs",
-      "title": "Defs",
-      "type": "string"
+      "type": "string",
+      "title": "Defs"
     },
     "asset": {
       "default": "Assets/Configs/PlaytestConfig.asset",
-      "title": "Asset",
-      "type": "string"
+      "type": "string",
+      "title": "Asset"
     }
   },
-  "title": "validate_playtest_aliasesArguments",
   "type": "object",
-  "additionalProperties": false
+  "title": "validate_playtest_aliasesArguments"
 }
 ```
 
@@ -11877,9 +11801,9 @@ Compare alias .defs text file vs PlaytestConfig.asset. Reports missing/extra/cha
 
 ### `validate_references`
 
-🟢 81/100 · Risk: 🟡 medium
+🟢 82/100 · Risk: 🟡 medium
 
-Validate all ObjectReference fields under path recursively. Returns [ERROR]/[MISSING] for broken refs. Summary: "N ERROR, M OK". Use depth=1 for quick top-level scan, depth=3-5 for full subtree. verbose=True also shows [OK] lines (off by default to save tokens). ignore_optional=True skips fields marked [Optional] (reduces noise).
+Validate all ObjectReference fields under path recursively. Returns JSON with integer missing_refs and errors. The total includes missing refs. The details field retains [ERROR]/[MISSING] lines and the human-readable summary. Use path=/ to scan the active scene. Use depth=1 for quick top-level scan, depth=3-5 for full subtree. verbose=True also shows [OK] lines (off by default to save tokens). ignore_optional=True skips fields marked [Optional] (reduces noise).
 
 **Parameters:**
 
@@ -11891,7 +11815,7 @@ Validate all ObjectReference fields under path recursively. Returns [ERROR]/[MIS
 | `verbose` | boolean |  |  (default: `False`) |
 
 <details>
-<summary>7 quality issues</summary>
+<summary>6 quality issues</summary>
 
 - **info**: Free-form string parameter 'path' has no maxLength.
 - **warning**: Path-like parameter 'path' has no structural constraint.
@@ -11899,7 +11823,6 @@ Validate all ObjectReference fields under path recursively. Returns [ERROR]/[MIS
 - **info**: Parameter 'verbose' has no description.
 - **info**: Parameter 'ignore_optional' has no description.
 - **warning**: outputSchema is missing.
-- **info**: Tool appears read-only but does not declare readOnlyHint=true.
 
 </details>
 
@@ -11908,35 +11831,35 @@ Validate all ObjectReference fields under path recursively. Returns [ERROR]/[MIS
 
 ```json
 {
+  "additionalProperties": false,
   "properties": {
     "path": {
-      "title": "Path",
       "type": "string",
+      "title": "Path",
       "description": "Scene path to target GameObject (e.g. /Parent/Child)"
     },
     "depth": {
       "default": 3,
-      "title": "Depth",
       "type": "integer",
+      "title": "Depth",
       "description": "Maximum hierarchy depth to traverse"
     },
     "verbose": {
       "default": false,
-      "title": "Verbose",
-      "type": "boolean"
+      "type": "boolean",
+      "title": "Verbose"
     },
     "ignore_optional": {
       "default": false,
-      "title": "Ignore Optional",
-      "type": "boolean"
+      "type": "boolean",
+      "title": "Ignore Optional"
     }
   },
   "required": [
     "path"
   ],
-  "title": "validate_referencesArguments",
   "type": "object",
-  "additionalProperties": false
+  "title": "validate_referencesArguments"
 }
 ```
 
@@ -11946,7 +11869,7 @@ Validate all ObjectReference fields under path recursively. Returns [ERROR]/[MIS
 
 ### `validate_triggers`
 
-🟡 73/100 · Risk: 🟡 medium
+🟢 83/100 · Risk: 🟡 medium
 
 Check 3D trigger/collider overlaps. Warns if triggers closer than min_distance meters.
 
@@ -11958,10 +11881,8 @@ Check 3D trigger/collider overlaps. Warns if triggers closer than min_distance m
 | `root` | string |  | Scene path to scope the tree (omit = whole scene) (default: `/`) |
 
 <details>
-<summary>7 quality issues</summary>
+<summary>5 quality issues</summary>
 
-- **warning**: Tool appears to have side effects but the description does not state them clearly.
-- **warning**: Risky tool lacks a clear usage boundary.
 - **warning**: Object schema has properties but no required list.
 - **info**: Free-form string parameter 'root' has no maxLength.
 - **info**: Parameter 'min_distance' has no description.
@@ -11975,22 +11896,22 @@ Check 3D trigger/collider overlaps. Warns if triggers closer than min_distance m
 
 ```json
 {
+  "additionalProperties": false,
   "properties": {
     "root": {
       "default": "/",
-      "title": "Root",
       "type": "string",
+      "title": "Root",
       "description": "Scene path to scope the tree (omit = whole scene)"
     },
     "min_distance": {
       "default": 3.0,
-      "title": "Min Distance",
-      "type": "number"
+      "type": "number",
+      "title": "Min Distance"
     }
   },
-  "title": "validate_triggersArguments",
   "type": "object",
-  "additionalProperties": false
+  "title": "validate_triggersArguments"
 }
 ```
 
@@ -12002,7 +11923,7 @@ Check 3D trigger/collider overlaps. Warns if triggers closer than min_distance m
 
 🔴 57/100 · Risk: 🔴 high
 
-Single verification gate after code/scene changes. Gates are additive — only enabled ones run: 1. await_compile (always) 2. get_compile_errors (always) 3. get_console_since mark_id (if mark_id provided) 4. run_tests_wait mode filter (if run_tests_mode provided) 5. run_playtest_suite paths (if playtests provided) Returns PASS only when ALL enabled gates pass. Failure includes which gate failed and recommended next command.
+Single verification gate after code/scene changes. Gates are additive — only enabled ones run: 1. await_compile (always) 2. get_compile_errors (always) 3. get_console_logs_since mark_id (if mark_id provided) 4. run_tests_wait mode filter (if run_tests_mode provided) 5. run_playtest_suite paths (if playtests provided) Returns PASS only when ALL enabled gates pass. Failure includes which gate failed and recommended next command.
 
 **Parameters:**
 
@@ -12048,57 +11969,57 @@ Single verification gate after code/scene changes. Gates are additive — only e
 
 ```json
 {
+  "additionalProperties": false,
   "properties": {
     "changed_files": {
       "default": "",
-      "title": "Changed Files",
-      "type": "string"
+      "type": "string",
+      "title": "Changed Files"
     },
     "test_filter": {
       "default": "",
-      "title": "Test Filter",
-      "type": "string"
+      "type": "string",
+      "title": "Test Filter"
     },
     "run_tests_mode": {
       "default": "",
-      "title": "Run Tests Mode",
-      "type": "string"
+      "type": "string",
+      "title": "Run Tests Mode"
     },
     "playtests": {
       "default": "",
-      "title": "Playtests",
-      "type": "string"
+      "type": "string",
+      "title": "Playtests"
     },
     "mark_id": {
       "default": "",
-      "title": "Mark Id",
-      "type": "string"
+      "type": "string",
+      "title": "Mark Id"
     },
     "timeout": {
       "default": 300.0,
-      "title": "Timeout",
       "type": "number",
+      "title": "Timeout",
       "description": "Seconds before giving up (default varies per tool)"
     },
     "auto_play": {
       "default": false,
-      "title": "Auto Play",
-      "type": "boolean"
+      "type": "boolean",
+      "title": "Auto Play"
     },
     "restart_between": {
       "default": false,
-      "title": "Restart Between",
-      "type": "boolean"
+      "type": "boolean",
+      "title": "Restart Between"
     },
     "suite_timeout": {
       "default": 300.0,
-      "title": "Suite Timeout",
-      "type": "number"
+      "type": "number",
+      "title": "Suite Timeout"
     }
   },
-  "title": "verify_after_changeArguments",
   "type": "object",
-  "additionalProperties": false
+  "title": "verify_after_changeArguments"
 }
 ```
 
@@ -12142,24 +12063,25 @@ Convert NL intent to Unity VFX setup. Presets bypass Haiku entirely. kind: parti
 
 ```json
 {
+  "additionalProperties": false,
   "properties": {
     "target": {
-      "title": "Target",
-      "type": "string"
+      "type": "string",
+      "title": "Target"
     },
     "intent": {
-      "title": "Intent",
-      "type": "string"
+      "type": "string",
+      "title": "Intent"
     },
     "kind": {
       "default": "auto",
-      "title": "Kind",
-      "type": "string"
+      "type": "string",
+      "title": "Kind"
     },
     "dry_run": {
       "default": false,
-      "title": "Dry Run",
       "type": "boolean",
+      "title": "Dry Run",
       "description": "Preview changes without applying them"
     }
   },
@@ -12167,9 +12089,8 @@ Convert NL intent to Unity VFX setup. Presets bypass Haiku entirely. kind: parti
     "target",
     "intent"
   ],
-  "title": "vfx_intentArguments",
   "type": "object",
-  "additionalProperties": false
+  "title": "vfx_intentArguments"
 }
 ```
 
@@ -12217,41 +12138,42 @@ Convert NL intent to Unity VFX setup. Presets bypass Haiku entirely. kind: parti
 
 ```json
 {
+  "additionalProperties": false,
   "properties": {
     "path": {
-      "title": "Path",
       "type": "string",
+      "title": "Path",
       "description": "Scene path to target GameObject (e.g. /Parent/Child)"
     },
     "component": {
-      "title": "Component",
       "type": "string",
+      "title": "Component",
       "description": "Component type name on the target object"
     },
     "field": {
-      "title": "Field",
-      "type": "string"
+      "type": "string",
+      "title": "Field"
     },
     "value": {
-      "title": "Value",
       "type": "string",
+      "title": "Value",
       "description": "Expected field value to compare against (this tool does not set the field)"
     },
     "timeout": {
       "default": 5.0,
-      "title": "Timeout",
       "type": "number",
+      "title": "Timeout",
       "description": "Seconds before giving up (default varies per tool)"
     },
     "negate": {
       "default": false,
-      "title": "Negate",
-      "type": "boolean"
+      "type": "boolean",
+      "title": "Negate"
     },
     "abort_on_fail": {
       "default": false,
-      "title": "Abort On Fail",
       "type": "boolean",
+      "title": "Abort On Fail",
       "description": "Stop Play Mode if the comparison times out (default False)"
     }
   },
@@ -12261,9 +12183,8 @@ Convert NL intent to Unity VFX setup. Presets bypass Haiku entirely. kind: parti
     "field",
     "value"
   ],
-  "title": "wait_untilArguments",
   "type": "object",
-  "additionalProperties": false
+  "title": "wait_untilArguments"
 }
 ```
 
@@ -12317,56 +12238,56 @@ Convert NL intent to Unity VFX setup. Presets bypass Haiku entirely. kind: parti
 
 ```json
 {
+  "additionalProperties": false,
   "properties": {
     "action": {
-      "title": "Action",
       "type": "string",
+      "title": "Action",
       "description": "Operation to perform \u2014 see tool docstring for allowed values"
     },
     "watch_id": {
       "default": "",
-      "title": "Watch Id",
-      "type": "string"
+      "type": "string",
+      "title": "Watch Id"
     },
     "path": {
       "default": "",
-      "title": "Path",
       "type": "string",
+      "title": "Path",
       "description": "Scene path to target GameObject (e.g. /Parent/Child)"
     },
     "component": {
       "default": "",
-      "title": "Component",
       "type": "string",
+      "title": "Component",
       "description": "Component type name on the target object"
     },
     "field": {
       "default": "",
-      "title": "Field",
-      "type": "string"
+      "type": "string",
+      "title": "Field"
     },
     "condition": {
       "default": "",
-      "title": "Condition",
-      "type": "string"
+      "type": "string",
+      "title": "Condition"
     },
     "trigger_action": {
       "default": "log",
-      "title": "Trigger Action",
-      "type": "string"
+      "type": "string",
+      "title": "Trigger Action"
     },
     "interval_ms": {
       "default": 500,
-      "title": "Interval Ms",
-      "type": "integer"
+      "type": "integer",
+      "title": "Interval Ms"
     }
   },
   "required": [
     "action"
   ],
-  "title": "watchArguments",
   "type": "object",
-  "additionalProperties": false
+  "title": "watchArguments"
 }
 ```
 
@@ -12420,33 +12341,34 @@ Wire UnityEvent persistent listener. Mutates scene. No confirmation required. pa
 
 ```json
 {
+  "additionalProperties": false,
   "properties": {
     "path": {
-      "title": "Path",
       "type": "string",
+      "title": "Path",
       "description": "Scene path to target GameObject (e.g. /Parent/Child)"
     },
     "component": {
-      "title": "Component",
       "type": "string",
+      "title": "Component",
       "description": "Component type name on the target object"
     },
     "event": {
-      "title": "Event",
-      "type": "string"
+      "type": "string",
+      "title": "Event"
     },
     "target": {
-      "title": "Target",
-      "type": "string"
+      "type": "string",
+      "title": "Target"
     },
     "method": {
-      "title": "Method",
-      "type": "string"
+      "type": "string",
+      "title": "Method"
     },
     "arg_type": {
       "default": "void",
-      "title": "Arg Type",
-      "type": "string"
+      "type": "string",
+      "title": "Arg Type"
     },
     "arg_value": {
       "anyOf": [
@@ -12492,9 +12414,8 @@ Wire UnityEvent persistent listener. Mutates scene. No confirmation required. pa
     "target",
     "method"
   ],
-  "title": "wire_eventArguments",
   "type": "object",
-  "additionalProperties": false
+  "title": "wire_eventArguments"
 }
 ```
 

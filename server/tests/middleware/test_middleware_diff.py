@@ -54,7 +54,7 @@ async def test_no_distill_bypasses_diff():
     idx = [0]
 
     async def mock_send(cmd, args, timeout=30.0):
-        if cmd == "get_hierarchy":
+        if cmd == "get_scene_tree":
             r = call_results[min(idx[0], len(call_results) - 1)]
             idx[0] += 1
             return r
@@ -63,10 +63,10 @@ async def test_no_distill_bypasses_diff():
     wrapped = wrap_send(mock_send, mw)
 
     # First call populates diff state
-    r1 = await wrapped("get_hierarchy", {"summary": "true"})
+    r1 = await wrapped("get_scene_tree", {"summary": "true"})
     # Second call without _no_distill → diff
-    r2 = await wrapped("get_hierarchy", {"summary": "true"})
+    r2 = await wrapped("get_scene_tree", {"summary": "true"})
     # Third call with _no_distill → full hierarchy (no diff applied)
-    r3 = await wrapped("get_hierarchy", {"summary": "true", "_no_distill": True})
+    r3 = await wrapped("get_scene_tree", {"summary": "true", "_no_distill": True})
     # r2 may be diff or NO_CHANGE; r3 must not contain [DIFF
     assert "[DIFF" not in r3

@@ -193,7 +193,7 @@ async def _run_negative_controls_live(
         port_b=port_b, project_b=str(project_b), old_nonce_a=old_nonce_a, new_nonce_a=new_nonce_a,
     )
     seams = NegativeControlsSeams(
-        call=durable.call, sync_unity=live_sync_unity(args.host),
+        call=durable.call, sync_compilation=live_sync_unity(args.host),
         mutate_nonce_b=mutate_nonce_b, restore_nonce_b=restore_nonce_b,
     )
     result = await run_negative_controls(config, seams)
@@ -222,7 +222,7 @@ async def _run_t4_phase_live(
         injected_nonce_a=injected_nonce_a, repaired_nonce_a=repaired_nonce_a, nonce_b=nonce_b,
     )
     seams = T4Seams(
-        call=durable.call, sync_unity=live_sync_unity(args.host),
+        call=durable.call, sync_compilation=live_sync_unity(args.host),
         break_compile=break_compile, repair_compile=repair_compile,
     )
     return await run_t4(config, seams)
@@ -274,7 +274,7 @@ async def _run_ab_live(args: argparse.Namespace) -> dict[str, object]:
             )
             seams = t3.T3Seams(
                 call=durable.call,
-                sync_unity=live_sync_unity(args.host),
+                sync_compilation=live_sync_unity(args.host),
                 bridge_factory=live_bridge_factory(args.host),
             )
             result.update(await t3.run_t3(config, seams))

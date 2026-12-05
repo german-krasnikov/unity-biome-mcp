@@ -56,7 +56,7 @@ async def test_stdio_dead_raises_structured_error(monkeypatch):
     # Simulate broken stdio pipe.
     with patch("unity_mcp.server._stdio_alive", return_value=False):
         with pytest.raises(ToolError) as exc_info:
-            await srv._send_raw("get_hierarchy", {})
+            await srv._send_raw("get_scene_tree", {})
 
     assert "TRANSPORT_DEAD" in str(exc_info.value)
 

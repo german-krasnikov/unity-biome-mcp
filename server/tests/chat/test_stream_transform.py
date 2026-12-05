@@ -454,11 +454,11 @@ def test_codex_function_call_item_mcp():
         "item": {
             "type": "function_call",
             "call_id": "call_xyz",
-            "name": "get_hierarchy",
+            "name": "get_scene_tree",
             "arguments": "{}",
         },
     })
-    assert _transform_codex_line(line, _ToolCallAcc()) == ["tc|get_hierarchy|call_xyz|{}"]
+    assert _transform_codex_line(line, _ToolCallAcc()) == ["tc|get_scene_tree|call_xyz|{}"]
 
 
 def test_codex_mcp_tool_call_started():
@@ -469,13 +469,13 @@ def test_codex_mcp_tool_call_started():
             "id": "item_2",
             "type": "mcp_tool_call",
             "server": "unity",
-            "tool": "get_hierarchy",
+            "tool": "get_scene_tree",
             "arguments": {"full": True},
             "result": None,
             "status": "in_progress",
         },
     })
-    assert _transform_codex_line(line, _ToolCallAcc()) == ['tc|get_hierarchy|item_2|{"full":true}']
+    assert _transform_codex_line(line, _ToolCallAcc()) == ['tc|get_scene_tree|item_2|{"full":true}']
 
 
 def test_codex_mcp_tool_call_completed():
@@ -486,7 +486,7 @@ def test_codex_mcp_tool_call_completed():
             "id": "item_2",
             "type": "mcp_tool_call",
             "server": "unity",
-            "tool": "get_hierarchy",
+            "tool": "get_scene_tree",
             "arguments": {"full": True},
             "result": {"content": [{"type": "text", "text": "Main Camera\nGridFloor"}]},
             "status": "completed",
@@ -933,7 +933,7 @@ def test_tool_result_500_chars_not_truncated():
     """500-char result — well below 2000 — passes through intact.
 
     Realistic content: Cyrillic object names and escaped slashes as seen in
-    get_hierarchy output for a scene with localized names.
+    get_scene_tree output for a scene with localized names.
     """
     hierarchy_snippet = (
         "/Сцена/Игрок\n"

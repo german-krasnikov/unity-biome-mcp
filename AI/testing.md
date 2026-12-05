@@ -264,7 +264,7 @@ The playtest DSL now supports EditMode execution through the `# @needs editmode`
 ## Policy Vector Tests (PR-04)
 
 The C# and Python policy-vector tests cover command read/write, batch eligibility, retry-safety,
-and metadata classification for 5 representative commands (e.g., `set_property`,
+and metadata classification for 5 representative commands (e.g., `set_component_property`,
 `get_component`, `run_playtest`). Each command's registration site declares
 `MutatingArgsPolicy` delegate (for argument-aware classification) and `NotBatchable`
 bool. Vectors validate parity between:

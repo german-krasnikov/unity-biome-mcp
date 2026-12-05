@@ -144,7 +144,7 @@ This returns `"still compiling"` for an active compile/reload or the corroborate
 
 **Purpose:** Observe a compile/reload that another action already started and
 return its terminal errors or clean result. It does not refresh assets or start
-compilation; after writing C# use `sync_unity` instead.
+compilation; after writing C# use `sync_compilation` instead.
 
 **Timeout Semantics:**
 - `timeout=0` → single check, no loop (immediate return)
@@ -193,9 +193,9 @@ else:
     ↓
 [Write to disk]
     ↓
-[sync_unity (refresh, compile wait, and recovery ladder)]
+[sync_compilation (refresh, compile wait, and recovery ladder)]
     ↓
-[Cross-check get_console / Editor.log when needed]
+[Cross-check get_console_logs / Editor.log when needed]
     ↓
 [Run tests / continue]
 ```
@@ -209,7 +209,7 @@ triggering a Unity compile cycle.
 |---------|------|-----|
 | Find all usages of method X | Repository source search | Rename safety; `search_scene` is not a source-code search |
 | Validate .cs before write | compile_preflight(file_path, new_content) | 200ms vs 30s cycle |
-| Reload after script edit | sync_unity | Waits until the new assembly is live or returns an actionable stop verdict |
+| Reload after script edit | sync_compilation | Waits until the new assembly is live or returns an actionable stop verdict |
 | Check compile once | await_compile(timeout=0) | Public immediate status path |
 
 ## Errors & Recovery
@@ -230,12 +230,12 @@ triggering a Unity compile cycle.
 3. `compile_preflight(file_path, new_content)` before writing
 4. If preflight fails, fix the in-memory content and retry
 5. Write to disk
-6. Run `sync_unity` and require a clean result
-7. If the result is unexpected, run `diagnose`, then inspect `get_console` and
+6. Run `sync_compilation` and require a clean result
+7. If the result is unexpected, run `diagnose`, then inspect `get_console_logs` and
    `Editor.log`
 8. Run the focused test filter
 
-Do not run Unity tests between a `.cs` edit and a successful `sync_unity`; that
+Do not run Unity tests between a `.cs` edit and a successful `sync_compilation`; that
 can execute the previous DLL.
 
 ---

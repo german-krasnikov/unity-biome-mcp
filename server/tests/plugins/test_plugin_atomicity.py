@@ -118,8 +118,8 @@ def test_register_write_cmds_rejects_core_command_name():
     from unity_mcp.middleware import WRITE_CMDS
     from unity_mcp.plugin_api import register_write_cmds
 
-    register_write_cmds("get_hierarchy")
-    assert "get_hierarchy" not in WRITE_CMDS
+    register_write_cmds("get_scene_tree")
+    assert "get_scene_tree" not in WRITE_CMDS
 
     register_write_cmds("my_new_plugin_tool")
     try:
@@ -188,7 +188,7 @@ def test_api_v1_order_equivalence_register_tools_then_read_cmds(monkeypatch):
         assert "my_cmd" in READ_CMDS
         assert "my_cmd" in gating._ALL_KNOWN
         assert "my_cmd" not in gating._BUILTIN_NAMES
-        assert "get_hierarchy" in gating._BUILTIN_NAMES
+        assert "get_scene_tree" in gating._BUILTIN_NAMES
         assert _atomic._command_owner["my_cmd"] == "order_plugin_a"
         assert _atomic._command_owner["pre_existing_tool"] == "other_plugin"
     finally:
@@ -219,7 +219,7 @@ def test_api_v1_order_equivalence_read_cmds_then_register_tools(monkeypatch):
         assert "my_cmd" in READ_CMDS
         assert "my_cmd" in gating._ALL_KNOWN
         assert "my_cmd" not in gating._BUILTIN_NAMES
-        assert "get_hierarchy" in gating._BUILTIN_NAMES
+        assert "get_scene_tree" in gating._BUILTIN_NAMES
         assert _atomic._command_owner["my_cmd"] == "order_plugin_b"
         assert _atomic._command_owner["pre_existing_tool"] == "other_plugin"
     finally:

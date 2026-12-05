@@ -178,7 +178,7 @@ KEEPME_ENV = {"UNITY_MCP_PORT": "9500", "CUSTOM_VAR": "keepme"}
 # test module imports the other (module-level file reads/asserts in
 # test_timing_invariants.py would otherwise run as a side effect of merely
 # collecting test_batch_timeout.py).
-CSHARP_TIMEOUT_OVERRIDES = {"run_tests": 130, "batch": 65}
+CSHARP_TIMEOUT_OVERRIDES = {"run_tests": 130, "execute_batch": 65}
 
 
 async def registered_tools_async(mcp):

@@ -218,7 +218,7 @@ For normal mutating C# commands, `CommandRouter` opens and closes a named Unity
 Undo group and records mutation evidence, unless the registration says `noUndo`.
 This is a best-effort Unity-state boundary, not a general transaction manager.
 
-`batch` executes compatible command lines sequentially. Python rejects or
+`execute_batch` executes compatible command lines sequentially. Python rejects or
 filters direct-only lines according to `on_error`; Unity validates and dispatches
 the remaining lines. `atomic=true` reverts prior Undo-recorded Unity changes on
 the first failure. File, asset-import, package, process, and other external side
@@ -254,14 +254,14 @@ messages for chat; categorization is machine-readable for routing and retry logi
 
 ## Compile and Reload
 
-Agents call the public `sync_unity` wrapper after external code or package
+Agents call the public `sync_compilation` wrapper after external code or package
 changes. `reload/sync.py` (imported through the `tools/sync.py` shim) triggers the C# `sync` command, tracks its epoch, waits
 for `SyncHelper` to report the matching ready or failed state, tolerates the
 expected domain-reload disconnect, corroborates errors, and invokes bounded
 internal recovery only when needed.
 
 `force_refresh`, `recompile`, and `force_play_stop` are recovery implementation
-details, not the public agent workflow. `sync_unity` is mutating because import,
+details, not the public agent workflow. `sync_compilation` is mutating because import,
 compile, optional package resolution, and optional version bump can change
 project or Editor state. See [`reload-reference.md`](reload-reference.md).
 
@@ -332,7 +332,7 @@ execution boundary events, not dispatch) are auto-purged if no new test output a
 allowing subsequent runs to proceed.
 
 **Error classification (UNITY-UNREACHABLE):** Compile paths (`get_compile_errors`,
-`await_compile`, `sync_unity`) return explicit `UNITY-UNREACHABLE` error when the
+`await_compile`, `sync_compilation`) return explicit `UNITY-UNREACHABLE` error when the
 Editor process is hung, dead, or unresponsive, instead of timeout or stalled connection.
 `mcp_status` exposes `unity_status` (reachable/unreachable) and `liveness` (connected,
 connected-stalled, waking, reconnecting, domain-reloading, dormant, disconnected, unknown)
@@ -362,7 +362,7 @@ depends on the main Editor assembly, never the reverse.
 Two pilot modules own their Python wrappers and keep instance-scoped send and argument state:
 
 1. **watch.py** (WatchModule): owns the `watch` and `get_watches` wrappers.
-2. **reload/sync_module.py** (SyncModule): owns the `sync_unity` wrapper and its
+2. **reload/sync_module.py** (SyncModule): owns the `sync_compilation` wrapper and its
    `reload/sync_spec.py` wire mapping, delegating the poll/recovery algorithm to `reload/sync.py`. Instance-scoped `_send` state prevents
    cross-contamination when two independently-configured SDK hosts or interleaved async
    calls share one event loop.
@@ -407,7 +407,7 @@ The Reload module's algorithm is swappable via composition seams and a narrow fa
   architectural seam) instead of a direct MCPServer check
 - `ISourcePatchReloadPort` interface lets `SourcePatchModePolicy.RequestDisable()`
   delegate instead of calling `SyncHelper.TriggerSync` directly
-- `SyncModule` (N1b) instance-owns `sync_unity` MCP tool and delegates the poll/recovery
+- `SyncModule` (N1b) instance-owns `sync_compilation` MCP tool and delegates the poll/recovery
   algorithm to `sync.py`, which consumes the facade via an explicit `SyncContext` built
   from the module instance's own send state. Python-only module globals (`_send`, `_bump_used`)
   stay reserved for sync.py's legacy module-level adapter.

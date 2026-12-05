@@ -53,12 +53,12 @@ async def check(project: Path, port: int) -> None:
             prefix = f"BiomeReferenceFixture{uuid4().hex}"
             source = f"/{prefix}Source"
             target = f"/{prefix}Target"
-            await call("create_object", name=source[1:], components="HingeJoint")
+            await call("create_node", name=source[1:], components="HingeJoint")
             try:
-                await call("create_object", name=target[1:], components="Rigidbody")
+                await call("create_node", name=target[1:], components="Rigidbody")
                 try:
                     await call(
-                        "set_property",
+                        "set_component_property",
                         path=source,
                         component="HingeJoint",
                         prop="m_ConnectedBody",
@@ -70,7 +70,7 @@ async def check(project: Path, port: int) -> None:
                     assert "m_ConnectedBody" in live["details"], live
                     print("live_target:", live)
                 finally:
-                    await call("delete_object", path=target)
+                    await call("delete_node", path=target)
 
                 deleted = json.loads(await call("validate_references", path=source, depth=1))
                 check_reference_example("deleted_target", deleted)
@@ -79,7 +79,7 @@ async def check(project: Path, port: int) -> None:
                 whole_scene = json.loads(await call("validate_references", path="/", depth=1))
                 assert source in whole_scene["details"], whole_scene
             finally:
-                await call("delete_object", path=source)
+                await call("delete_node", path=source)
 
 
 if __name__ == "__main__":

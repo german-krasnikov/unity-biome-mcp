@@ -62,13 +62,13 @@ def test_all_expected_categories_present():
 
 
 def test_core_category_has_expected_tools():
-    """Phase 1a: delete_object/scene/search_scene moved to SCENE tier1 (not CORE)."""
+    """Phase 1a: delete_node/scene/search_scene moved to SCENE tier1 (not CORE)."""
     from unity_mcp.tools.gating import get_catalog
     core_tools = get_catalog()["categories"]["CORE"]
-    for tool in ("get_hierarchy", "get_component", "inspect", "batch", "set_property",
-                 "create_object", "manage_component"):
+    for tool in ("get_scene_tree", "get_component", "inspect", "execute_batch", "set_component_property",
+                 "create_node", "manage_component"):
         assert tool in core_tools, f"Expected {tool!r} in CORE"
-    for tool in ("delete_object", "scene", "search_scene"):
+    for tool in ("delete_node", "scene", "search_scene"):
         assert tool not in core_tools, f"{tool!r} should be SCENE tier1, not CORE"
 
 
@@ -78,7 +78,7 @@ def test_core_category_has_expected_tools():
 
 def test_is_core_returns_true_for_core_tools():
     from unity_mcp.tools.gating import is_core
-    for tool in ("get_hierarchy", "batch", "inspect", "set_property"):
+    for tool in ("get_scene_tree", "execute_batch", "inspect", "set_component_property"):
         assert is_core(tool), f"{tool!r} should be core"
 
 

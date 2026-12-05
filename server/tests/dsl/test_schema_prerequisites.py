@@ -11,19 +11,19 @@ from unity_mcp.tools.schema_registry import SchemaRegistry
 
 
 def test_resolve_tool_schema_returns_effects_field_for_mutation_tools():
-    """set_property schema output must contain 'effects:' section.
+    """set_component_property schema output must contain 'effects:' section.
 
     Mutation tools must document what side-effects they produce so agents
     can predict impact without executing. This is a regression guard for
     MCP-SCHEMA-031.
     """
-    from unity_mcp.tools.objects import set_property
-    doc = inspect.getdoc(set_property) or ""
+    from unity_mcp.tools.objects import set_component_property
+    doc = inspect.getdoc(set_component_property) or ""
     reg = SchemaRegistry()
-    reg.capture("set_property", {}, doc)
-    result = reg.format_text(["set_property"])
+    reg.capture("set_component_property", {}, doc)
+    result = reg.format_text(["set_component_property"])
     assert "effects:" in result.lower(), (
-        "set_property schema must contain 'effects:' section. "
+        "set_component_property schema must contain 'effects:' section. "
         f"Current description: {doc[:200]}"
     )
 

@@ -1,10 +1,10 @@
 # hintPattern: which hint a call earns, or none (hinter.py:65-77). One hint per call, order = hinter_patterns.py._PATTERNS order (lowest AT wins). A pattern whose gate is closed is skipped, not blocking — hence open.* gates every rule.
 DECISION hintPattern DEFAULT none
   inspectLoop AT 10 WHEN open.inspectLoop AND call.cmd == "get_component" AND win.getComponent8 >= 2 -> inspect_loop
-  batchWrites AT 20 WHEN open.batchWrites AND call.cmd == "set_property" AND win.sameTargetWrites6 >= 2 -> batch_writes
+  batchWrites AT 20 WHEN open.batchWrites AND call.cmd == "set_component_property" AND win.sameTargetWrites6 >= 2 -> batch_writes
   findThenRead AT 30 WHEN open.findThenRead AND call.cmd == "get_component" AND win.findObjects4 >= 1 -> find_then_read
   screenshotSpam AT 40 WHEN open.screenshotSpam AND call.cmd == "screenshot" AND win.screenshotsSinceWrite8 >= 2 -> screenshot_spam
-  consolePoll AT 50 WHEN open.consolePoll AND call.cmd == "get_console" AND win.recompile6 >= 1 AND win.getConsole6 >= 2 -> console_poll
+  consolePoll AT 50 WHEN open.consolePoll AND call.cmd == "get_console_logs" AND win.recompile6 >= 1 AND win.getConsole6 >= 2 -> console_poll
   redundantVerify AT 60 WHEN open.redundantVerify AND call.cmd == "get_component" AND env.reflectOn AND win.sameTargetSetProperty3 >= 1 -> redundant_verify_read
 END
 

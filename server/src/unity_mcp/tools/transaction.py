@@ -24,7 +24,7 @@ _plans: dict = {}  # plan_id → plan dict, TTL 600s
 # deliberately narrower than the general batch surface: every command tagged
 # atomic_scene has a direct, source-backed Unity Undo implementation and
 # changes scene state only. Asset/file commands, nested batches, and plugin
-# commands must use `batch` (and report their own partial side effects)
+# commands must use `execute_batch` (and report their own partial side effects)
 # instead of this stronger workflow.
 _ATOMIC_SCENE_COMMANDS = tagged("atomic_scene")
 
@@ -120,7 +120,7 @@ def _preflight_atomic_commands(commands: str) -> str | None:
             + ", ".join(rejected)
             + ". Allowed commands: "
             + ", ".join(sorted(_ATOMIC_SCENE_COMMANDS))
-            + ". Use batch for other commands and handle partial side effects explicitly"
+            + ". Use execute_batch for other commands and handle partial side effects explicitly"
         )
     return None
 
@@ -227,7 +227,7 @@ async def _execute_atomic_batch(commands: str) -> tuple[str, str]:
     """Return (state, batch_data). state ∈ {APPLIED, FAILED, ROLLED_BACK}."""
     batch_exception = False
     try:
-        batch_data = await _send("batch", {
+        batch_data = await _send("execute_batch", {
             "commands": commands,
             "atomic": "true",
             "on_error": "stop",
@@ -255,7 +255,7 @@ async def _verify_scene(plan_id: str) -> tuple[str, str, bool]:
 
         plan = _plans[plan_id]
         since = max(0.0, _time.time() - plan.get("created_at", _time.time()))
-        console_data = await _send("get_console", {"level": "error,exception", "since": since})
+        console_data = await _send("get_console_logs", {"level": "error,exception", "since": since})
         console_lines = [ln for ln in console_data.splitlines() if ln.strip()]
         if len(console_lines) == 1 and console_lines[0].strip().lower() == "no logs":
             console_lines = []
@@ -306,10 +306,10 @@ async def _apply_scene_change_body(
     5. If verify: require clean references and console before save
     6. If save: save only after a successful batch and verification
     7. Return applied, verified, and saved states separately
-    Allowed commands: attach_uitk, auto_wire, autofit_collider, create_object,
-    create_ui, delete_object, manage_component, rename_object, set_active,
-    set_parent, set_property, set_property_delta, set_rect, set_sibling_index,
-    unwire_event, wire_event. Use batch for all other command types."""
+    Allowed commands: attach_uitk, auto_wire, autofit_collider, create_node,
+    create_ui, delete_node, manage_component, rename_node, set_active,
+    reparent_node, set_component_property, set_property_delta, set_rect, set_sibling_index,
+    unwire_event, wire_event. Use execute_batch for all other command types."""
     _cleanup_expired()
 
     if plan_id not in _plans:

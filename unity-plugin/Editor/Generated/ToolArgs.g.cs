@@ -1,5 +1,5 @@
 // Generated from dsl/tools.biome
-// source-sha256=18b64e1c4ab88290c467f3e9a2149670662d65054362b07bc19879b46af24edd
+// source-sha256=75c7b93d85eabd3e4a271d24824956aef2edb686212a94a61548368ae88b29ec
 // Edit the source, then run biome generate.
 
 // identifier = PascalCase of the wire key of dsl/tools.biome; LOCAL args have no accessor.
@@ -191,7 +191,7 @@ internal static class ConfigureObjectsArgs
 {
     internal static string Config(string args) => JsonHelper.ExtractString(args, "config");
 }
-internal static class ConsoleMarkArgs
+internal static class MarkConsoleArgs
 {
     internal static string Label(string args) => JsonHelper.ExtractString(args, "label");
 }
@@ -329,7 +329,7 @@ internal static class GetConsoleArgs
     internal static bool CountOnly(string args) => JsonHelper.ExtractString(args, "count_only") == "true";
     internal static float? Since(string args) => JsonHelper.ParseOptFloat(args, "since");
 }
-internal static class GetConsoleSinceArgs
+internal static class GetConsoleLogsSinceArgs
 {
     internal static string MarkId(string args) => JsonHelper.ExtractString(args, "mark_id");
     internal static string Level(string args) => JsonHelper.ExtractString(args, "level");
@@ -963,7 +963,7 @@ internal static class SyncPlaytestAliasesFromDefsArgs
     internal static string Defs(string args) => JsonHelper.ExtractString(args, "defs");
     internal static string Asset(string args) => JsonHelper.ExtractString(args, "asset");
 }
-internal static class SyncUnityArgs
+internal static class SyncCompilationArgs
 {
     internal static bool Resolve(string args) => JsonHelper.ExtractString(args, "resolve") == "true";
     internal static bool Bump(string args) => JsonHelper.ExtractString(args, "bump") == "true";

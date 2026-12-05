@@ -24,19 +24,19 @@ async def _dummy_send(cmd, args, timeout=30.0):
     return "ok"
 
 
-# ── 1. set_property happy path ────────────────────────────────────────────────
+# ── 1. set_component_property happy path ────────────────────────────────────────────────
 
 async def test_set_property_match():
     resp = _snap({"health": "100"})
-    result = await reflect("set_property", {"prop": "health", "value": "100"}, resp, _dummy_send)
+    result = await reflect("set_component_property", {"prop": "health", "value": "100"}, resp, _dummy_send)
     assert result is None
 
 
-# ── 2. set_property mismatch ─────────────────────────────────────────────────
+# ── 2. set_component_property mismatch ─────────────────────────────────────────────────
 
 async def test_set_property_mismatch():
     resp = _snap({"health": "99"})
-    result = await reflect("set_property", {"prop": "health", "value": "100"}, resp, _dummy_send)
+    result = await reflect("set_component_property", {"prop": "health", "value": "100"}, resp, _dummy_send)
     assert isinstance(result, Mismatch)
     assert "health" in result.msg.lower() and "99" in result.msg and "100" in result.msg
 
@@ -45,7 +45,7 @@ async def test_set_property_mismatch():
 
 async def test_set_property_float_tolerance():
     resp = _snap({"speed": "0.9999998"})
-    result = await reflect("set_property", {"prop": "speed", "value": "1.0"}, resp, _dummy_send)
+    result = await reflect("set_component_property", {"prop": "speed", "value": "1.0"}, resp, _dummy_send)
     assert result is None
 
 
@@ -54,7 +54,7 @@ async def test_set_property_float_tolerance():
 async def test_set_property_vector_tolerance():
     resp = _snap({"position": "(1.0000001, 2, 3)"})
     result = await reflect(
-        "set_property",
+        "set_component_property",
         {"prop": "transform.position", "value": "(1,2,3)"},
         resp,
         _dummy_send,
@@ -67,7 +67,7 @@ async def test_set_property_vector_tolerance():
 async def test_set_property_dry_run_skipped():
     resp = _snap({"health": "0"})
     result = await reflect(
-        "set_property",
+        "set_component_property",
         {"prop": "health", "value": "100", "dry_run": "true"},
         resp,
         _dummy_send,
@@ -79,7 +79,7 @@ async def test_set_property_dry_run_skipped():
 
 async def test_set_property_failed_skipped():
     resp = "Failed: property not found\n---\nhealth: 0"
-    result = await reflect("set_property", {"prop": "health", "value": "100"}, resp, _dummy_send)
+    result = await reflect("set_component_property", {"prop": "health", "value": "100"}, resp, _dummy_send)
     assert result is None
 
 
@@ -88,7 +88,7 @@ async def test_set_property_failed_skipped():
 async def test_set_property_no_snapshot():
     # When C# can't find the object (no --- block), we cannot verify — stay silent
     resp = "ok: property set"
-    result = await reflect("set_property", {"prop": "health", "value": "100"}, resp, _dummy_send)
+    result = await reflect("set_component_property", {"prop": "health", "value": "100"}, resp, _dummy_send)
     assert result is None
 
 
@@ -109,13 +109,13 @@ async def test_set_active_mismatch():
     assert isinstance(result, Mismatch)
 
 
-# ── 10. create_object wrong parent ────────────────────────────────────────────
+# ── 10. create_node wrong parent ────────────────────────────────────────────
 
 async def test_create_object_wrong_parent():
     # created under /Root but expected under /Canvas
     resp = "Created Cube at /Root/Cube"
     result = await reflect(
-        "create_object",
+        "create_node",
         {"name": "Cube", "parent": "/Canvas"},
         resp,
         _dummy_send,
@@ -123,12 +123,12 @@ async def test_create_object_wrong_parent():
     assert isinstance(result, Mismatch)
 
 
-# ── 11. create_object path ends with correct name ────────────────────────────
+# ── 11. create_node path ends with correct name ────────────────────────────
 
 async def test_create_object_in_subtree():
     resp = "Created Cube at /Canvas/Cube"
     result = await reflect(
-        "create_object",
+        "create_node",
         {"name": "Cube", "parent": "/Canvas"},
         resp,
         _dummy_send,
@@ -168,18 +168,18 @@ async def test_rule_crashed():
 async def test_batch_dispatch():
     # Two sub-ops: first has matching health=100, second has health=50 but expected 99
     batch_resp2 = (
-        "[1] ok set_property health=100\n"
+        "[1] ok set_component_property health=100\n"
         "---\n"
         "health: 100\n"
         "---end---\n"
-        "[2] ok set_property health=99\n"
+        "[2] ok set_component_property health=99\n"
         "---\n"
         "health: 50\n"
     )
     # The batch rule parses sub-commands from args.commands
-    commands = "set_property path=/P component=A prop=health value=100\nset_property path=/P component=A prop=health value=99"
+    commands = "set_component_property path=/P component=A prop=health value=100\nset_component_property path=/P component=A prop=health value=99"
     result = await reflect(
-        "batch",
+        "execute_batch",
         {"commands": commands},
         batch_resp2,
         _dummy_send,
@@ -192,17 +192,17 @@ async def test_batch_dispatch():
 # ── 15. batch caps warnings at 3 with "(N more)" suffix ──────────────────────
 
 async def test_batch_caps_at_3():
-    # 5 set_property commands each with value=100, but snapshot shows 0
+    # 5 set_component_property commands each with value=100, but snapshot shows 0
     n = 5
     lines_cmds = "\n".join(
-        f"set_property path=/P component=A prop=f{i} value=100" for i in range(n)
+        f"set_component_property path=/P component=A prop=f{i} value=100" for i in range(n)
     )
     # Build a batch response where each sub-op snapshot returns 0
     resp_blocks = ""
     for i in range(n):
         resp_blocks += f"[{i+1}] ok\n---\nf{i}: 0\n"
 
-    result = await reflect("batch", {"commands": lines_cmds}, resp_blocks, _dummy_send)
+    result = await reflect("execute_batch", {"commands": lines_cmds}, resp_blocks, _dummy_send)
     assert isinstance(result, Mismatch)
     assert "(2 more)" in result.msg
 
@@ -219,7 +219,7 @@ async def test_env_disable(monkeypatch):
         return "ok no snapshot here"
 
     wrapped = wrap_send(fake_send)
-    result = await wrapped("set_property", {"prop": "health", "value": "100"})
+    result = await wrapped("set_component_property", {"prop": "health", "value": "100"})
     assert "[REFLECT:" not in result
 
 
@@ -233,7 +233,7 @@ async def test_no_reflect_kwarg(monkeypatch):
         return "ok no snapshot"
 
     wrapped = wrap_send(fake_send)
-    result = await wrapped("set_property", {"prop": "health", "value": "100", "_no_reflect": True})
+    result = await wrapped("set_component_property", {"prop": "health", "value": "100", "_no_reflect": True})
     assert "[REFLECT:" not in result
 
 
@@ -268,25 +268,25 @@ async def test_manage_component_add_uses_type_key():
     assert result is None
 
 
-# ── 20. delete_object real C# format: "Deleted #123" ────────────────────────
+# ── 20. delete_node real C# format: "Deleted #123" ────────────────────────
 
 async def test_delete_object_real_format():
     # C# ExecDeleteObject returns "Deleted #123"
-    result = await reflect("delete_object", {"id": 123}, "Deleted #123", _dummy_send)
+    result = await reflect("delete_node", {"id": 123}, "Deleted #123", _dummy_send)
     assert result is None
 
 
 async def test_delete_object_with_path_arg():
     # path in args but C# never echoes it in response — must not fire Mismatch
-    result = await reflect("delete_object", {"path": "/Enemy"}, "Deleted #456", _dummy_send)
+    result = await reflect("delete_node", {"path": "/Enemy"}, "Deleted #456", _dummy_send)
     assert result is None
 
 
-# ── 21. set_property no snapshot → silent None ───────────────────────────────
+# ── 21. set_component_property no snapshot → silent None ───────────────────────────────
 
 async def test_set_property_no_snapshot_silent():
     # C# returns "health = 100" when FindObject fails (no --- block) — should be None not Mismatch
-    result = await reflect("set_property", {"prop": "health", "value": "100"}, "health = 100 (was 50)", _dummy_send)
+    result = await reflect("set_component_property", {"prop": "health", "value": "100"}, "health = 100 (was 50)", _dummy_send)
     assert result is None
 
 
@@ -296,7 +296,7 @@ async def test_object_reference_format():
     # C# serializes as "/Enemy/Head #12345"
     # User passed value="/Enemy/Head"
     resp = "target = /Enemy/Head #12345 (was None)\n---\n  target: /Enemy/Head #12345"
-    result = await reflect("set_property", {"prop": "target", "value": "/Enemy/Head"}, resp, _dummy_send)
+    result = await reflect("set_component_property", {"prop": "target", "value": "/Enemy/Head"}, resp, _dummy_send)
     assert result is None
 
 
@@ -305,7 +305,7 @@ async def test_object_reference_format():
 async def test_color_rgb_vs_rgba():
     # User passed (1,0,0), Unity returns (1.00, 0.00, 0.00, 1.00)
     resp = "color = (1.00, 0.00, 0.00, 1.00) (was (0, 0, 0, 1))\n---\n  color: (1.00, 0.00, 0.00, 1.00)"
-    result = await reflect("set_property", {"prop": "color", "value": "(1,0,0)"}, resp, _dummy_send)
+    result = await reflect("set_component_property", {"prop": "color", "value": "(1,0,0)"}, resp, _dummy_send)
     assert result is None
 
 
@@ -322,7 +322,7 @@ async def test_no_reflect_stripped_from_bridge_args(monkeypatch):
         return "health = 100"  # no snapshot
 
     wrapped = wrap_send(capturing_send)
-    await wrapped("set_property", {"prop": "health", "value": "100", "_no_reflect": True})
+    await wrapped("set_component_property", {"prop": "health", "value": "100", "_no_reflect": True})
     assert "_no_reflect" not in captured_args
 
 
@@ -332,13 +332,13 @@ async def test_verify_snapshot_disabled_when_reflect_on(monkeypatch):
     monkeypatch.setenv("UNITY_MCP_REFLECT", "1")
     from unity_mcp.middleware import wrap_send
 
-    # verify_snapshot fires on set_property only when snapshot has [Component] line
+    # verify_snapshot fires on set_component_property only when snapshot has [Component] line
     # Return a response that would trigger verify_snapshot but should be suppressed
     async def fake_send(cmd, args, timeout=30.0):
         return "prop = 100 (was 0)\n[Transform]\nprop: 999"
 
     wrapped = wrap_send(fake_send)
-    result = await wrapped("set_property", {"prop": "prop", "value": "100"})
+    result = await wrapped("set_component_property", {"prop": "prop", "value": "100"})
     assert "[VERIFIED:" not in result and "[VERIFY FAIL:" not in result
 
 
@@ -353,7 +353,7 @@ async def test_mismatch_msg_with_bracket(monkeypatch):
         return "health = 99 (was 100)\n---\n  health: 99"
 
     wrapped = wrap_send(fake_send)
-    result = await wrapped("set_property", {"prop": "health", "value": "100"})
+    result = await wrapped("set_component_property", {"prop": "health", "value": "100"})
     assert "[REFLECT:" in result
     # Find the reflect block and check no unmatched ]
     start = result.index("[REFLECT:")
@@ -412,14 +412,14 @@ async def test_set_property_delta_empty_response():
 async def test_dollar_hex_in_object_ref_value_accepted():
     """C# now outputs '/Enemy/Head $3E8' — reflect must treat as match for '/Enemy/Head'."""
     resp = "target = /Enemy/Head $3E8\n---\n  target: /Enemy/Head $3E8"
-    result = await reflect("set_property", {"prop": "target", "value": "/Enemy/Head"}, resp, _dummy_send)
+    result = await reflect("set_component_property", {"prop": "target", "value": "/Enemy/Head"}, resp, _dummy_send)
     assert result is None
 
 
 async def test_dollar_hex_without_path_mismatch():
     """Wrong path with $HEX must still fire a mismatch."""
     resp = "target = /Enemy/Body $3E8\n---\n  target: /Enemy/Body $3E8"
-    result = await reflect("set_property", {"prop": "target", "value": "/Enemy/Head"}, resp, _dummy_send)
+    result = await reflect("set_component_property", {"prop": "target", "value": "/Enemy/Head"}, resp, _dummy_send)
     assert isinstance(result, Mismatch)
 
 
@@ -428,12 +428,12 @@ async def test_dollar_hex_without_path_mismatch():
 async def test_set_property_ampersand_ref_suffix_accepted():
     """&ref suffix from new short-ID format should be accepted as matching."""
     resp = "target = /Enemy/Head &abc\n---\n  target: /Enemy/Head &abc"
-    result = await reflect("set_property", {"prop": "target", "value": "/Enemy/Head"}, resp, _dummy_send)
+    result = await reflect("set_component_property", {"prop": "target", "value": "/Enemy/Head"}, resp, _dummy_send)
     assert result is None
 
 
 async def test_set_property_ampersand_ref_mismatch_detected():
     """Different path with &ref suffix should still be detected as mismatch."""
     resp = "target = /Enemy/Body &abc\n---\n  target: /Enemy/Body &abc"
-    result = await reflect("set_property", {"prop": "target", "value": "/Enemy/Head"}, resp, _dummy_send)
+    result = await reflect("set_component_property", {"prop": "target", "value": "/Enemy/Head"}, resp, _dummy_send)
     assert isinstance(result, Mismatch)

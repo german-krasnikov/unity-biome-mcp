@@ -1,5 +1,5 @@
 # Facts of the do() plan gate. plan.* = the whole plan text; line.* = one line (the host stops at the first line that is not ok, as validate_plan does today).
-# declaredPath: the path exists in the scene or was created by an earlier create_object line (the host owns the running set via declared_paths()).
+# declaredPath: the path exists in the scene or was created by an earlier create_node line (the host owns the running set via declared_paths()).
 # exec.* = the batch result of Executor.execute; fix.* = the plan Haiku returned for the failed lines.
 CONTRACT unitymcp.planverify
 COVERAGE declared-scope

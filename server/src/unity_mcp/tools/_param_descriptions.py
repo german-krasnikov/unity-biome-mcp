@@ -7,7 +7,7 @@ PARAM_DESCRIPTIONS: per-tool overrides (key = fn.__name__).
 # Cross-tool params — used as fallback when tool-specific entry is absent.
 _COMMON: dict[str, str] = {
     "path":      "Scene path to target GameObject (e.g. /Parent/Child)",
-    "id":        "Instance ID of the GameObject (integer from get_hierarchy)",
+    "id":        "Instance ID of the GameObject (integer from get_scene_tree)",
     "active":    "True to activate, False to deactivate",
     "full":      "Bypass distillation — return raw uncompressed response",
     "compress":  "Strip default values before TCP transfer to reduce response size",

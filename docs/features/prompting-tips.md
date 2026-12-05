@@ -75,4 +75,4 @@ For large tasks, specify what the final report should contain:
 > uncertainty. Do not repeat unchanged schema parameters.
 
 See the [Tool Decision Guide](tool-guide.md) for choosing between typed tools,
-`batch`, `inspect`, and intent tools.
+`execute_batch`, `inspect`, and intent tools.

@@ -14,7 +14,7 @@ or `MEDIA` only when needed.
 
 1. `mcp_status` for connection and mode.
 2. `await_compile(timeout=0)` for compile state and corroborated errors.
-3. `console_mark`, reproduce once, then `get_console_since(mark_id=...)`.
+3. `mark_console`, reproduce once, then `get_console_logs_since(mark_id=...)`.
 4. Targeted hierarchy or component inspection.
 5. `scan_scene`, `scene_health`, or domain-specific diagnostics.
 6. `verify_after_change(...)` when a completed change needs compile checks plus
@@ -23,9 +23,9 @@ or `MEDIA` only when needed.
 8. Screenshot only for a visual symptom.
 
 ```text
-console_mark()
+mark_console()
 # reproduce once
-get_console_since(mark_id="<exact returned token>")
+get_console_logs_since(mark_id="<exact returned token>")
 ```
 
 ```text

@@ -1,5 +1,5 @@
 # Generated from dsl/tools.biome
-# source-sha256=18b64e1c4ab88290c467f3e9a2149670662d65054362b07bc19879b46af24edd
+# source-sha256=75c7b93d85eabd3e4a271d24824956aef2edb686212a94a61548368ae88b29ec
 # Edit the source, then run biome generate.
 
 SPEC_KWARGS: dict[str, dict] = {
@@ -79,7 +79,7 @@ SPEC_KWARGS: dict[str, dict] = {
         'category': 'ASSETS',
         'effect': 'RW',
     },
-    'batch': {
+    'execute_batch': {
         'category': 'CORE',
         'effect': 'RW',
         'core': True,
@@ -140,13 +140,13 @@ SPEC_KWARGS: dict[str, dict] = {
         'effect': 'RW',
         'direct_only': True,
     },
-    'console_mark': {
+    'mark_console': {
         'category': 'RUNTIME',
         'effect': 'RO',
         'direct_only': True,
         'tier1': True,
     },
-    'create_object': {
+    'create_node': {
         'category': 'CORE',
         'effect': 'RW',
         'core': True,
@@ -170,7 +170,7 @@ SPEC_KWARGS: dict[str, dict] = {
         'effect': 'RO',
         'runtime_only': True,
     },
-    'delete_object': {
+    'delete_node': {
         'category': 'SCENE',
         'effect': 'DEL',
         'tier1': True,
@@ -216,7 +216,7 @@ SPEC_KWARGS: dict[str, dict] = {
         'category': 'TESTS',
         'effect': 'RW',
     },
-    'find_objects': {
+    'find_nodes': {
         'category': 'SCENE',
         'effect': 'RO',
     },
@@ -254,18 +254,18 @@ SPEC_KWARGS: dict[str, dict] = {
         'effect': 'RO',
         'core': True,
     },
-    'get_components_list': {
+    'list_components': {
         'category': 'SCENE',
         'effect': 'RO',
     },
-    'get_console': {
+    'get_console_logs': {
         'category': 'CORE',
         'effect': 'RO',
         'core': True,
         'timeout_s': 10.0,
         'max_chars': 20000,
     },
-    'get_console_since': {
+    'get_console_logs_since': {
         'category': 'RUNTIME',
         'effect': 'RO',
         'direct_only': True,
@@ -280,7 +280,7 @@ SPEC_KWARGS: dict[str, dict] = {
         'effect': 'RO',
         'runtime_only': True,
     },
-    'get_hierarchy': {
+    'get_scene_tree': {
         'category': 'CORE',
         'effect': 'RO',
         'core': True,
@@ -296,7 +296,7 @@ SPEC_KWARGS: dict[str, dict] = {
         'effect': 'RW',
         'direct_only': True,
     },
-    'get_object_detail': {
+    'describe_node': {
         'category': 'SCENE',
         'effect': 'RO',
     },
@@ -544,7 +544,7 @@ SPEC_KWARGS: dict[str, dict] = {
         'effect': 'RO',
         'direct_only': True,
     },
-    'rename_object': {
+    'rename_node': {
         'category': 'SCENE',
         'effect': 'RW_IDEM',
     },
@@ -690,7 +690,7 @@ SPEC_KWARGS: dict[str, dict] = {
         'category': 'SCENE',
         'effect': 'RW_IDEM',
     },
-    'set_parent': {
+    'reparent_node': {
         'category': 'SCENE',
         'effect': 'RW_IDEM',
         'tier1': True,
@@ -700,7 +700,7 @@ SPEC_KWARGS: dict[str, dict] = {
         'effect': 'RW',
         'direct_only': True,
     },
-    'set_property': {
+    'set_component_property': {
         'category': 'CORE',
         'effect': 'RW_IDEM',
         'core': True,
@@ -756,7 +756,7 @@ SPEC_KWARGS: dict[str, dict] = {
         'category': 'TESTS',
         'effect': 'RW',
     },
-    'sync_unity': {
+    'sync_compilation': {
         'category': 'SYSTEM',
         'effect': 'RW',
         'direct_only': True,
@@ -801,7 +801,7 @@ SPEC_KWARGS: dict[str, dict] = {
         'tier1': True,
         'timeout_s': 60.0,
     },
-    'undo_last': {
+    'undo': {
         'category': 'SYSTEM',
         'effect': 'RW',
     },

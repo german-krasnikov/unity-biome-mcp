@@ -18,13 +18,13 @@ async def _get_scene_brief() -> str:
     if _send is None:
         return ""
     try:
-        return await _send("get_hierarchy", {"summary": "true"})
+        return await _send("get_scene_tree", {"summary": "true"})
     except Exception:
         return ""
 
 
 async def _do_body(intent: str, dry_run: bool = False) -> str:
-    """Convert natural language intent into Unity scene operations. Use when scene structure unknown or task is ambiguous. NOT for targeted mutations on known objects — use batch directly.
+    """Convert natural language intent into Unity scene operations. Use when scene structure unknown or task is ambiguous. NOT for targeted mutations on known objects — use execute_batch directly.
 
     Haiku generates a batch DSL plan, which is validated then executed.
     dry_run=True returns the plan without executing it.

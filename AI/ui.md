@@ -55,7 +55,7 @@ Templates (`hud`, `menu`, `dialog`, and `grid`) bypass sampling. `dry_run=True`
 returns the generated batch DSL without applying it.
 
 The builder deliberately emits ordinary `create_ui`, `set_rect`,
-`manage_component`, and `set_property` calls. Keep those public contracts in
+`manage_component`, and `set_component_property` calls. Keep those public contracts in
 sync when extending the intent DSL.
 
 ```text

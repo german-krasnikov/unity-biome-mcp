@@ -14,23 +14,23 @@ from . import Mismatch, register_rule
 # ── Group A: path-echo verification ──────────────────────────────────────────
 
 
-@register_rule("set_parent")
+@register_rule("reparent_node")
 async def _rule_set_parent(args: dict, response: str, send_fn) -> Mismatch | None:
     parent = args.get("parent", "")
     if not parent or not response:
         return None
     if not (response.startswith(parent + "/") or response == parent):
-        return Mismatch(f"set_parent: expected path under '{parent}', got '{response}'")
+        return Mismatch(f"reparent_node: expected path under '{parent}', got '{response}'")
     return None
 
 
-@register_rule("rename_object")
+@register_rule("rename_node")
 async def _rule_rename_object(args: dict, response: str, send_fn) -> Mismatch | None:
     name = args.get("name", "")
     if not name or not response:
         return None
     if not (response.endswith("/" + name) or response == name):
-        return Mismatch(f"rename_object: path '{response}' does not end with /{name}")
+        return Mismatch(f"rename_node: path '{response}' does not end with /{name}")
     return None
 
 

@@ -200,7 +200,7 @@ CODEX_MCP_TOOL_CALL = """\
 import sys, json
 print(json.dumps({"type": "item.started", "item": {
     "type": "mcp_tool_call",
-    "tool": "get_hierarchy",
+    "tool": "get_scene_tree",
     "id": "item_1",
     "arguments": {"full": True}
 }}), flush=True)
@@ -233,7 +233,7 @@ async def test_pipeline_codex_mcp_tool_call_emits_tc_event():
     tc_events = [json.loads(l) for l in lines
                  if _safe_kind(l) == "tool_call_started"]
     assert tc_events, f"tool_call_started not found; got: {lines}"
-    assert tc_events[0]["payload"]["name"] == "get_hierarchy"
+    assert tc_events[0]["payload"]["name"] == "get_scene_tree"
     await relay._kill_current()
 
 

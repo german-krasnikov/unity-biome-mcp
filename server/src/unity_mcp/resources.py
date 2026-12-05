@@ -87,12 +87,12 @@ async def refresh_dynamic() -> None:
 
 async def scene_hierarchy() -> str:
     """Current scene hierarchy summary."""
-    return await _safe_send("get_hierarchy", {"summary": "true"})
+    return await _safe_send("get_scene_tree", {"summary": "true"})
 
 
 async def console_errors() -> str:
     """Recent console errors."""
-    return await _safe_send("get_console", {"count": 20, "level": PROBLEM_LEVELS})
+    return await _safe_send("get_console_logs", {"count": 20, "level": PROBLEM_LEVELS})
 
 
 async def editor_state() -> str:

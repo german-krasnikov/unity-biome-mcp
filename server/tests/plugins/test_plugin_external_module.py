@@ -42,7 +42,7 @@ def register(mcp, send, args):
 '''
 
 # Same shape as _OK_SOURCE, plus a third declaration for a real builtin name
-# ("get_hierarchy") the fixture never registers via guarded.tool() — foreign
+# ("get_scene_tree") the fixture never registers via guarded.tool() — foreign
 # at commit-time validation, so the whole fixture must be rejected.
 _REJECTED_SOURCE = '''
 def register(mcp, send, args):
@@ -58,7 +58,7 @@ def register(mcp, send, args):
 
     register_read_cmds("ext_fixture_bad_read_tool")
     register_write_cmds("ext_fixture_bad_write_tool")
-    register_read_cmds("get_hierarchy")
+    register_read_cmds("get_scene_tree")
 '''
 
 
@@ -178,7 +178,7 @@ async def test_external_fixture_module_foreign_name_rejects_whole_fixture(tmp_pa
         failed = _atomic.get_failed_plugins()
         assert len(failed) == 1
         assert failed[0][0] == "fixture_ext_rw_rejected"
-        assert "get_hierarchy" in failed[0][1]
+        assert "get_scene_tree" in failed[0][1]
     finally:
         READ_CMDS.discard("ext_fixture_bad_read_tool")
         WRITE_CMDS.discard("ext_fixture_bad_write_tool")

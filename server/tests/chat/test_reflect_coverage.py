@@ -52,8 +52,8 @@ def test_coverage_known_rules_counted():
     from unity_mcp.middleware_types import WRITE_CMDS
     from unity_mcp.reflect import _RULES
     c = coverage()
-    # set_property and create_object are always registered WRITE_CMDS
-    for cmd in ("set_property", "create_object", "delete_object"):
+    # set_component_property and create_node are always registered WRITE_CMDS
+    for cmd in ("set_component_property", "create_node", "delete_node"):
         if cmd in WRITE_CMDS:
             assert cmd in _RULES
             assert cmd not in c["missing"]

@@ -35,7 +35,7 @@ class ConsoleProvider:
     token_budget: int = 300
 
     async def fetch(self, send: Callable[..., Awaitable[str]]) -> str:
-        return await send("get_console", {"count": "10", "level": "error,warning"})
+        return await send("get_console_logs", {"count": "10", "level": "error,warning"})
 
 
 class HierarchyProvider:
@@ -44,7 +44,7 @@ class HierarchyProvider:
     token_budget: int = 800
 
     async def fetch(self, send: Callable[..., Awaitable[str]]) -> str:
-        return await send("get_hierarchy", {"summary": "true"})
+        return await send("get_scene_tree", {"summary": "true"})
 
 
 class SelectionProvider:

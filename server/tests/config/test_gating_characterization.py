@@ -1,16 +1,16 @@
 """M8 characterization test — golden snapshot of gating.py's derived collections.
 
 Phase 2 update: CORE shrunk from 24 to 15 (9 tools demoted to SYSTEM tier1).
-Phase 1a update: CORE shrunk from 15 to 11 (delete_object/set_parent/scene/search_scene → SCENE tier1).
-Phase 1b update: runtime tools demoted; set_active/validate_references/execute_code/undo_last promoted.
+Phase 1a update: CORE shrunk from 15 to 11 (delete_node/reparent_node/scene/search_scene → SCENE tier1).
+Phase 1b update: runtime tools demoted; set_active/validate_references/execute_code/undo promoted.
 18 themed categories replaced with 8 task-oriented ones.
 """
 
 _CORE_TOOLS_SNAPSHOT = frozenset({
     # Wave 2: 'do' demoted from CORE to SYSTEM direct_only (10 tools)
-    "batch", "create_object", "editor",
-    "get_compile_errors", "get_component", "get_console", "get_hierarchy",
-    "inspect", "manage_component", "set_property",
+    "execute_batch", "create_node", "editor",
+    "get_compile_errors", "get_component", "get_console_logs", "get_scene_tree",
+    "inspect", "manage_component", "set_component_property",
     # sprint1-2: execute_code promoted (#04)
     "execute_code",
     # P-12440 Phase 1: compile_preflight + mcp_status promoted; 4 scene/verify demoted
@@ -19,19 +19,19 @@ _CORE_TOOLS_SNAPSHOT = frozenset({
 
 _TIER1_SNAPSHOT = frozenset({
     # 13 CORE tools
-    "batch", "compile_preflight", "create_object", "editor", "execute_code",
-    "get_compile_errors", "get_component", "get_console", "get_hierarchy",
-    "inspect", "manage_component", "mcp_status", "set_property",
-    # 23 TIER1-only (non-core) — P-12440 Phase 1; +2 console_mark/get_console_since (B2); +1 get_changeset (T16)
+    "execute_batch", "compile_preflight", "create_node", "editor", "execute_code",
+    "get_compile_errors", "get_component", "get_console_logs", "get_scene_tree",
+    "inspect", "manage_component", "mcp_status", "set_component_property",
+    # 23 TIER1-only (non-core) — P-12440 Phase 1; +2 mark_console/get_console_logs_since (B2); +1 get_changeset (T16)
     "apply_scene_change", "await_compile",
-    "console_mark", "get_changeset", "get_console_since",
-    "delete_object", "discover_tools",
+    "mark_console", "get_changeset", "get_console_logs_since",
+    "delete_node", "discover_tools",
     "lint_scene_refs",
     "permission_prompt", "reconnect_unity", "resolve_tool_schema",
     "run_playtest", "run_playtest_suite", "run_tests", "run_tests_wait",
     "scene", "scene_change_plan", "screenshot",
-    "search_scene", "set_active", "set_parent",
-    "sync_unity", "validate_references", "verify_after_change",
+    "search_scene", "set_active", "reparent_node",
+    "sync_compilation", "validate_references", "verify_after_change",
     # Step 1: intent tools promoted to tier1
     "ui_intent", "vfx_intent", "uitk_intent",
 })
@@ -39,14 +39,14 @@ _TIER1_SNAPSHOT = frozenset({
 _ALL_KNOWN_SNAPSHOT = frozenset({
     "analyze_lod_culling", "animation", "animator", "animator_intent",
     "apply_template", "ask", "ask_user", "asset", "auto_fix", "auto_wire",
-    "autofit_collider", "await_compile", "bake", "batch", "budget_status", "build",
+    "autofit_collider", "await_compile", "bake", "execute_batch", "budget_status", "build",
     "cancel_test_run", "check_colliders", "checkpoint", "compile_preflight", "configure_objects",
-    "create_object", "create_ui", "debug", "debug_animator", "debug_physics",
-    "delete_object", "diagnose", "discover_tools", "do", "doctor", "editor",
-    "execute_code", "find_objects", "fingerprint",
+    "create_node", "create_ui", "debug", "debug_animator", "debug_physics",
+    "delete_node", "diagnose", "discover_tools", "do", "doctor", "editor",
+    "execute_code", "find_nodes", "fingerprint",
     "get_capabilities", "get_changeset", "get_changes", "get_compile_errors", "get_component",
-    "get_components_list", "get_console", "get_enabled_tools", "get_frame_stats",
-    "get_hierarchy", "get_memory", "get_metrics", "get_object_detail",
+    "list_components", "get_console_logs", "get_enabled_tools", "get_frame_stats",
+    "get_scene_tree", "get_memory", "get_metrics", "describe_node",
     "get_schema", "get_selection", "get_spatial_context", "get_test_count",
     "get_test_progress", "get_test_results", "get_test_run", "get_watches", "inspect", "invoke_method",
     "list_connections", "list_skills", "list_templates", "list_test_runs",
@@ -63,12 +63,12 @@ _ALL_KNOWN_SNAPSHOT = frozenset({
     "save_skill", "save_template", "scan_scene", "scene", "scene_diff",
     "scene_environment", "scene_health", "screenshot", "screenshot_baseline",
     "screenshot_compare", "scriptable_object", "search_scene", "set_active",
-    "set_llm_config", "set_material", "set_parent", "set_properties",
-    "set_property", "set_property_delta", "set_rect",
+    "set_llm_config", "set_material", "reparent_node", "set_properties",
+    "set_component_property", "set_property_delta", "set_rect",
     "setup_objects", "shader", "smart_build", "snapshot", "spatial_query",
     "sync_playtest_aliases_from_defs",
-    "sync_unity", "test_step", "timeline", "transfer_object", "ui_intent",
-    "undo_last", "unwire_event", "use_skill", "validate_triggers",
+    "sync_compilation", "test_step", "timeline", "transfer_object", "ui_intent",
+    "undo", "unwire_event", "use_skill", "validate_triggers",
     "validate_playtest_aliases", "validate_references", "verify_after_change", "vfx_intent",
     "wait_until", "watch", "wire_event",
 })
@@ -76,11 +76,11 @@ _ALL_KNOWN_SNAPSHOT = frozenset({
 _THEMED_CATEGORIES_SNAPSHOT = {
     "SCENE": {
         # Phase 1a additions: demoted from CORE
-        "delete_object", "scene", "search_scene", "set_parent",
+        "delete_node", "scene", "search_scene", "reparent_node",
         "apply_scene_change", "autofit_collider", "check_colliders", "configure_objects",
-        "find_objects", "get_components_list", "get_object_detail", "get_selection",
+        "find_nodes", "list_components", "describe_node", "get_selection",
         "get_spatial_context", "navmesh_query", "object_diff", "ping_object",
-        "region_clear", "rename_object", "scene_change_plan", "scene_diff",
+        "region_clear", "rename_node", "scene_change_plan", "scene_diff",
         "scene_environment", "set_active", "set_material", "set_properties",
         "set_property_delta", "set_sibling_index", "setup_objects", "spatial_query",
         "transfer_object", "validate_triggers",
@@ -101,7 +101,7 @@ _THEMED_CATEGORIES_SNAPSHOT = {
         "verify_after_change",
     },
     "RUNTIME": {
-        "console_mark", "debug", "debug_animator", "debug_physics", "get_console_since",
+        "mark_console", "debug", "debug_animator", "debug_physics", "get_console_logs_since",
         "get_frame_stats", "get_memory", "get_metrics", "get_watches",
         "invoke_method", "move_to", "profile", "query_state",
         "snapshot", "wait_until", "watch",
@@ -122,12 +122,12 @@ _THEMED_CATEGORIES_SNAPSHOT = {
         "list_templates", "load_session", "mcp_status", "menu", "permission_prompt",
         "recompile", "reconnect_unity", "resolve_tool_schema", "save_session",
         "save_skill", "save_template", "set_llm_config", "smart_build",
-        "sync_unity", "undo_last", "use_skill",
+        "sync_compilation", "undo", "use_skill",
     },
 }
 
 _CATEGORY_SIZES_SNAPSHOT = {
-    # Phase 1a: object grows +4 (delete_object/set_parent/scene/search_scene added to SCENE)
+    # Phase 1a: object grows +4 (delete_node/reparent_node/scene/search_scene added to SCENE)
     # Session 2: animation/rendering shrunk (UGUI/UITOOLKIT split from MEDIA); ui now UGUI+UITOOLKIT
     "advanced": 34, "animation": 10, "asset": 7, "connection": 34, "debug": 17,
     "object": 29, "perf": 17, "plugins": 34, "profiling": 17, "rendering": 10,
@@ -137,10 +137,10 @@ _CATEGORY_SIZES_SNAPSHOT = {
 
 _TIMEOUT_CATEGORIES_SNAPSHOT = {
     "apply_scene_change": 120.0,
-    "ask_user": 300.0, "batch": 120.0, "build": 300.0,
+    "ask_user": 300.0, "execute_batch": 120.0, "build": 300.0,
     "compile_preflight": 15.0,  # SV4: catalog fixed to match the active 15s fast-fail value
     "execute_code": 60.0, "export_package": 120.0, "fingerprint": 10.0,
-    "cancel_test_run": 10.0, "get_changeset": 5.0, "get_console": 10.0, "get_hierarchy": 15.0,
+    "cancel_test_run": 10.0, "get_changeset": 5.0, "get_console_logs": 10.0, "get_scene_tree": 15.0,
     "get_test_count": 10.0, "get_test_run": 10.0, "get_version": 5.0,
     "import_package": 120.0,
     "inspect_uitk": 15.0, "lint_playtest": 60.0, "lint_playtest_suite": 120.0,

@@ -14,7 +14,7 @@ namespace UnityMCP.Editor
             var id = $"pt-{runId}-{stepIdx}";
             var args = string.IsNullOrEmpty(argsJson) ? "{}" : argsJson;
             return "{\"id\":\"" + JsonHelper.EscapeJson(id) + "\",\"cmd\":\"" +
-                   JsonHelper.EscapeJson(cmd ?? "") + "\",\"args\":" + args + "}";
+                   JsonHelper.EscapeJson(PlaytestMcpPolicy.WireCommand(cmd ?? "")) + "\",\"args\":" + args + "}";
         }
 
         /// <summary>

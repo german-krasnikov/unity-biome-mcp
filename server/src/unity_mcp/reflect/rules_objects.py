@@ -5,9 +5,9 @@ from collections.abc import Awaitable, Callable  # noqa: TC003
 from . import Mismatch, _parse_snapshot, _values_close, register_rule
 from .factory import _has_error
 
-# ── set_property ──────────────────────────────────────────────────────────────
+# ── set_component_property ──────────────────────────────────────────────────────────────
 
-@register_rule("set_property")
+@register_rule("set_component_property")
 async def _rule_set_property(
     args: dict, response: str, send_fn: Callable[..., Awaitable[str]]
 ) -> Mismatch | None:
@@ -28,7 +28,7 @@ async def _rule_set_property(
 
     expected = str(args.get("value", ""))
     if not _values_close(expected, actual):
-        return Mismatch(f"set_property: expected {leaf}={expected}, got {actual}")
+        return Mismatch(f"set_component_property: expected {leaf}={expected}, got {actual}")
     return None
 
 
@@ -65,7 +65,7 @@ async def _rule_set_active(
     return None
 
 
-# ── create_object ─────────────────────────────────────────────────────────────
+# ── create_node ─────────────────────────────────────────────────────────────
 
 def _extract_created_path(response: str) -> str | None:
     """Parse 'Created <name> at <path>' or 'Created <path>' — O(n), no backtracking.
@@ -92,7 +92,7 @@ def _extract_created_path(response: str) -> str | None:
     return None
 
 
-@register_rule("create_object")
+@register_rule("create_node")
 async def _rule_create_object(
     args: dict, response: str, send_fn: Callable[..., Awaitable[str]]
 ) -> Mismatch | None:
@@ -104,13 +104,13 @@ async def _rule_create_object(
         return None
 
     if name and not path.endswith(f"/{name}"):
-        return Mismatch(f"create_object: path '{path}' does not end with /{name}")
+        return Mismatch(f"create_node: path '{path}' does not end with /{name}")
     if parent and not path.startswith(parent):
-        return Mismatch(f"create_object: expected parent '{parent}', got path '{path}'")
+        return Mismatch(f"create_node: expected parent '{parent}', got path '{path}'")
     return None
 
 
-# ── delete_object: catalog EXPECT row (token "deleted" STRICT) — SV5,
+# ── delete_node: catalog EXPECT row (token "deleted" STRICT) — SV5,
 # reflect/rules_catalog.py ───────────────────────────────────────────────────
 
 

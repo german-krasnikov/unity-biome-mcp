@@ -182,7 +182,7 @@ class T3Config:
 @dataclass
 class T3Seams:
     call: CallFn
-    sync_unity: Callable[[int, str], Awaitable[str]]  # (port, project_path) -> verdict string
+    sync_compilation: Callable[[int, str], Awaitable[str]]  # (port, project_path) -> verdict string
     bridge_factory: BridgeFactory
 
 
@@ -190,8 +190,8 @@ async def run_t3(config: T3Config, seams: T3Seams) -> dict[str, object]:
     """Setup -> action -> inspection, in that order.
 
     Setup: baseline nonce/MVID reads on A and B.
-    Action: recompile A via the injected sync_unity seam (production
-    sync_unity in the live wiring).
+    Action: recompile A via the injected sync_compilation seam (production
+    sync_compilation in the live wiring).
     Inspection: A's advertised port is unchanged (a reload must never
     become a restart), A executes the new code (never the old code
     presented as new), B's sentinel is unchanged over a fresh wire, and a
@@ -206,7 +206,7 @@ async def run_t3(config: T3Config, seams: T3Seams) -> dict[str, object]:
     mvid_b_before = await read_mvid(seams.call, config.port_b)
     port_a_before = await read_port(seams.call, config.port_a)
 
-    sync_verdict = await seams.sync_unity(config.port_a, config.project_a)
+    sync_verdict = await seams.sync_compilation(config.port_a, config.project_a)
 
     port_a_after = await read_port(seams.call, config.port_a)
     if port_a_after != port_a_before:

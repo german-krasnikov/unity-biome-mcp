@@ -54,7 +54,7 @@ def test_infer_parent_mixed_parents_returns_none():
 def test_inferrer_create_object_adds_primitive():
     inf = Inferrer()
     ctx = SessionContext()
-    new_args, tags = inf.infer("create_object", {"name": "WallCube"}, ctx)
+    new_args, tags = inf.infer("create_node", {"name": "WallCube"}, ctx)
     assert new_args["primitive"] == "Cube"
     assert any("primitive" in t for t in tags)
 
@@ -62,7 +62,7 @@ def test_inferrer_create_object_adds_primitive():
 def test_inferrer_explicit_primitive_not_overridden():
     inf = Inferrer()
     ctx = SessionContext()
-    new_args, tags = inf.infer("create_object", {"name": "WallCube", "primitive": "Sphere"}, ctx)
+    new_args, tags = inf.infer("create_node", {"name": "WallCube", "primitive": "Sphere"}, ctx)
     assert new_args["primitive"] == "Sphere"
     assert not any("primitive" in t for t in tags)
 
@@ -73,7 +73,7 @@ def test_inferrer_infers_parent_from_context():
     ctx.recent_creates.append(("A", "/Env/A", "Env"))
     ctx.recent_creates.append(("B", "/Env/B", "Env"))
     ctx.recent_creates.append(("C", "/Env/C", "Env"))
-    new_args, tags = inf.infer("create_object", {"name": "Wall"}, ctx)
+    new_args, tags = inf.infer("create_node", {"name": "Wall"}, ctx)
     assert new_args["parent"] == "Env"
     assert any("parent" in t for t in tags)
 
@@ -84,7 +84,7 @@ def test_inferrer_explicit_parent_not_overridden():
     ctx.recent_creates.append(("A", "/Env/A", "Env"))
     ctx.recent_creates.append(("B", "/Env/B", "Env"))
     ctx.recent_creates.append(("C", "/Env/C", "Env"))
-    new_args, tags = inf.infer("create_object", {"name": "X", "parent": "Custom"}, ctx)
+    new_args, tags = inf.infer("create_node", {"name": "X", "parent": "Custom"}, ctx)
     assert new_args["parent"] == "Custom"
 
 
@@ -92,7 +92,7 @@ def test_inferrer_non_create_unchanged():
     inf = Inferrer()
     ctx = SessionContext()
     args = {"path": "/X", "component": "Health", "prop": "hp", "value": "50"}
-    new_args, tags = inf.infer("set_property", args, ctx)
+    new_args, tags = inf.infer("set_component_property", args, ctx)
     assert new_args == args
     assert tags == []
 
@@ -113,6 +113,6 @@ def test_session_context_records_last_component():
 
 def test_session_context_records_create():
     ctx = SessionContext()
-    ctx.record("create_object", {"name": "Wall", "parent": "Env"}, "ok")
+    ctx.record("create_node", {"name": "Wall", "parent": "Env"}, "ok")
     assert len(ctx.recent_creates) == 1
     assert ctx.recent_creates[0][0] == "Wall"

@@ -97,7 +97,7 @@ async def test_runner_fails_when_read_contract_mutates_protected_state(tmp_path:
     )
     contract = Contract(
         contract_id="read-does-not-mutate",
-        action="get_hierarchy",
+        action="get_scene_tree",
         effects=frozenset({EffectDomain.PURE_READ}),
     )
 

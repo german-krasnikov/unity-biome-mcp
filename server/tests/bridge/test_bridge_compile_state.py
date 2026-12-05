@@ -233,7 +233,7 @@ async def test_compilation_gate_passes_through_when_busy():
     old_slot = server_mod.slot
     server_mod.slot = FakeSlot()
     try:
-        result = await _send_raw("get_hierarchy", {})
+        result = await _send_raw("get_scene_tree", {})
         assert result == "x"
     finally:
         server_mod.slot = old_slot

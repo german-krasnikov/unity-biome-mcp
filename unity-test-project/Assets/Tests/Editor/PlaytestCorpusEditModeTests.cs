@@ -233,7 +233,7 @@ namespace UnityMCP.TestProject
             var result = await RunScriptAsync(script, format: "json");
 
             // Canonical receipt proof, not scene-mutation-only (INV per C10's TESTS
-            // FIRST spec): step index 1 is `MCP get_hierarchy ... INTO $tree` and index
+            // FIRST spec): step index 1 is `MCP get_scene_tree ... INTO $tree` and index
             // 2 is the following `ASSERT $tree contains ...` that consumes the capture —
             // both must show ok:true, pinned to their exact step index so this proves
             // the specific read-and-capture pair ran, not merely that some assert in the

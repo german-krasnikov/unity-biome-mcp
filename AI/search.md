@@ -96,7 +96,7 @@ search_scene(query="t:Light", scene="Forest")
 
 **Overflow marker:** When results exceed limit, the final line is `...+{N} more (limit={L})` showing remaining count.
 
-**Path format (v0.57.0+):** Paths returned via `ComponentSerializer.GetPath()` (full hierarchy, not just name). Single-scene paths: `/Path/To/Object`. Multi-scene paths: `SceneName:/Path/To/Object`. **These paths are directly usable in `get_component`, `set_property`, etc.** — no transformation needed.
+**Path format (v0.57.0+):** Paths returned via `ComponentSerializer.GetPath()` (full hierarchy, not just name). Single-scene paths: `/Path/To/Object`. Multi-scene paths: `SceneName:/Path/To/Object`. **These paths are directly usable in `get_component`, `set_component_property`, etc.** — no transformation needed.
 
 **PrefabStage support:** If Prefab Stage is open, search roots in that stage's prefabContentsRoot instead of scenes.
 

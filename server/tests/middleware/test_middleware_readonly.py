@@ -20,7 +20,7 @@ def test_check_read_only_blocks_write_cmd():
     """is_read_only=True must return a READ_ONLY_BLOCKED message for write cmds."""
     mw = Middleware()
     mw.is_read_only = True
-    result = mw.check_read_only("set_property", {})
+    result = mw.check_read_only("set_component_property", {})
     assert result is not None
     assert "READ_ONLY_BLOCKED" in result
 
@@ -29,7 +29,7 @@ def test_check_read_only_passes_read_cmd():
     """is_read_only=True must return None for read commands."""
     mw = Middleware()
     mw.is_read_only = True
-    result = mw.check_read_only("get_hierarchy", {})
+    result = mw.check_read_only("get_scene_tree", {})
     assert result is None
 
 
@@ -37,14 +37,14 @@ def test_check_read_only_returns_none_when_off():
     """Default (is_read_only=False) must never block any command."""
     mw = Middleware()
     mw.is_read_only = False
-    result = mw.check_read_only("set_property", {})
+    result = mw.check_read_only("set_component_property", {})
     assert result is None
 
 
 def test_check_read_only_blocks_create_object():
     mw = Middleware()
     mw.is_read_only = True
-    result = mw.check_read_only("create_object", {})
+    result = mw.check_read_only("create_node", {})
     assert result is not None
     assert "READ_ONLY_BLOCKED" in result
 
@@ -52,7 +52,7 @@ def test_check_read_only_blocks_create_object():
 def test_check_read_only_blocks_delete_object():
     mw = Middleware()
     mw.is_read_only = True
-    result = mw.check_read_only("delete_object", {})
+    result = mw.check_read_only("delete_node", {})
     assert result is not None
     assert "READ_ONLY_BLOCKED" in result
 
@@ -60,7 +60,7 @@ def test_check_read_only_blocks_delete_object():
 def test_check_read_only_blocks_batch():
     mw = Middleware()
     mw.is_read_only = True
-    result = mw.check_read_only("batch", {})
+    result = mw.check_read_only("execute_batch", {})
     assert result is not None
     assert "READ_ONLY_BLOCKED" in result
 
@@ -105,7 +105,7 @@ async def test_pipeline_blocks_write_in_readonly_mode():
     wrapped = wrap_send(mock_send, mw)
 
     with pytest.raises(ToolError, match="READ_ONLY_BLOCKED"):
-        await wrapped("set_property", {"path": "/A", "component": "C", "prop": "x", "value": "1"})
+        await wrapped("set_component_property", {"path": "/A", "component": "C", "prop": "x", "value": "1"})
     assert send_called == [], "send_fn must not be called when read-only guard fires"
 
 
@@ -121,10 +121,10 @@ async def test_pipeline_passes_read_in_readonly_mode():
     mw.is_read_only = True
     wrapped = wrap_send(mock_send, mw)
 
-    result = await wrapped("get_hierarchy", {})
+    result = await wrapped("get_scene_tree", {})
 
     assert "hierarchy output" in result
-    assert "get_hierarchy" in send_called
+    assert "get_scene_tree" in send_called
 
 
 async def test_pipeline_allows_write_when_readonly_off():
@@ -139,9 +139,9 @@ async def test_pipeline_allows_write_when_readonly_off():
     assert mw.is_read_only is False
     wrapped = wrap_send(mock_send, mw)
 
-    await wrapped("create_object", {"name": "Cube"})
+    await wrapped("create_node", {"name": "Cube"})
 
-    assert "create_object" in send_called
+    assert "create_node" in send_called
 
 
 # ── _send_raw gate: env var UNITY_MCP_READ_ONLY=1 ───────────────────────────
@@ -165,7 +165,7 @@ async def test_send_raw_blocks_write_in_readonly_env():
     with patch("unity_mcp.server.slot", slot):
         with patch.dict(os.environ, {"UNITY_MCP_READ_ONLY": "1"}):
             with pytest.raises(ToolError, match="READ_ONLY_BLOCKED"):
-                await _send_raw("set_property", {})
+                await _send_raw("set_component_property", {})
     bridge.send.assert_not_called()
 
 
@@ -175,7 +175,7 @@ async def test_send_raw_passes_read_in_readonly_env():
     slot = _make_slot(bridge)
     with patch("unity_mcp.server.slot", slot):
         with patch.dict(os.environ, {"UNITY_MCP_READ_ONLY": "1"}):
-            await _send_raw("get_hierarchy", {})
+            await _send_raw("get_scene_tree", {})
     bridge.send.assert_called_once()
 
 
@@ -186,7 +186,7 @@ async def test_send_raw_allows_write_without_env():
     env_without = {k: v for k, v in os.environ.items() if k != "UNITY_MCP_READ_ONLY"}
     with patch("unity_mcp.server.slot", slot):
         with patch.dict(os.environ, env_without, clear=True):
-            await _send_raw("set_property", {})
+            await _send_raw("set_component_property", {})
     bridge.send.assert_called_once()
 
 
@@ -222,7 +222,7 @@ async def test_pipeline_raises_tool_error_on_readonly_write():
     wrapped = wrap_send(mock_send, mw)
 
     with pytest.raises(ToolError, match="READ_ONLY_BLOCKED"):
-        await wrapped("set_property", {"path": "/A", "component": "C", "prop": "x", "value": "1"})
+        await wrapped("set_component_property", {"path": "/A", "component": "C", "prop": "x", "value": "1"})
 
 
 @pytest.mark.parametrize(

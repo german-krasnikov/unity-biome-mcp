@@ -1,5 +1,5 @@
 """PR-04: five policy-vector tests (read/write, batch route, retry-safety,
-default metadata) for inspect/set_property/editor/run_playtest/uitk_file,
+default metadata) for inspect/set_component_property/editor/run_playtest/uitk_file,
 verified from the Python-authoritative side. No production code changes --
 pure characterization of existing is_write/check_read_only/batch/retry_safe_cmds
 behavior. Cross-referenced by comment with the C#-side vectors added to
@@ -18,7 +18,7 @@ from unity_mcp.middleware_types import is_write
 from unity_mcp.tools.batch import _preprocess_continue_mode, _preprocess_stop_mode
 from unity_mcp.tools.tool_specs import _SPECS
 
-FIVE_COMMANDS = ("inspect", "set_property", "editor", "run_playtest", "uitk_file")
+FIVE_COMMANDS = ("inspect", "set_component_property", "editor", "run_playtest", "uitk_file")
 
 
 # ── Vector 1: is_write() classification (unknown/missing args, defaults) ────
@@ -26,8 +26,8 @@ FIVE_COMMANDS = ("inspect", "set_property", "editor", "run_playtest", "uitk_file
 @pytest.mark.parametrize("cmd,args,expected", [
     ("inspect", {}, False),
     ("inspect", {"paths": "/Foo"}, False),
-    ("set_property", {}, True),
-    ("set_property", {"path": "/Foo", "value": "1"}, True),
+    ("set_component_property", {}, True),
+    ("set_component_property", {"path": "/Foo", "value": "1"}, True),
     ("editor", {}, True),                          # missing action -> conservative write
     ("editor", {"action": "state"}, False),        # read action
     ("editor", {"action": "project_path"}, False), # read action
@@ -46,7 +46,7 @@ def test_is_write_classification_vectors(cmd, args, expected):
 
 @pytest.mark.parametrize("cmd,args,blocked", [
     ("inspect", {}, False),
-    ("set_property", {"path": "/Foo", "value": "1"}, True),
+    ("set_component_property", {"path": "/Foo", "value": "1"}, True),
     ("editor", {"action": "state"}, False),
     ("editor", {"action": "play"}, True),
     ("run_playtest", {"script": "ASSERT_CONSOLE_CLEAN"}, True),
@@ -75,7 +75,7 @@ def test_read_only_gate_off_never_blocks_any_of_the_five():
 
 @pytest.mark.parametrize("cmd,line", [
     ("inspect", "inspect paths=/Foo"),
-    ("set_property", "set_property path=/Foo component=Health prop=hp value=1"),
+    ("set_component_property", "set_component_property path=/Foo component=Health prop=hp value=1"),
     ("editor", "editor action=state"),
 ])
 def test_batch_route_non_direct_only_commands_pass_through_stop_mode(cmd, line):
@@ -111,7 +111,7 @@ async def test_retry_safe_cmds_vectors():
 
     safe = await retry_safe_cmds(mcp)
     assert "inspect" in safe          # RO
-    assert "set_property" in safe     # RW_IDEM
+    assert "set_component_property" in safe     # RW_IDEM
     assert "editor" not in safe       # RW, no idempotentHint
     assert "run_playtest" not in safe  # RW
     assert "uitk_file" not in safe     # RW
@@ -121,7 +121,7 @@ async def test_retry_safe_cmds_vectors():
 
 @pytest.mark.parametrize("cmd,expected", [
     ("inspect", {"mutability": "read", "direct_only": False, "runtime_only": False}),
-    ("set_property", {"mutability": "write", "direct_only": False, "runtime_only": False}),
+    ("set_component_property", {"mutability": "write", "direct_only": False, "runtime_only": False}),
     ("editor", {"mutability": "write", "direct_only": False, "runtime_only": False}),
     ("run_playtest", {"mutability": "write", "direct_only": True, "runtime_only": False}),
     ("uitk_file", {"mutability": "write", "direct_only": True, "runtime_only": False}),
@@ -147,30 +147,30 @@ def test_editor_play_action_is_a_write_on_both_routes():
     assert is_write("editor", {"action": "play"}) is True
 
 
-# ── N1b (P4/P5/P7): sync_unity policy vectors, second self-owned module ────
+# ── N1b (P4/P5/P7): sync_compilation policy vectors, second self-owned module ────
 # Cross-referenced with C1-C9 in CommandRegistryGuardFlagsTests.cs and
 # tools/sync_spec.py's SPEC_KWARGS / OWNED_WIRE_COMMANDS.
 
 def test_sync_unity_batch_rejected_stop_mode():
-    """sync_unity is direct_only through the real _SPECS table (owned by
+    """sync_compilation is direct_only through the real _SPECS table (owned by
     tools/sync_spec.py, not a hand-built dict here) — a batch DSL line
     naming it must be rejected before any dispatch, same route Vector 3
     proves for run_playtest/uitk_file above (N1b P4)."""
-    assert _SPECS["sync_unity"].direct_only is True
+    assert _SPECS["sync_compilation"].direct_only is True
     with pytest.raises(ToolError, match="direct-only"):
-        _preprocess_stop_mode("sync_unity resolve=true")
+        _preprocess_stop_mode("sync_compilation resolve=true")
 
 
 def test_negative_control_sync_unity_batch_rejected(monkeypatch):
     """Proves the assertion above is load-bearing: strip direct_only from
     the live spec and confirm the batch line now passes through instead of
     raising."""
-    monkeypatch.setitem(_SPECS, "sync_unity", replace(_SPECS["sync_unity"], direct_only=False))
-    assert _preprocess_stop_mode("sync_unity resolve=true") == "sync_unity resolve=true"
+    monkeypatch.setitem(_SPECS, "sync_compilation", replace(_SPECS["sync_compilation"], direct_only=False))
+    assert _preprocess_stop_mode("sync_compilation resolve=true") == "sync_compilation resolve=true"
 
 
 async def test_sync_unity_read_only_blocked_before_dispatch():
-    """sync_unity is a write (SYSTEM, tier1, direct_only) — in read-only
+    """sync_compilation is a write (SYSTEM, tier1, direct_only) — in read-only
     mode wrap_send must raise READ_ONLY_BLOCKED before the injected send is
     ever awaited (N1b P5). That send is what ultimately reaches C#
     SyncHelper's AssetDatabase.Refresh + RequestScriptCompilation; a
@@ -182,24 +182,24 @@ async def test_sync_unity_read_only_blocked_before_dispatch():
     wrapped = wrap_send(send, mw)
 
     with pytest.raises(ToolError, match="READ_ONLY_BLOCKED"):
-        await wrapped("sync_unity", {})
+        await wrapped("sync_compilation", {})
 
     send.assert_not_awaited()
 
 
 async def test_negative_control_sync_unity_read_only_blocked(monkeypatch):
-    """Proves the assertion above is load-bearing: reclassify sync_unity's
+    """Proves the assertion above is load-bearing: reclassify sync_compilation's
     live spec as a read and confirm the read-only gate no longer blocks it
     (the send IS awaited)."""
     from unity_mcp import middleware_types
-    monkeypatch.setattr(middleware_types, "WRITE_CMDS", middleware_types.WRITE_CMDS - {"sync_unity"})
-    monkeypatch.setattr(middleware_types, "READ_CMDS", middleware_types.READ_CMDS | {"sync_unity"})
+    monkeypatch.setattr(middleware_types, "WRITE_CMDS", middleware_types.WRITE_CMDS - {"sync_compilation"})
+    monkeypatch.setattr(middleware_types, "READ_CMDS", middleware_types.READ_CMDS | {"sync_compilation"})
 
     send = AsyncMock(return_value="ok")
     mw = Middleware()
     mw.is_read_only = True
     wrapped = wrap_send(send, mw)
-    await wrapped("sync_unity", {})
+    await wrapped("sync_compilation", {})
     send.assert_awaited_once()
 
 

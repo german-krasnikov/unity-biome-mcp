@@ -12,7 +12,7 @@ import unity_mcp.tools.verify as _v
 # Patch targets (verify.py uses module references, not function references)
 _AWAIT_COMPILE = "unity_mcp.tools.code_intel.await_compile"
 _GET_ERRORS = "unity_mcp.tools.console.get_compile_errors"
-_GET_CONSOLE_SINCE = "unity_mcp.tools.console.get_console_since"
+_GET_CONSOLE_SINCE = "unity_mcp.tools.console.get_console_logs_since"
 _RUN_TESTS_WAIT = "unity_mcp.tools.testing.run_tests_wait"
 _RUN_SUITE = "unity_mcp.tools.runtime.run_playtest_suite"
 
@@ -493,7 +493,7 @@ async def test_verify_playtest_suite_exception_returns_fail():
 
 @pytest.mark.asyncio
 async def test_verify_fails_on_overflow():
-    """get_console_since returning 'err: overflow:5 …' → FAIL: console_overflow."""
+    """get_console_logs_since returning 'err: overflow:5 …' → FAIL: console_overflow."""
     with (
         patch(_AWAIT_COMPILE, AsyncMock(return_value="compile clean (2s)")),
         patch(_GET_ERRORS, AsyncMock(return_value="")),

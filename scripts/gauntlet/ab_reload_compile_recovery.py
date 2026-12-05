@@ -77,7 +77,7 @@ class T4Config:
 @dataclass
 class T4Seams:
     call: CallFn
-    sync_unity: Callable[[int, str], Awaitable[str]]  # (port, project_path) -> verdict string
+    sync_compilation: Callable[[int, str], Awaitable[str]]  # (port, project_path) -> verdict string
     break_compile: Callable[[], Awaitable[None]]   # writes the injected nonce + a syntax error to A's fixture
     repair_compile: Callable[[], Awaitable[None]]  # writes a clean file with the repaired nonce
 
@@ -93,7 +93,7 @@ async def run_t4(config: T4Config, seams: T4Seams) -> dict[str, object]:
     mvid_b_before = await read_mvid(seams.call, config.port_b)
 
     await seams.break_compile()
-    break_verdict = await seams.sync_unity(config.port_a, config.project_a)
+    break_verdict = await seams.sync_compilation(config.port_a, config.project_a)
     check_compile_failure_verdict(break_verdict)
 
     nonce_a_during_break = await read_nonce(seams.call, config.port_a)
@@ -111,7 +111,7 @@ async def run_t4(config: T4Config, seams: T4Seams) -> dict[str, object]:
     check_sentinel_unchanged(mvid_b_before, mvid_b_during_break)
 
     await seams.repair_compile()
-    repair_verdict = await seams.sync_unity(config.port_a, config.project_a)
+    repair_verdict = await seams.sync_compilation(config.port_a, config.project_a)
     check_sync_clean_verdict(repair_verdict)
 
     nonce_a_after_repair = await read_nonce(seams.call, config.port_a)

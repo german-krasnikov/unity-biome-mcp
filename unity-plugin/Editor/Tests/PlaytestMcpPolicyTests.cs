@@ -17,7 +17,7 @@ namespace UnityMCP.Editor.Tests
 
         [TestCase("execute_code")]
         [TestCase("source_patch_write")]
-        [TestCase("sync_unity")]
+        [TestCase("sync_compilation")]
         [TestCase("await_compile")]
         [TestCase("smart_build")]
         [TestCase("run_tests")]
@@ -42,7 +42,7 @@ namespace UnityMCP.Editor.Tests
             var before = CommandRouter.LastCommandName;
 
             var errors = PlaytestMcpPolicy.Validate(
-                new List<PlaytestStep> { McpStep("batch", "{\"commands\":\"editor action=stop\"}") },
+                new List<PlaytestStep> { McpStep("execute_batch", "{\"commands\":\"editor action=stop\"}") },
                 null, isEditModeRun: false);
 
             Assert.IsNotNull(errors, "'batch' must be rejected — nested commands bypass step-level policy checks");
@@ -119,9 +119,27 @@ namespace UnityMCP.Editor.Tests
         public void Validate_AllowedCommand_NoError()
         {
             var errors = PlaytestMcpPolicy.Validate(
-                new List<PlaytestStep> { McpStep("get_hierarchy", "{\"depth\":1}") }, null, isEditModeRun: true);
+                new List<PlaytestStep> { McpStep("get_scene_tree", "{\"depth\":1}") }, null, isEditModeRun: true);
 
             Assert.IsNull(errors);
+        }
+
+        [TestCase("get_hierarchy", "get_scene_tree")]
+        [TestCase("rename_object", "rename_node")]
+        [TestCase("console_mark", "mark_console")]
+        public void Validate_RetiredCommandRejectedBeforeAndAfterExpansion(string retired, string canonical)
+        {
+            var step = McpStep(retired);
+            StringAssert.Contains($"use '{canonical}'", PlaytestMcpPolicy.CheckStep(step, isEditModeRun: true));
+
+            var vars = new PlaytestVarRegistry();
+            vars.SetCaptured("tool", retired);
+            var unexpanded = McpStep("$tool");
+            Assert.IsNull(PlaytestMcpPolicy.CheckStep(unexpanded, isEditModeRun: true));
+            var expanded = vars.ExpandStep(unexpanded);
+            Assert.AreEqual(retired, expanded.Method);
+            StringAssert.Contains($"use '{canonical}'", PlaytestMcpPolicy.CheckStep(expanded, isEditModeRun: true));
+            Assert.AreEqual(LineStatus.Invalid, NlCommandWindow.GetLineStatus($"MCP {retired}"));
         }
 
         // ── Wiring proof: PlaytestRunner.Run() itself short-circuits before Tick() ever runs ──

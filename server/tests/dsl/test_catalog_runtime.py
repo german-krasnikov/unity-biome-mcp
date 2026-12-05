@@ -363,9 +363,9 @@ def test_install_is_idempotent_across_repeated_install():
 
 
 def test_the_hand_written_sync_unity_is_checked_against_the_catalog_when_its_module_registers_it():
-    """sync_module.SyncModule.register() registers sync_unity (a bound method) through the ToolSet, so a
+    """sync_module.SyncModule.register() registers sync_compilation (a bound method) through the ToolSet, so a
     drift of its signature or description stops it; install() registers the generated wrappers and nothing
-    else. sync_unity (like watch/get_watches) is a deliberate BODY escape hatch -- SV8's design doc §Risks
+    else. sync_compilation (like watch/get_watches) is a deliberate BODY escape hatch -- SV8's design doc §Risks
     notes it stays hand-registered because its instance-scoped multi-tenancy (two independently-configured
     hosts never cross-contaminate each other's Unity connection) needs the real bound-method object
     registered with MCP, not a generated module-level wrapper."""
@@ -378,13 +378,13 @@ def test_the_hand_written_sync_unity_is_checked_against_the_catalog_when_its_mod
     for signature, doc, message in [
         ("resolve: bool = False, bump: bool = False, wait: float = 120.0", summary, "wait"),   # a parameter renamed
         ("resolve: bool = False, bump: bool = False, timeout: float = 99.0", summary, "99.0"),     # a default changed
-        ("resolve: bool = False, bump: bool = False, timeout: float = 120.0", "Run it.", "description of sync_unity"),   # the description changed
+        ("resolve: bool = False, bump: bool = False, timeout: float = 120.0", "Run it.", "description of sync_compilation"),   # the description changed
     ]:
-        # the real sync_unity is a bound method (SyncModule.sync_unity, not a bare module-level
+        # the real sync_compilation is a bound method (SyncModule.sync_compilation, not a bare module-level
         # function) -- register()'s two-owners check compares __module__/__qualname__ against what
         # is already registered, so the stand-in needs the same class-qualified origin.
         namespace = {"__name__": "unity_mcp.reload.sync_module"}
-        exec(f'class SyncModule:\n    async def sync_unity(self, {signature}) -> str:\n        """{doc}"""', namespace)
-        bound = namespace["SyncModule"]().sync_unity
+        exec(f'class SyncModule:\n    async def sync_compilation(self, {signature}) -> str:\n        """{doc}"""', namespace)
+        bound = namespace["SyncModule"]().sync_compilation
         with pytest.raises(TypeError, match=message):
             catalog_tools.tools.register(_Mcp(), bound)

@@ -55,7 +55,7 @@ async def test_send_fails_fast_during_domain_reload():
     bridge._reload.mark()
 
     with pytest.raises(DomainReloadError, match="Domain reload in progress"):
-        await bridge.send("get_hierarchy", {})
+        await bridge.send("get_scene_tree", {})
 
 
 # T-PM4: busy + reload → heartbeat does NOT attempt reconnect (avoids thrash)

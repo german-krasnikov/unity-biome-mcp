@@ -64,7 +64,7 @@ SCENE_STATE_NEUTRAL_WRITES: frozenset[str] = tagged("scene_state_neutral")
 
 # check_verification_needed's advisory every-10th-mutation nudge must count an
 # Edit-mode run_playtest as a real scene-state write: C03 wired `MCP
-# create_object`/`set_property` steps through CommandRouter.ProcessAsync, so a
+# create_node`/`set_component_property` steps through CommandRouter.ProcessAsync, so a
 # playtest script can now mutate the scene directly, not just verify it.
 # transition()'s consecutive-write guard (MCP-GUARD-007),
 # _maybe_prefetch_background's cache invalidation, and _reset_write_caches's

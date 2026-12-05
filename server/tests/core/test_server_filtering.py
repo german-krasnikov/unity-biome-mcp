@@ -13,7 +13,7 @@ def _tool(name: str):
     return Tool(name=name, description=f"{name} tool.", parameters={"type": "object"})
 
 
-ALL_TOOLS = [_tool("get_hierarchy"), _tool("scene"), _tool("shader"), _tool("get_enabled_tools")]
+ALL_TOOLS = [_tool("get_scene_tree"), _tool("scene"), _tool("shader"), _tool("get_enabled_tools")]
 
 
 # --- test _filter_tools fallback (gating only, no Unity cache) ---
@@ -24,7 +24,7 @@ async def test_filter_tools_fallback_when_bridge_none(monkeypatch):
     monkeypatch.setattr(srv, "_disabled_tools_cache", None)
     result = await _filter_tools(ALL_TOOLS, None)
     names = {t.name for t in result}
-    assert "get_hierarchy" in names
+    assert "get_scene_tree" in names
     assert "scene" in names  # tier1 after Phase 1a
     assert "get_enabled_tools" not in names  # demoted to Tier2 in Phase 1b
     assert "shader" not in names  # gated out (not in TIER1)
@@ -37,7 +37,7 @@ async def test_filter_tools_fallback_when_disconnected(monkeypatch):
     bridge.connected = False
     result = await _filter_tools(ALL_TOOLS, bridge)
     names = {t.name for t in result}
-    assert "get_hierarchy" in names
+    assert "get_scene_tree" in names
     assert "shader" not in names
 
 
@@ -49,7 +49,7 @@ async def test_filter_tools_fallback_on_send_error(monkeypatch):
     bridge.send = AsyncMock(side_effect=ConnectionError("lost"))
     result = await _filter_tools(ALL_TOOLS, bridge)
     names = {t.name for t in result}
-    assert "get_hierarchy" in names
+    assert "get_scene_tree" in names
     assert "shader" not in names
 
 
@@ -61,7 +61,7 @@ async def test_filter_tools_fallback_on_unity_error(monkeypatch):
     bridge.send = AsyncMock(return_value={"ok": False, "err": "fail"})
     result = await _filter_tools(ALL_TOOLS, bridge)
     names = {t.name for t in result}
-    assert "get_hierarchy" in names
+    assert "get_scene_tree" in names
     assert "shader" not in names
 
 
@@ -73,11 +73,11 @@ async def test_disabled_tier1_tool_hidden(monkeypatch):
     import unity_mcp.tools.gating as gating
     gating.reset()
     monkeypatch.setattr(srv, "_disabled_tools_cache", {"screenshot"})
-    tools = [_tool("screenshot"), _tool("get_hierarchy")]
+    tools = [_tool("screenshot"), _tool("get_scene_tree")]
     result = await _filter_tools(tools, None)
     names = {t.name for t in result}
     assert "screenshot" not in names, "Disabled TIER1 tool must be hidden"
-    assert "get_hierarchy" in names
+    assert "get_scene_tree" in names
 
 
 def test_intent_tools_in_schema_keep_full():
@@ -91,7 +91,7 @@ async def test_core_tools_survive_disabled(monkeypatch):
 
     A2 regression: server_filtering.py:97 used to check the hand-typed
     FORCE_VISIBLE (11 tools) instead of the generated _CORE_TOOLS (24 tools).
-    'create_object' is core but was NOT in FORCE_VISIBLE, so it was silently
+    'create_node' is core but was NOT in FORCE_VISIBLE, so it was silently
     disable-able -- this is the money assertion that catches that gap.
     """
     import unity_mcp.server as srv
@@ -99,14 +99,14 @@ async def test_core_tools_survive_disabled(monkeypatch):
     gating.reset()
     # Wave 2: 'do' demoted from CORE to SYSTEM direct_only; use 'inspect' instead
     monkeypatch.setattr(
-        srv, "_disabled_tools_cache", {"inspect", "set_property", "create_object", "screenshot"}
+        srv, "_disabled_tools_cache", {"inspect", "set_component_property", "create_node", "screenshot"}
     )
-    tools = [_tool("inspect"), _tool("set_property"), _tool("create_object"), _tool("screenshot")]
+    tools = [_tool("inspect"), _tool("set_component_property"), _tool("create_node"), _tool("screenshot")]
     result = await _filter_tools(tools, None)
     names = {t.name for t in result}
     assert "inspect" in names, "CORE 'inspect' must survive disabled set"
-    assert "set_property" in names, "CORE 'set_property' must survive disabled set"
-    assert "create_object" in names, "CORE 'create_object' (A2 gap) must survive disabled set"
+    assert "set_component_property" in names, "CORE 'set_component_property' must survive disabled set"
+    assert "create_node" in names, "CORE 'create_node' (A2 gap) must survive disabled set"
     assert "screenshot" not in names, "Non-CORE disabled tool must be hidden"
 
 
@@ -116,12 +116,12 @@ async def test_disabled_cache_none_no_hiding(monkeypatch):
     import unity_mcp.tools.gating as gating
     gating.reset()
     monkeypatch.setattr(srv, "_disabled_tools_cache", None)
-    tools = [_tool("screenshot"), _tool("get_hierarchy")]
+    tools = [_tool("screenshot"), _tool("get_scene_tree")]
     result = await _filter_tools(tools, None)
     names = {t.name for t in result}
     # Both are TIER1, gating keeps them; disabled cache is None so no hiding
     assert "screenshot" in names
-    assert "get_hierarchy" in names
+    assert "get_scene_tree" in names
 
 
 # --- Cache interaction tests (disabled-set semantics) ---
@@ -132,9 +132,9 @@ async def test_filter_tools_uses_cache_when_available(monkeypatch):
     import unity_mcp.server as srv
 
     tool_a = Mock()
-    tool_a.name = "get_hierarchy"
+    tool_a.name = "get_scene_tree"
     tool_b = Mock()
-    tool_b.name = "set_property"
+    tool_b.name = "set_component_property"
     bridge = AsyncMock()
     bridge.send = AsyncMock()
 
@@ -152,7 +152,7 @@ async def test_filter_tools_fallback_when_cache_empty(monkeypatch):
     import unity_mcp.server as srv
 
     tool_a = Mock()
-    tool_a.name = "get_hierarchy"
+    tool_a.name = "get_scene_tree"
     bridge = AsyncMock()
     bridge.connected = False
 
@@ -160,7 +160,7 @@ async def test_filter_tools_fallback_when_cache_empty(monkeypatch):
     bridge.send.reset_mock()
     result = await srv._filter_tools([tool_a], bridge)
     bridge.send.assert_not_called()
-    assert any(t.name == "get_hierarchy" for t in result)
+    assert any(t.name == "get_scene_tree" for t in result)
 
 
 async def test_disabled_tools_cache_populated_on_reconnect(monkeypatch):
@@ -265,7 +265,7 @@ async def test_mcp_catalog_applies_discovery_filter(monkeypatch):
     monkeypatch.setattr(server, "_disabled_tools_cache", {"screenshot"})
     visible = {tool.name for tool in await mcp.list_tools()}
     available = {tool.name for tool in await mcp.list_registered_tools()}
-    assert "get_hierarchy" in visible
+    assert "get_scene_tree" in visible
     assert "screenshot" in available
     assert "screenshot" not in visible
 
@@ -278,7 +278,7 @@ async def test_handler_strips_non_core_schema(monkeypatch):
     from unity_mcp.tools.schema_registry import STUB_SCHEMA
 
     full = {"type": "object", "properties": {"x": {"type": "string"}}, "required": ["x"]}
-    tool_core = _tool("get_hierarchy")
+    tool_core = _tool("get_scene_tree")
     tool_core.parameters = full
     tool_noncore = _tool("animation")
     tool_noncore.parameters = full
@@ -286,9 +286,9 @@ async def test_handler_strips_non_core_schema(monkeypatch):
     monkeypatch.setattr(srv, "_disabled_tools_cache", None)
     result = await srv._filter_tools([tool_core, tool_noncore], None)
     names = {t.name: t for t in result}
-    # get_hierarchy passes gating — verify its schema kept (if returned)
-    if "get_hierarchy" in names:
-        assert names["get_hierarchy"].parameters == full
+    # get_scene_tree passes gating — verify its schema kept (if returned)
+    if "get_scene_tree" in names:
+        assert names["get_scene_tree"].parameters == full
     # animation gets gated out by tier filter (not in TIER1 and not enabled)
     assert "animation" not in names
 
@@ -299,7 +299,7 @@ async def test_handler_preserves_core_full_schema():
     from unity_mcp.server import _strip_deferred_schemas
 
     full = {"type": "object", "properties": {"p": {"type": "string"}}, "required": ["p"]}
-    tool = _tool("batch")
+    tool = _tool("execute_batch")
     tool.parameters = full
 
     tools = [tool]
@@ -513,12 +513,12 @@ async def test_filter_tools_empty_disabled_set():
     from unity_mcp.server_filtering import filter_tools
     import unity_mcp.tools.gating as gating
     gating.reset()
-    tools = [_tool("screenshot"), _tool("get_hierarchy")]
+    tools = [_tool("screenshot"), _tool("get_scene_tree")]
     # With empty set, nothing should be hidden, but the branch still must execute.
     result = filter_tools(tools, set())
     names = {t.name for t in result}
     assert "screenshot" in names, "empty disabled set must not hide screenshot"
-    assert "get_hierarchy" in names, "empty disabled set must not hide get_hierarchy"
+    assert "get_scene_tree" in names, "empty disabled set must not hide get_scene_tree"
     gating.reset()
 
 
@@ -527,11 +527,11 @@ async def test_filter_tools_disabled_set_hides_non_core():
     from unity_mcp.server_filtering import filter_tools
     import unity_mcp.tools.gating as gating
     gating.reset()
-    tools = [_tool("screenshot"), _tool("get_hierarchy")]
+    tools = [_tool("screenshot"), _tool("get_scene_tree")]
     result = filter_tools(tools, {"screenshot"})
     names = {t.name for t in result}
     assert "screenshot" not in names, "disabled non-core tool must be hidden"
-    assert "get_hierarchy" in names, "non-disabled tool must remain visible"
+    assert "get_scene_tree" in names, "non-disabled tool must remain visible"
     gating.reset()
 
 
@@ -597,7 +597,7 @@ def test_strip_deferred_details_preserves_full_description_for_core_tool():
         "GameObject, with component markers and active-state flags for quick inspection."
     )
     full_schema = {"type": "object", "properties": {"path": {"type": "string"}}}
-    tool = Tool(name="get_hierarchy", description=long_desc, parameters=full_schema)
+    tool = Tool(name="get_scene_tree", description=long_desc, parameters=full_schema)
     tools = [tool]
     tools = _strip_deferred_schemas(tools)
     assert tools[0].description == long_desc

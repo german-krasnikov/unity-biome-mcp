@@ -12,6 +12,15 @@ namespace UnityMCP.Editor.Tests
 
         // ── TIMESCALE_WARN ───────────────────────────────────────────────────
 
+        [TestCase("MCP get_hierarchy")]
+        [TestCase("VAL $cmd get_hierarchy\nMCP $cmd")]
+        public void LintScript_ReportsRetiredMcpCommand(string step)
+        {
+            var report = PlaytestLinter.LintScript(step + "\nASSERT_CONSOLE_CLEAN");
+            StringAssert.Contains("ERROR", report);
+            StringAssert.Contains("retired command 'get_hierarchy'; use 'get_scene_tree'", report);
+        }
+
         [Test]
         public void Linter_WaitsAfterHighTimescale_ProducesWarning()
         {
@@ -41,7 +50,7 @@ namespace UnityMCP.Editor.Tests
         [Test]
         public void LintScript_McpStepWithNoFollowingEvidence_ReportsWarn()
         {
-            var script = "MCP get_hierarchy depth=2\nLOG hello" + Cleanup;
+            var script = "MCP get_scene_tree depth=2\nLOG hello" + Cleanup;
             var result = PlaytestLinter.LintScript(script);
             StringAssert.Contains("WARN", result);
             StringAssert.Contains("MCP", result);
@@ -51,7 +60,7 @@ namespace UnityMCP.Editor.Tests
         [Test]
         public void LintScript_McpStepFollowedByAssert_NoWarn()
         {
-            var script = "MCP get_hierarchy depth=2 INTO $tree\nASSERT $tree contains foo" + Cleanup;
+            var script = "MCP get_scene_tree depth=2 INTO $tree\nASSERT $tree contains foo" + Cleanup;
             var result = PlaytestLinter.LintScript(script);
             StringAssert.DoesNotContain("has no following evidence step", result);
         }
@@ -59,7 +68,7 @@ namespace UnityMCP.Editor.Tests
         [Test]
         public void LintScript_McpInTeardown_NoWarn()
         {
-            var script = "ASSERT_CONSOLE_CLEAN\nTEARDOWN\nMCP delete_object path=/Obj\nTEARDOWN_END";
+            var script = "ASSERT_CONSOLE_CLEAN\nTEARDOWN\nMCP delete_node path=/Obj\nTEARDOWN_END";
             var result = PlaytestLinter.LintScript(script);
             StringAssert.DoesNotContain("has no following evidence step", result);
         }

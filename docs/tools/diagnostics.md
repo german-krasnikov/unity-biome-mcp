@@ -86,13 +86,13 @@ means this fast check could not run; it is not proof that the file will compile.
 Preflight does not validate runtime behavior, serialized data, or the final
 on-disk project after other files change.
 
-### `sync_unity` {#sync_unity}
+### `sync_compilation` {#sync_compilation}
 
-After writing a `.cs` or assembly-definition file, use `sync_unity` as the
+After writing a `.cs` or assembly-definition file, use `sync_compilation` as the
 normal synchronization boundary:
 
 ```python
-sync = await sync_unity(timeout=120)
+sync = await sync_compilation(timeout=120)
 ```
 
 It asks Unity to refresh, follows compilation and domain reload, reconnects
@@ -103,7 +103,7 @@ sleep.
 Use `resolve=True` after intentionally changing package metadata:
 
 ```python
-sync = await sync_unity(resolve=True, timeout=180)
+sync = await sync_compilation(resolve=True, timeout=180)
 ```
 
 `bump=True` edits `unity-plugin/package.json`, implies package resolution, and is
@@ -127,7 +127,7 @@ compile_result = await await_compile(timeout=60)
 
 `await_compile(timeout=0)` performs one immediate check. Neither tool provides
 the full refresh, domain-reload recovery, and live-code guarantee of
-`sync_unity`; prefer `sync_unity` after an actual source edit.
+`sync_compilation`; prefer `sync_compilation` after an actual source edit.
 
 ### `get_compile_errors` {#get_compile_errors}
 
@@ -140,7 +140,7 @@ errors = await get_compile_errors()
 The server corroborates Unity's typed response with `Editor.log`, so compilation
 errors are not lost when the Unity Console is cleared. An empty or clean result
 does not prove that a newly edited assembly was reloaded; pair it with a
-successful `sync_unity` result.
+successful `sync_compilation` result.
 
 ### `diagnose` {#diagnose}
 
@@ -163,7 +163,7 @@ was expected:
 verdict = await diagnose(prev_mvid="<before-mvid>", expected_compile=True)
 ```
 
-Prefer the recovery verdict returned by `sync_unity` during a normal edit. Use
+Prefer the recovery verdict returned by `sync_compilation` during a normal edit. Use
 `diagnose` when that workflow stalls or when you need to classify existing
 state without triggering work.
 
@@ -185,43 +185,43 @@ suggests migration actions. It does not modify assets.
 
 ## Isolate new console problems
 
-### `get_console` {#get_console}
+### `get_console_logs` {#get_console_logs}
 
 Read recent Unity Console entries with a narrow level, keyword, count, or time
 window:
 
 ```python
-problems = await get_console(
+problems = await get_console_logs(
     level="Error,Exception,Assert",
     keyword="PlayerController",
     count=50,
 )
 ```
 
-Use `get_compile_errors` for C# compilation failures. `get_console` is intended
+Use `get_compile_errors` for C# compilation failures. `get_console_logs` is intended
 for runtime and Editor log evidence; a finite result window is not proof that
 older problems never occurred.
 
-### `console_mark` and `get_console_since` {#console_mark}
+### `mark_console` and `get_console_logs_since` {#mark_console}
 
 Create a watermark immediately before the operation under test, then read only
 later entries:
 
 ```python
-mark = await console_mark(label="before-equip")
+mark = await mark_console(label="before-equip")
 # Run the bounded operation under test here.
-new_problems = await get_console_since(
+new_problems = await get_console_logs_since(
     mark_id=mark,
     level="Error,Exception,Assert",
 )
 ```
 
-`console_mark` records a timestamp in the Python process; it does not clear or
-snapshot Unity's ring buffer. If `get_console_since` reports a ring-overflow
+`mark_console` records a timestamp in the Python process; it does not clear or
+snapshot Unity's ring buffer. If `get_console_logs_since` reports a ring-overflow
 warning, the evidence window is incomplete. Repeat the bounded operation with a
 fresh mark instead of treating the absence of returned errors as a pass.
 
-<span id="get_console_since"></span>
+<span id="get_console_logs_since"></span>
 
 ## Run the additive verification gate
 
@@ -236,7 +236,7 @@ fresh mark instead of treating the absence of returned errors as a pass.
 5. run a `.playtest` suite, when `playtests` is provided.
 
 ```python
-mark = await console_mark(label="before-change")
+mark = await mark_console(label="before-change")
 # Perform the bounded change here.
 
 result = await verify_after_change(
@@ -348,9 +348,9 @@ input.
 |---|---|---|
 | No Unity connection | `list_connections()` then `doctor()` | Start/focus the intended Unity Editor, then `reconnect_unity()` |
 | Stale port or lock files | `doctor()` identifies them | `doctor(fix=True)`, then reconnect if needed |
-| Source edit not live | `sync_unity()` result | Follow its terminal verdict; use `diagnose()` only for deeper classification |
-| Compile failed | `get_compile_errors()` | Fix the reported source, then run `sync_unity()` again |
-| New runtime/Editor error | fresh `console_mark()` window | Reproduce once, inspect `get_console_since()`, then fix the first relevant error |
+| Source edit not live | `sync_compilation()` result | Follow its terminal verdict; use `diagnose()` only for deeper classification |
+| Compile failed | `get_compile_errors()` | Fix the reported source, then run `sync_compilation()` again |
+| New runtime/Editor error | fresh `mark_console()` window | Reproduce once, inspect `get_console_logs_since()`, then fix the first relevant error |
 | Missing or ambiguous scene target | `resolve_scene_refs()` or `lint_scene_refs()` | Correct the path/alias before mutation |
 | Broad scene-quality concern | `scene_health()` and focused validators | Inspect findings, apply a bounded fix, then read back state |
 

@@ -14,7 +14,7 @@ _POSITION_RE = re.compile(r"m_localposition:\s*\(([^)]+)\)", re.IGNORECASE)
 
 
 async def test_sdk_create_read_mutate_read(sdk_tools):
-    """create_object -> get_component (default) -> set_property -> get_component (fresh).
+    """create_node -> get_component (default) -> set_component_property -> get_component (fresh).
 
     The post-mutation read may be served as `[CACHED:reflect-snapshot]`, seeded
     from Unity's own post-write read-back in ExecSetProperty (still wire-derived,
@@ -22,13 +22,13 @@ async def test_sdk_create_read_mutate_read(sdk_tools):
     """
     name = f"Live_sdk_{uuid.uuid4().hex[:8]}"
     path = f"/{name}"
-    await sdk_tools.create_object(name=name)
+    await sdk_tools.create_node(name=name)
     before = await sdk_tools.get_component(path, type="Transform")
     assert _POSITION_RE.search(before) is None, (
         f"unexpected position in fresh object: {before}"
     )
 
-    await sdk_tools.set_property(
+    await sdk_tools.set_component_property(
         path=path, component="Transform", prop="m_LocalPosition", value="5,10,15"
     )
 
@@ -39,13 +39,13 @@ async def test_sdk_create_read_mutate_read(sdk_tools):
 
 
 async def test_sdk_cache_invalidation_after_mutation(sdk_tools):
-    """create_object (a WRITE_CMD) must invalidate the middleware hierarchy cache."""
+    """create_node (a WRITE_CMD) must invalidate the middleware hierarchy cache."""
     name = f"Live_sdk_{uuid.uuid4().hex[:8]}"
-    before_hierarchy = await sdk_tools.get_hierarchy(depth=1)
+    before_hierarchy = await sdk_tools.get_scene_tree(depth=1)
     assert name not in before_hierarchy, before_hierarchy
 
-    await sdk_tools.create_object(name=name)
-    after_hierarchy = await sdk_tools.get_hierarchy(depth=1)
+    await sdk_tools.create_node(name=name)
+    after_hierarchy = await sdk_tools.get_scene_tree(depth=1)
     assert name in after_hierarchy, after_hierarchy
     assert after_hierarchy != before_hierarchy
 
@@ -54,8 +54,8 @@ async def test_sdk_set_property_independent_wire_verify(sdk_tools):
     """Raw TCP read (bypassing all middleware) must match the SDK-mutated value."""
     name = f"Live_sdk_{uuid.uuid4().hex[:8]}"
     path = f"/{name}"
-    await sdk_tools.create_object(name=name)
-    await sdk_tools.set_property(
+    await sdk_tools.create_node(name=name)
+    await sdk_tools.set_component_property(
         path=path, component="Transform", prop="m_LocalPosition", value="7,8,9"
     )
 

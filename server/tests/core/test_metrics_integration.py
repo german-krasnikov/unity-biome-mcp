@@ -71,7 +71,7 @@ def test_speculation_records_miss():
     from unity_mcp.metrics import METRICS
     layer = SpeculativeLayer(send_fn=AsyncMock(), enabled=True)
     layer._last_prediction = "get_component"
-    layer.record_actual_next("get_console")
+    layer.record_actual_next("get_console_logs")
     assert METRICS.snapshot()["counters"]["speculation.miss"] == 1
     assert METRICS.snapshot()["counters"].get("speculation.hit", 0) == 0
 

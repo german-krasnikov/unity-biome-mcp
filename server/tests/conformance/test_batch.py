@@ -8,7 +8,7 @@ pytestmark = [pytest.mark.live, pytest.mark.conformance, pytest.mark.asyncio(loo
 async def test_batch_two_reads(conformance_worker):
     """Batch with 2 read commands returns results for both."""
     worker, bridge = conformance_worker
-    resp = await bridge.send("batch", {
+    resp = await bridge.send("execute_batch", {
         "commands": "get_status\nget_compile_errors",
     })
     data = resp.get("data", "") or resp.get("err", "")
@@ -21,19 +21,19 @@ async def test_batch_write_then_readback(conformance_worker):
     worker, bridge = conformance_worker
     name = f"{worker.scene_ns}_batch"
     try:
-        commands = f"create_object name={name}\nfind_objects name={name}"
-        resp = await bridge.send("batch", {"commands": commands})
+        commands = f"create_node name={name}\nfind_nodes name={name}"
+        resp = await bridge.send("execute_batch", {"commands": commands})
         data = resp.get("data", "") or resp.get("err", "")
         assert name in data, f"batch didn't reflect create: {data[:300]}"
     finally:
-        await bridge.send("delete_object", {"path": f"/{name}"})
+        await bridge.send("delete_node", {"path": f"/{name}"})
 
 
 async def test_batch_on_error_continue(conformance_worker):
     """Batch with one invalid op continues to next."""
     worker, bridge = conformance_worker
     commands = "nonexistent_cmd_xyz\nget_status"
-    resp = await bridge.send("batch", {
+    resp = await bridge.send("execute_batch", {
         "commands": commands,
         "on_error": "continue",
     })

@@ -3,9 +3,9 @@
 Intent tools translate a plain-language request into deterministic Unity tool
 calls. They are useful when the desired result is clear but the exact object or
 tool sequence is not. For known paths and exact changes, prefer the typed tool or
-[`batch`](../tools/batch.md): it is easier to review and reproduce.
+[`execute_batch`](../tools/batch.md): it is easier to review and reproduce.
 
-Intent tools are direct calls; they cannot run inside `batch`.
+Intent tools are direct calls; they cannot run inside `execute_batch`.
 
 | Tool | Use it for | Mutates the project? |
 |---|---|---|
@@ -44,13 +44,13 @@ plan = await do(
 
 # Review the returned DSL. To execute those exact commands, copy the plan after
 # the "DRY RUN plan:" line into a direct batch call.
-result = await batch(commands="""
-create_object name=Spawn1 parent=/Level/Spawns
-set_property path=/Level/Spawns/Spawn1 component=Transform prop=position value=-2,0,0
-create_object name=Spawn2 parent=/Level/Spawns
-set_property path=/Level/Spawns/Spawn2 component=Transform prop=position value=0,0,0
-create_object name=Spawn3 parent=/Level/Spawns
-set_property path=/Level/Spawns/Spawn3 component=Transform prop=position value=2,0,0
+result = await execute_batch(commands="""
+create_node name=Spawn1 parent=/Level/Spawns
+set_component_property path=/Level/Spawns/Spawn1 component=Transform prop=position value=-2,0,0
+create_node name=Spawn2 parent=/Level/Spawns
+set_component_property path=/Level/Spawns/Spawn2 component=Transform prop=position value=0,0,0
+create_node name=Spawn3 parent=/Level/Spawns
+set_component_property path=/Level/Spawns/Spawn3 component=Transform prop=position value=2,0,0
 """, on_error="stop")
 ```
 
@@ -160,7 +160,7 @@ per-request price.
 2. Otherwise, call the intent tool with `dry_run=True` when it supports preview.
 3. Check target paths, asset names, and the breadth of the returned plan.
 4. Apply the request.
-5. Verify with `inspect`, `get_hierarchy`, an Animator read, or a screenshot as
+5. Verify with `inspect`, `get_scene_tree`, an Animator read, or a screenshot as
    appropriate.
 
 See also [Tool Decision Guide](tool-guide.md), [Batch Operations](../tools/batch.md),

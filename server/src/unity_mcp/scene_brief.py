@@ -38,8 +38,8 @@ class SceneBrief:
             return self.brief
 
         try:
-            hierarchy = await send_raw("get_hierarchy", {"summary": "true"})
-            console = await send_raw("get_console", {"count": "5", "level": PROBLEM_LEVELS})
+            hierarchy = await send_raw("get_scene_tree", {"summary": "true"})
+            console = await send_raw("get_console_logs", {"count": "5", "level": PROBLEM_LEVELS})
             state = await send_raw("editor", {"action": "state"})
         except Exception:
             return None

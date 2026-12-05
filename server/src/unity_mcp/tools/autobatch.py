@@ -32,7 +32,7 @@ async def _setup_objects_body(specs: str) -> str:
         name = parts[0]
         kv = parse_kv(" ".join(parts[1:]))
 
-        cmd = f"create_object name={name}"
+        cmd = f"create_node name={name}"
         parent = kv.get("parent", "")
         if "primitive" in kv:
             cmd += f" primitive={kv['primitive']}"
@@ -53,7 +53,7 @@ async def _setup_objects_body(specs: str) -> str:
 
         if "pos" in kv:
             lines.append(
-                f"set_property path={full_path} component=Transform "
+                f"set_component_property path={full_path} component=Transform "
                 f"prop=m_LocalPosition value={kv['pos']}"
             )
         if "components" in kv:
@@ -66,7 +66,7 @@ async def _setup_objects_body(specs: str) -> str:
         return "No valid object specs found"
 
     lines.append(f"inspect paths={','.join(full_paths)} components=Transform")
-    return await _send("batch", {"commands": "\n".join(lines), "on_error": "continue"}, timeout=75.0)
+    return await _send("execute_batch", {"commands": "\n".join(lines), "on_error": "continue"}, timeout=75.0)
 
 
 async def _set_properties_body(path: str, props: str) -> str:
@@ -85,7 +85,7 @@ async def _set_properties_body(path: str, props: str) -> str:
         component = component.strip()
         prop = prop.strip()
         lines.append(
-            f"set_property path={path} component={component} prop={prop} value={_quote_if_spaces(value.strip())}"
+            f"set_component_property path={path} component={component} prop={prop} value={_quote_if_spaces(value.strip())}"
         )
         components.add(component)
 
@@ -93,7 +93,7 @@ async def _set_properties_body(path: str, props: str) -> str:
         return "No valid property pairs found"
 
     lines.extend(f"get_component path={path} type={comp}" for comp in sorted(components))
-    return await _send("batch", {"commands": "\n".join(lines), "on_error": "continue"}, timeout=75.0)
+    return await _send("execute_batch", {"commands": "\n".join(lines), "on_error": "continue"}, timeout=75.0)
 
 
 async def _configure_objects_body(config: str) -> str:
@@ -124,14 +124,14 @@ async def _configure_objects_body(config: str) -> str:
                 continue
             component, prop = key.rsplit(".", 1)
             lines.append(
-                f"set_property path={obj_path} component={component} prop={prop} value={_quote_if_spaces(value)}"
+                f"set_component_property path={obj_path} component={component} prop={prop} value={_quote_if_spaces(value)}"
             )
 
     if not lines:
         return "No valid config lines found"
 
     lines.append(f"inspect paths={','.join(sorted(paths))}")
-    return await _send("batch", {"commands": "\n".join(lines), "on_error": "continue"}, timeout=75.0)
+    return await _send("execute_batch", {"commands": "\n".join(lines), "on_error": "continue"}, timeout=75.0)
 
 
 def register(mcp, send, args):

@@ -143,7 +143,7 @@ region_clear(vertices="0,0;10,0;5,10", dry_run=False, cap=10)
 ```
 
 **Verification:**
-After deletion, use `get_hierarchy` to confirm objects gone from scene.
+After deletion, use `get_scene_tree` to confirm objects gone from scene.
 
 **Edge Cases:**
 - Missing or malformed `vertices` is rejected by the Python wrapper before the
