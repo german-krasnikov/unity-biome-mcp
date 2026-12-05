@@ -1,23 +1,29 @@
 # Unity Biome MCP
 
-Inspect and edit Unity scenes from your terminal with `ubiome`. The same tools
-are available to MCP clients and in-editor chat.
+Build Unity scenes by asking Claude for the next change, or edit the open scene yourself with `ubiome`.
 
-## Watch Claude build a Unity scene
+## Build a toy shop in five requests
 
-**Claude Code → Bash → CLI** · Create a scene, place a cube, build a house, verify its door and measure a spinning cube in Play Mode.
+**Claude Code** · “Make the cube spin.” Watch Claude attach a component and check that the cube actually turns in Play Mode.
 
-![Actual Claude Code CLI calls and their Unity results](docs/assets/claude-code-demo.svg)
+![Five requests turn an empty Unity scene into a toy shop with a spinning blue cube and a small house](docs/assets/claude-code-demo.svg)
 
-**Claude Desktop** · Illustrated conversations using recorded Unity tool results.
+**Claude Desktop** · Follow the same scene edits in an illustrated chat using the results Unity returned.
 
-![Illustrated Claude Desktop conversations](docs/assets/chat-demo.svg)
+![Claude Desktop-style conversation showing the cube, its blue material and the completed house](docs/assets/chat-demo.svg)
 
-**Interactive CLI** · Run `ubiome shell`, type `help`, then inspect the open scene without repeating the executable name.
+**Interactive CLI** · Enter `ubiome shell` once. Type `help`, create a pickup, move it and check the editor for compile errors.
 
-![A real interactive Unity CLI session](docs/assets/terminal-demo.svg)
+![Live Unity terminal session creating, moving and inspecting a pickup](docs/assets/terminal-demo.svg)
 
-[Reproduce Claude Code’s five tasks](docs/terminal/claude-code.md) · [Copy the interactive session](docs/terminal/index.md)
+<details>
+<summary>Try the five prompts, inspect the tool calls or install the Unity skills</summary>
+
+[Replay the Toyshop workflow](docs/terminal/claude-code.md) · [Copy the interactive terminal session](docs/terminal/index.md)
+
+Claude created the cube and saved the scene in one batch. To teach your agent how to choose tools, batch edits and verify results in your own project, install the optional [Unity skills for Claude Code and Codex](docs/install/ai-skills.md).
+
+</details>
 
 <details>
 <summary>Copy the first command and see the recorded output</summary>
@@ -40,7 +46,7 @@ House &axs
 │  ├─ WallFrontL &ato
 ```
 
-[Read the full transcripts for all five tasks](docs/terminal/index.md).
+[Read the five Toyshop requests and their results](docs/terminal/claude-code.md).
 
 </details>
 
