@@ -4,9 +4,9 @@ from unity_mcp.tools.gating import discover_tools, _CORE_TOOLS, _DIRECT_ONLY
 
 
 EXPECTED_CORE = [
-    "batch", "create_object", "set_property", "get_hierarchy",
+    "execute_batch", "create_node", "set_component_property", "get_scene_tree",
     "inspect", "get_component", "manage_component",
-    "get_console", "get_compile_errors", "editor",
+    "get_console_logs", "get_compile_errors", "editor",
 ]
 
 
@@ -37,7 +37,7 @@ async def test_discover_tools_structured_includes_core():
     """structured=True also includes CORE section."""
     result = await discover_tools(enable=False, structured=True)
     assert "CORE:" in result
-    assert "batch" in result
+    assert "execute_batch" in result
 
 
 @pytest.mark.asyncio

@@ -41,7 +41,7 @@ class SeamWorker:
         Reads depth=1 hierarchy, finds matching names via regex, deletes each.
         Returns a list of error messages for any objects that could not be deleted.
         """
-        resp = await bridge.send("get_hierarchy", {"depth": 1})
+        resp = await bridge.send("get_scene_tree", {"depth": 1})
         hier = resp.get("data", "")
         pattern = re.compile(rf'\b({re.escape(self.ns)}\w*)')
         seen: set[str] = set()
@@ -53,7 +53,7 @@ class SeamWorker:
                 if name not in seen:
                     seen.add(name)
                     try:
-                        await bridge.send("delete_object", {"path": f"/{name}"})
+                        await bridge.send("delete_node", {"path": f"/{name}"})
                     except Exception as exc:  # noqa: BLE001
                         errors.append(f"failed to delete /{name}: {exc}")
         return errors

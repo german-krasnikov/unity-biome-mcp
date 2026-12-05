@@ -256,10 +256,10 @@ RELOADING ─▶ RELOADED (new code live)                         in-process: In
 | Auto Refresh disabled by user | irrelevant for us: scripted `Refresh()` is unconditional (§5) | normal gates |
 | Compile FAILED | terminal: NO reload, old assemblies live; `compilationFinished` still fired | `scriptCompilationFailed==true` / CompilerMessage errors → surface errors, do NOT report "synced"; next fix → new `Refresh()` |
 
-## §13 Current `sync_unity` Contract
+## §13 Current `sync_compilation` Contract
 
 The public agent API is
-`sync_unity(resolve=False, bump=False, timeout=SESSION_TIMEOUT)` in
+`sync_compilation(resolve=False, bump=False, timeout=SESSION_TIMEOUT)` in
 `server/src/unity_mcp/reload/sync.py`. Agents should call it after external C#
 or package changes; they should not call internal recovery commands directly.
 
@@ -295,7 +295,7 @@ a compile failure stays terminal for that epoch.
 It may use the main listener or the independent reload listener to diagnose the
 domain, request refresh/recompile, resolve package state, or return an actionable
 manual result. Platform focus automation is optional. The play-stop tier requires
-explicit consent that the public `sync_unity` wrapper does not expose.
+explicit consent that the public `sync_compilation` wrapper does not expose.
 
 Internal C# commands such as `force_refresh` and `force_play_stop` may be
 named when explaining architecture, but must not appear as direct agent workflow

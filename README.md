@@ -9,9 +9,9 @@ With Unity open outside Prefab Mode and a client connected, ask:
 
 > Read the hierarchy of the loaded Unity scenes at depth 2 and summarize their root GameObjects.
 
-The client calls `get_hierarchy(depth=2)` and reads the loaded scenes, including
+The client calls `get_scene_tree(depth=2)` and reads the loaded scenes, including
 additive scenes, without changing them. To scope a multi-scene read to one loaded scene, pass its
-name with `get_hierarchy(depth=2, scene="Main")`.
+name with `get_scene_tree(depth=2, scene="Main")`.
 
 [Quick Start](#quick-start) · [Documentation](https://german-krasnikov.github.io/unity-biome-mcp/) · [Browser demos](https://german-krasnikov.github.io/biome-html/unity/) · [Releases](https://github.com/german-krasnikov/unity-biome-mcp/releases)
 
@@ -24,29 +24,34 @@ separately for source development or optional Codex skill synchronization.
 
 1. In Unity, open **Window > Package Manager > + > Add package from git URL**:
    ```text
-   https://github.com/german-krasnikov/unity-biome-mcp.git?path=unity-plugin
+   https://github.com/german-krasnikov/unity-biome-mcp.git?path=unity-plugin#master
    ```
 2. Wait for the package to compile. Open **MCP > Setup Wizard**, choose your client,
-   and follow its instructions. Restart or reload the client when prompted. The
-   Wizard does not perform an end-to-end connection test.
+   and follow its instructions. Before restarting the client, point its server
+   entry at the [development server](docs/getting-started/index.md#use-the-development-server).
+   The Wizard does not perform an end-to-end connection test.
 3. Keep the Unity project open and send the [first prompt](#first-result-read-your-scene-hierarchy).
    If it fails, open **MCP > Status > Diagnose** in Unity.
 
 For manual setup, see the [client guides](docs/install/index.md). For in-editor
-chat, sign in to a [supported CLI backend](docs/chat/backends.md), open
-**MCP > Chat**, and send the same prompt. You do not need external-client
-configuration for this path.
+chat, use the [local package setup](docs/getting-started/index.md#in-unity-chat)
+so the relay runs the matching server. You do not need external-client
+configuration for this path. For manual OpenCode setup, use its client-specific
+configuration instead of the Wizard’s standard clipboard JSON. See the
+[OpenCode guide](docs/install/opencode.md#external-mcp-client).
 
 With an editor running, you can make the read-only call from a terminal instead:
 
 ```bash
-uvx --from 'git+https://github.com/german-krasnikov/unity-biome-mcp.git#subdirectory=server' \
-  unity-biome-mcp call get_hierarchy depth=2
+uvx --from 'git+https://github.com/german-krasnikov/unity-biome-mcp.git@master#subdirectory=server' \
+  unity-biome-mcp call get_scene_tree depth=2
 ```
 
 Append `--dry-run` to check the arguments without reaching Unity, or replace
-`call get_hierarchy depth=2` with `doctor` for diagnostics. See
+`call get_scene_tree depth=2` with `doctor` for diagnostics. See
 [Getting Started](docs/getting-started/index.md) for platform and recovery details.
+For frequent CLI use, install the same package source once with `uv tool install`
+to put `unity-biome-mcp` on your `PATH`.
 
 <details>
 <summary>Local source installation</summary>
@@ -54,7 +59,7 @@ Append `--dry-run` to check the arguments without reaching Unity, or replace
 Use Git and Python 3.14 or newer. From a new checkout:
 
 ```bash
-git clone https://github.com/german-krasnikov/unity-biome-mcp.git
+git clone --branch master https://github.com/german-krasnikov/unity-biome-mcp.git
 cd unity-biome-mcp
 python install.py setup
 python install.py configure --tool claude-code
@@ -94,7 +99,7 @@ client test. Use the quick start to try editor automation in your own project.
   console checks, runtime diagnostics, and visual comparisons.
 - **Animation and VFX:** work with clips, Animator controllers, Timeline,
   particles, materials, shaders, and Shader Graph.
-- **Efficient tool use:** group compatible operations with `batch`, request
+- **Efficient tool use:** group compatible operations with `execute_batch`, request
   deferred schemas, and enable capability categories only when needed.
 - **Extensibility:** add project-specific server tools, Unity commands, Chat
   context chips, and plugin hooks.
@@ -116,14 +121,14 @@ Example prompts:
 
 ### Batch example
 
-Use `batch` for two or more compatible operations:
+Use `execute_batch` for two or more compatible operations:
 
 ```python
-batch(commands="""
-create_object name=Enemy
-set_property path=Enemy component=Transform prop=position value=0,1,0
+execute_batch(commands="""
+create_node name=Enemy
+set_component_property path=Enemy component=Transform prop=position value=0,1,0
 manage_component path=Enemy type=Rigidbody action=add
-set_property path=Enemy component=Rigidbody prop=mass value=2
+set_component_property path=Enemy component=Rigidbody prop=mass value=2
 """)
 ```
 
@@ -160,6 +165,10 @@ Existing and generated files are ownership-checked before replacement. See
 [AI Skills and Agents](docs/install/ai-skills.md) for paths, safe updates, and
 Codex synchronization.
 
+MCP clients that support Skills can also discover the bundled
+`unity-mcp-operations` guide and fetch its references from the running
+server at `skill://unity-mcp-operations/SKILL.md`.
+
 ## Project Inventory
 
 <p align="center"><a href="https://german-krasnikov.github.io/unity-biome-mcp/"><img height="28" src="https://img.shields.io/badge/Documentation-blue?style=for-the-badge&logo=readthedocs&logoColor=white&labelColor=2b2b2b" alt="Documentation"></a> <img height="28" src="https://img.shields.io/github/license/german-krasnikov/unity-biome-mcp?style=for-the-badge&labelColor=2b2b2b&color=46e6a6" alt="MIT license"> <img height="28" src="https://img.shields.io/github/v/release/german-krasnikov/unity-biome-mcp?style=for-the-badge&labelColor=2b2b2b&color=46e6a6&label=release" alt="Latest release"></p>
@@ -173,7 +182,7 @@ Codex synchronization.
 The values below are generated from registrations, pytest collection, Unity test discovery or source scanning, and package metadata. They are discovery counts, not a claim that every test was executed in the current checkout.
 
 <!-- README_STATS_START -->
-<img src="docs/assets/stats.svg" width="100%" alt="160 registered MCP tools. Test inventory: 17617 entries: 7207 regular Python, 511 Python stress, 658 live Python, and 9241 Unity source attributes. Unity count source: static source scan. Server package version: v3.0.3.">
+<img src="docs/assets/stats.svg" width="100%" alt="160 registered MCP tools. Test inventory: 17748 entries: 7321 regular Python, 511 Python stress, 658 live Python, and 9258 Unity source attributes. Unity count source: static source scan. Server package version: v3.0.3.">
 <!-- README_STATS_END -->
 
 ## Unity MCP Product Comparison

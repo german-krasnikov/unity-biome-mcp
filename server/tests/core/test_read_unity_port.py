@@ -82,7 +82,7 @@ def test_single_live_lockfile_returns_port(monkeypatch, tmp_path):
     ports_dir.mkdir(parents=True)
     _make_port_file(ports_dir, pid=1234, port=9501, project="Game")
     monkeypatch.setattr("pathlib.Path.home", lambda: tmp_path)
-    monkeypatch.setattr("biome_mcp.cli.resolver.is_pid_alive", lambda pid: True)
+    monkeypatch.setattr("biome_mcp.cli.ports.is_pid_alive", lambda pid: True)
     assert _read_unity_port() == 9501
 
 
@@ -96,7 +96,7 @@ def test_dead_pid_skipped_returns_default(monkeypatch, tmp_path):
     ports_dir.mkdir(parents=True)
     _make_port_file(ports_dir, pid=9999, port=9501)
     monkeypatch.setattr("pathlib.Path.home", lambda: tmp_path)
-    monkeypatch.setattr("biome_mcp.cli.resolver.is_pid_alive", lambda pid: False)
+    monkeypatch.setattr("biome_mcp.cli.ports.is_pid_alive", lambda pid: False)
     assert _read_unity_port() == 9500
 
 
@@ -107,7 +107,7 @@ def test_permission_error_keeps_file_as_live_candidate(monkeypatch, tmp_path):
     ports_dir.mkdir(parents=True)
     _make_port_file(ports_dir, pid=9998, port=9502)
     monkeypatch.setattr("pathlib.Path.home", lambda: tmp_path)
-    monkeypatch.setattr("biome_mcp.cli.resolver.is_pid_alive", lambda pid: True)
+    monkeypatch.setattr("biome_mcp.cli.ports.is_pid_alive", lambda pid: True)
     assert _read_unity_port() == 9502
 
 
@@ -117,7 +117,7 @@ def test_dead_pid_all_gone_returns_default(monkeypatch, tmp_path):
     ports_dir.mkdir(parents=True)
     _make_port_file(ports_dir, pid=9997, port=9503)
     monkeypatch.setattr("pathlib.Path.home", lambda: tmp_path)
-    monkeypatch.setattr("biome_mcp.cli.resolver.is_pid_alive", lambda pid: False)
+    monkeypatch.setattr("biome_mcp.cli.ports.is_pid_alive", lambda pid: False)
     assert _read_unity_port() == 9500
 
 
@@ -132,7 +132,7 @@ def test_mixed_dead_and_live_returns_live_port(monkeypatch, tmp_path):
     _make_port_file(ports_dir, pid=7777, port=9800)
     _make_port_file(ports_dir, pid=8888, port=9801)
     monkeypatch.setattr("pathlib.Path.home", lambda: tmp_path)
-    monkeypatch.setattr("biome_mcp.cli.resolver.is_pid_alive", lambda pid: pid != 7777)
+    monkeypatch.setattr("biome_mcp.cli.ports.is_pid_alive", lambda pid: pid != 7777)
     assert _read_unity_port() == 9801
 
 
@@ -147,7 +147,7 @@ def test_malformed_port_file_skipped(monkeypatch, tmp_path):
     bad = ports_dir / "notanint.port"
     bad.write_text("broken\n", encoding="utf-8")
     monkeypatch.setattr("pathlib.Path.home", lambda: tmp_path)
-    monkeypatch.setattr("biome_mcp.cli.resolver.is_pid_alive", lambda pid: True)
+    monkeypatch.setattr("biome_mcp.cli.ports.is_pid_alive", lambda pid: True)
     assert _read_unity_port() == 9500
 
 
@@ -162,7 +162,7 @@ def test_lockfile_without_project_line(monkeypatch, tmp_path):
     f = ports_dir / "9505.port"
     f.write_text("5555\n", encoding="utf-8")
     monkeypatch.setattr("pathlib.Path.home", lambda: tmp_path)
-    monkeypatch.setattr("biome_mcp.cli.resolver.is_pid_alive", lambda pid: True)
+    monkeypatch.setattr("biome_mcp.cli.ports.is_pid_alive", lambda pid: True)
     assert _read_unity_port() == 9505
 
 
@@ -180,7 +180,7 @@ def test_cwd_exact_match_project_root(monkeypatch, tmp_path):
     _make_port_file_with_path(ports_dir, pid=100, port=9500, project_path=project_a)
     _make_port_file_with_path(ports_dir, pid=200, port=9501, project_path=project_b)
     monkeypatch.setattr("pathlib.Path.home", lambda: tmp_path)
-    monkeypatch.setattr("biome_mcp.cli.resolver.is_pid_alive", lambda pid: True)
+    monkeypatch.setattr("biome_mcp.cli.ports.is_pid_alive", lambda pid: True)
     monkeypatch.setattr("os.getcwd", lambda: project_a)
     assert _read_unity_port() == 9500
 
@@ -195,13 +195,13 @@ def test_cwd_match_returns_matching_project_port(monkeypatch, tmp_path):
     _make_port_file_with_path(ports_dir, pid=100, port=9500, project_path=project_a)
     _make_port_file_with_path(ports_dir, pid=200, port=9501, project_path=project_b)
     monkeypatch.setattr("pathlib.Path.home", lambda: tmp_path)
-    monkeypatch.setattr("biome_mcp.cli.resolver.is_pid_alive", lambda pid: True)
+    monkeypatch.setattr("biome_mcp.cli.ports.is_pid_alive", lambda pid: True)
     monkeypatch.setattr("os.getcwd", lambda: project_a + "/Assets/Scripts")
     assert _read_unity_port() == 9500
 
 
-def test_cwd_no_match_returns_first_alphabetically(monkeypatch, tmp_path):
-    """CWD doesn't match any project → first alphabetically alive port file wins."""
+def test_cwd_no_match_returns_newest_live_port(monkeypatch, tmp_path):
+    """Without a project match, the newest live port file wins (core port contract)."""
     monkeypatch.delenv("UNITY_MCP_PORT", raising=False)
     ports_dir = tmp_path / ".unity-biome-mcp" / "ports"
     ports_dir.mkdir(parents=True)
@@ -209,10 +209,11 @@ def test_cwd_no_match_returns_first_alphabetically(monkeypatch, tmp_path):
     project_b = str(tmp_path / "ProjectB")
     _make_port_file_with_path(ports_dir, pid=100, port=9500, project_path=project_a)
     _make_port_file_with_path(ports_dir, pid=200, port=9501, project_path=project_b)
+    os.utime(ports_dir / "9500.port", (1, 1))
     monkeypatch.setattr("pathlib.Path.home", lambda: tmp_path)
-    monkeypatch.setattr("biome_mcp.cli.resolver.is_pid_alive", lambda pid: True)
+    monkeypatch.setattr("biome_mcp.cli.ports.is_pid_alive", lambda pid: True)
     monkeypatch.setattr("os.getcwd", lambda: str(tmp_path / "OtherDir"))
-    assert _read_unity_port() == 9500  # first alphabetically
+    assert _read_unity_port() == 9501
 
 
 def test_cwd_nested_projects_prefers_longest_match(monkeypatch, tmp_path):
@@ -225,7 +226,7 @@ def test_cwd_nested_projects_prefers_longest_match(monkeypatch, tmp_path):
     _make_port_file_with_path(ports_dir, pid=100, port=9500, project_path=project_root)
     _make_port_file_with_path(ports_dir, pid=200, port=9501, project_path=project_sub)
     monkeypatch.setattr("pathlib.Path.home", lambda: tmp_path)
-    monkeypatch.setattr("biome_mcp.cli.resolver.is_pid_alive", lambda pid: True)
+    monkeypatch.setattr("biome_mcp.cli.ports.is_pid_alive", lambda pid: True)
     monkeypatch.setattr("os.getcwd", lambda: project_sub + "/Assets")
     assert _read_unity_port() == 9501
 
@@ -241,7 +242,7 @@ def test_skip_probe_does_not_call_tcp_probe(monkeypatch, tmp_path):
     ports_dir.mkdir(parents=True)
     _make_port_file(ports_dir, pid=1111, port=9510)
     monkeypatch.setattr("pathlib.Path.home", lambda: tmp_path)
-    monkeypatch.setattr("biome_mcp.cli.resolver.is_pid_alive", lambda pid: True)
+    monkeypatch.setattr("biome_mcp.cli.ports.is_pid_alive", lambda pid: True)
     probe_calls = []
 
     def fail_probe(port, timeout=0.2):
@@ -276,7 +277,7 @@ def test_read_unity_port_uses_unity_mcp_project_dir(monkeypatch, tmp_path):
     _make_port_file_with_path(ports_dir, pid=100, port=9500, project_path=project_a)
     _make_port_file_with_path(ports_dir, pid=200, port=9501, project_path=project_b)
     monkeypatch.setattr("pathlib.Path.home", lambda: tmp_path)
-    monkeypatch.setattr("biome_mcp.cli.resolver.is_pid_alive", lambda pid: True)
+    monkeypatch.setattr("biome_mcp.cli.ports.is_pid_alive", lambda pid: True)
     monkeypatch.setattr("os.getcwd", lambda: str(tmp_path / "SomeOtherDir"))
     monkeypatch.setenv("UNITY_MCP_PROJECT_DIR", project_a)
     assert _read_unity_port() == 9500
@@ -293,7 +294,7 @@ def test_read_unity_port_falls_back_to_claude_project_dir(monkeypatch, tmp_path)
     _make_port_file_with_path(ports_dir, pid=100, port=9500, project_path=project_a)
     _make_port_file_with_path(ports_dir, pid=200, port=9501, project_path=project_b)
     monkeypatch.setattr("pathlib.Path.home", lambda: tmp_path)
-    monkeypatch.setattr("biome_mcp.cli.resolver.is_pid_alive", lambda pid: True)
+    monkeypatch.setattr("biome_mcp.cli.ports.is_pid_alive", lambda pid: True)
     monkeypatch.setattr("os.getcwd", lambda: str(tmp_path / "SomeOtherDir"))
     monkeypatch.setenv("CLAUDE_PROJECT_DIR", project_a)
     assert _read_unity_port() == 9500
@@ -311,7 +312,7 @@ def test_read_unity_port_falls_back_to_cwd(monkeypatch, tmp_path):
     _make_port_file_with_path(ports_dir, pid=100, port=9500, project_path=project_a)
     _make_port_file_with_path(ports_dir, pid=200, port=9501, project_path=project_b)
     monkeypatch.setattr("pathlib.Path.home", lambda: tmp_path)
-    monkeypatch.setattr("biome_mcp.cli.resolver.is_pid_alive", lambda pid: True)
+    monkeypatch.setattr("biome_mcp.cli.ports.is_pid_alive", lambda pid: True)
     monkeypatch.setattr("os.getcwd", lambda: project_a + "/Assets")
     assert _read_unity_port() == 9500
 
@@ -329,7 +330,7 @@ def test_read_unity_port_project_dir_matches_correct_of_three(monkeypatch, tmp_p
     _make_port_file_with_path(ports_dir, pid=102, port=9601, project_path=proj_b)
     _make_port_file_with_path(ports_dir, pid=103, port=9602, project_path=proj_c)
     monkeypatch.setattr("pathlib.Path.home", lambda: tmp_path)
-    monkeypatch.setattr("biome_mcp.cli.resolver.is_pid_alive", lambda pid: True)
+    monkeypatch.setattr("biome_mcp.cli.ports.is_pid_alive", lambda pid: True)
     monkeypatch.setattr("os.getcwd", lambda: str(tmp_path / "Unrelated"))
     monkeypatch.setenv("UNITY_MCP_PROJECT_DIR", proj_b)
     assert _read_unity_port() == 9601
@@ -345,7 +346,7 @@ def test_read_unity_port_empty_unity_mcp_project_dir_falls_through(monkeypatch, 
     _make_port_file_with_path(ports_dir, pid=101, port=9600, project_path=proj_a)
     _make_port_file_with_path(ports_dir, pid=102, port=9601, project_path=proj_b)
     monkeypatch.setattr("pathlib.Path.home", lambda: tmp_path)
-    monkeypatch.setattr("biome_mcp.cli.resolver.is_pid_alive", lambda pid: True)
+    monkeypatch.setattr("biome_mcp.cli.ports.is_pid_alive", lambda pid: True)
     monkeypatch.setattr("os.getcwd", lambda: str(tmp_path / "Unrelated"))
     monkeypatch.setenv("UNITY_MCP_PROJECT_DIR", "")
     monkeypatch.setenv("CLAUDE_PROJECT_DIR", proj_b)
@@ -362,7 +363,7 @@ def test_read_unity_port_unity_mcp_project_dir_priority_over_claude(monkeypatch,
     _make_port_file_with_path(ports_dir, pid=101, port=9600, project_path=proj_a)
     _make_port_file_with_path(ports_dir, pid=102, port=9601, project_path=proj_b)
     monkeypatch.setattr("pathlib.Path.home", lambda: tmp_path)
-    monkeypatch.setattr("biome_mcp.cli.resolver.is_pid_alive", lambda pid: True)
+    monkeypatch.setattr("biome_mcp.cli.ports.is_pid_alive", lambda pid: True)
     monkeypatch.setattr("os.getcwd", lambda: str(tmp_path / "Unrelated"))
     monkeypatch.setenv("UNITY_MCP_PROJECT_DIR", proj_b)
     monkeypatch.setenv("CLAUDE_PROJECT_DIR", proj_a)
@@ -381,7 +382,7 @@ def test_blank_second_line_project_dir_selects_valid_port(monkeypatch, tmp_path)
     bad.write_text("1111\n\nBadProject\n", encoding="utf-8")   # blank line 2 → no project_path
     good.write_text(f"2222\n{good_project}\nGoodProject\n", encoding="utf-8")
     monkeypatch.setattr("pathlib.Path.home", lambda: tmp_path)
-    monkeypatch.setattr("biome_mcp.cli.resolver.is_pid_alive", lambda pid: True)
+    monkeypatch.setattr("biome_mcp.cli.ports.is_pid_alive", lambda pid: True)
     monkeypatch.setattr("os.getcwd", lambda: str(tmp_path / "Unrelated"))
     monkeypatch.setenv("UNITY_MCP_PROJECT_DIR", good_project)
     assert _read_unity_port() == 9601

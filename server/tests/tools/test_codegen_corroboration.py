@@ -13,7 +13,7 @@ async def test_auto_fix_corroborates_get_compile_errors(monkeypatch):
     corroborated = "[editor.log - dll stale]\nAssets/Foo.cs:1:1: error CS0117: stale"
 
     send_mock = AsyncMock(side_effect=lambda cmd, args=None, **kw: (
-        "some console errors" if cmd == "get_console" else raw_csharp
+        "some console errors" if cmd == "get_console_logs" else raw_csharp
     ))
     monkeypatch.setattr(codegen, "_send", send_mock)
 
@@ -28,14 +28,14 @@ async def test_auto_fix_corroborates_get_compile_errors(monkeypatch):
 
 
 async def test_auto_fix_uses_problem_levels(monkeypatch):
-    """Issue 27: auto_fix's get_console call must scan Error+Exception+Assert, not just Error."""
+    """Issue 27: auto_fix's get_console_logs call must scan Error+Exception+Assert, not just Error."""
     import unity_mcp.editor_log as el
     import unity_mcp.tools.codegen as codegen
 
     seen_args = {}
 
     async def send(cmd, args=None, **kw):
-        if cmd == "get_console":
+        if cmd == "get_console_logs":
             seen_args["level"] = args["level"]
             return ""
         return "No compilation errors."
@@ -56,7 +56,7 @@ async def test_auto_fix_no_errors_returns_no_errors_to_fix(monkeypatch):
     import unity_mcp.tools.codegen as codegen
 
     send_mock = AsyncMock(side_effect=lambda cmd, args=None, **kw: (
-        "" if cmd == "get_console" else "No compilation errors."
+        "" if cmd == "get_console_logs" else "No compilation errors."
     ))
     monkeypatch.setattr(codegen, "_send", send_mock)
 
@@ -145,7 +145,7 @@ async def test_auto_fix_returns_suggestion_text(monkeypatch):
     response.content = content  # single object, not list
 
     send_mock = AsyncMock(side_effect=lambda cmd, args=None, **kw: (
-        "" if cmd == "get_console" else "No compilation errors."
+        "" if cmd == "get_console_logs" else "No compilation errors."
     ))
     monkeypatch.setattr(codegen, "_send", send_mock)
 

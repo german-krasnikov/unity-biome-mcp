@@ -41,7 +41,7 @@ async def test_valid_passthrough():
     cache.put("Health", frozenset({"hp", "maxHp"}))
 
     result = await guard.validate(
-        "set_property",
+        "set_component_property",
         {"path": "/Player", "component": "Health", "prop": "hp", "value": "50"},
         fake_send,
     )
@@ -56,7 +56,7 @@ async def test_invalid_component_lev2_block():
     mw._component_cache["/Player"] = {"Health"}
 
     result = await guard.validate(
-        "set_property",
+        "set_component_property",
         {"path": "/Player", "component": "Healt", "prop": "hp", "value": "50"},
         fake_send,
     )
@@ -74,7 +74,7 @@ async def test_invalid_component_lev6_pass():
     mw._component_cache["/Player"] = {"Health"}
 
     result = await guard.validate(
-        "set_property",
+        "set_component_property",
         {"path": "/Player", "component": "QuantumFlux", "prop": "hp", "value": "50"},
         fake_send,
     )
@@ -90,7 +90,7 @@ async def test_invalid_prop_block():
     cache.put("Health", frozenset({"hp", "maxHp"}))
 
     result = await guard.validate(
-        "set_property",
+        "set_component_property",
         {"path": "/Player", "component": "Health", "prop": "hpp", "value": "50"},
         fake_send,
     )
@@ -125,12 +125,12 @@ async def test_cache_hit_no_fetch():
         return {"data": SCHEMA_HEALTH}
 
     await guard.validate(
-        "set_property",
+        "set_component_property",
         {"path": "/Player", "component": "Health", "prop": "hp", "value": "1"},
         counting_send,
     )
     await guard.validate(
-        "set_property",
+        "set_component_property",
         {"path": "/Player", "component": "Health", "prop": "maxHp", "value": "100"},
         counting_send,
     )
@@ -153,7 +153,7 @@ async def test_cache_invalidate_recompile():
 
     # warm call
     await guard.validate(
-        "set_property",
+        "set_component_property",
         {"path": "/Player", "component": "Health", "prop": "hp", "value": "1"},
         counting_send,
     )
@@ -163,7 +163,7 @@ async def test_cache_invalidate_recompile():
     before = METRICS._counters.get("validate.cache_miss", 0)
 
     await guard.validate(
-        "set_property",
+        "set_component_property",
         {"path": "/Player", "component": "Health", "prop": "hp", "value": "1"},
         counting_send,
     )
@@ -184,7 +184,7 @@ async def test_objectref_value_skipped():
         return {"data": ""}
 
     result = await guard.validate(
-        "set_property",
+        "set_component_property",
         {"path": "/Player", "component": "Health", "prop": "target", "value": "/Other/Obj"},
         counting_send,
     )
@@ -274,10 +274,10 @@ async def test_no_validate_arg_bypass_calls_bridge():
     # "hpp" would be blocked (lev=1) but _no_validate=True skips guard
     # component "Health" is exact — passes component-existence check
     result = await wrapped(
-        "set_property",
+        "set_component_property",
         {"path": "/Player", "component": "Health", "prop": "hpp", "value": "50", "_no_validate": True},
     )
-    assert "set_property" in calls
+    assert "set_component_property" in calls
     assert "[INVALID:" not in result
 
 
@@ -334,10 +334,10 @@ def test_schema_cache_parse_skips_comment_lines():
 # ── P2: SchemaGuard with unknown command ──────────────────────────────────────
 
 async def test_guard_unknown_command_returns_none():
-    """Unknown command (not set_property/manage_component/wire_event) → None (pass-through)."""
+    """Unknown command (not set_component_property/manage_component/wire_event) → None (pass-through)."""
     mw, cache, guard = make_guard()
     result = await guard.validate(
-        "get_hierarchy",
+        "get_scene_tree",
         {"path": "/"},
         fake_send,
     )
@@ -345,10 +345,10 @@ async def test_guard_unknown_command_returns_none():
 
 
 async def test_guard_batch_command_returns_none():
-    """'batch' command → None (pass-through, not a mutation guard target)."""
+    """'execute_batch' command → None (pass-through, not a mutation guard target)."""
     mw, cache, guard = make_guard()
     result = await guard.validate(
-        "batch",
+        "execute_batch",
         {"commands": []},
         fake_send,
     )
@@ -370,7 +370,7 @@ async def test_exception_fail_open():
         raise RuntimeError("connection lost")
 
     result = await guard.validate(
-        "set_property",
+        "set_component_property",
         {"path": "/Player", "component": "Health", "prop": "hp", "value": "50"},
         broken_send,
     )
@@ -385,7 +385,7 @@ async def test_dollar_path_skips_validation():
     mw, cache, guard = make_guard()
     mw._component_cache["$obj"] = {"Health"}
     result = await guard.validate(
-        "set_property",
+        "set_component_property",
         {"path": "$obj", "component": "Health", "prop": "hpp", "value": "1"},
         None,  # send_fn=None proves no TCP call attempted
     )
@@ -397,7 +397,7 @@ async def test_m_prefix_prop_skipped():
     mw, cache, guard = make_guard()
     mw._component_cache["/Player"] = {"Transform"}
     result = await guard.validate(
-        "set_property",
+        "set_component_property",
         {"path": "/Player", "component": "Transform", "prop": "m_LocalPosition", "value": "0,0,0"},
         None,  # send_fn=None proves no TCP call attempted
     )

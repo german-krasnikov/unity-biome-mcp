@@ -4,8 +4,11 @@ Moved out of server.py's composition root (M2) into the standard
 register(mcp, send, args) pattern used by every other tools/*.py module.
 """
 
-from mcp.server.mcpserver import Context  # noqa: TC002 — fastmcp eval_str=True requires runtime
-from mcp.server.mcpserver.exceptions import ToolError
+from typing import Annotated
+
+from fastmcp import Context  # noqa: TC002 — fastmcp eval_str=True requires runtime
+from fastmcp.dependencies import CurrentContext
+from fastmcp.exceptions import ToolError
 
 from ..doctor import format_report, run_doctor
 from ..llm_config import apply_config, parse_tcp_config
@@ -43,9 +46,7 @@ _LIVENESS_STALLED = "connected-stalled"
 
 async def discover_tools(category: str | None = None, enable: bool = True,
                          include_legacy: bool = False, structured: bool = False,
-                         ctx: Context = None) -> str:
-    # ctx's annotation must stay a real Context (not catalog Any) -- see
-    # codegen.py's auto_fix/smart_build comment for why (stays hand-written, SV8).
+                         ctx: Annotated[Context, CurrentContext()] = None) -> str:
     """Find and enable tools by category.
     Canonical 10: SCENE, COMPONENTS, ASSETS, UGUI, UITOOLKIT, MEDIA,
     VERIFY, RUNTIME, TESTS, SYSTEM.
@@ -53,7 +54,7 @@ async def discover_tools(category: str | None = None, enable: bool = True,
     structured=True adds surface/mutability info. enable=False to browse only."""
     result = await _discover_tools_impl(category, enable, include_legacy, structured)
     if enable and category:
-        session = ctx.session if ctx else None
+        session = ctx.session if ctx is not None and getattr(ctx, "request_context", True) is not None else None
         if session is None:
             from ..server_filtering import get_active_session
             session = get_active_session()

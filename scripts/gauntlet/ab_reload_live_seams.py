@@ -10,7 +10,7 @@ from gauntlet.ab_reload_identity import COUNTER_INCREMENT_CODE, BridgeFactory, B
 
 
 def live_sync_unity(host: str):
-    """Production sync_unity bound to a bridge pinned at (port, project_path)
+    """Production sync_compilation bound to a bridge pinned at (port, project_path)
     -- mirrors server/tests/mutation/_canary.py::make_raw_send, which
     server/tests/mutation/conftest.py::mutation_sdk wires the same way.
     sync_tool internals (sync_algorithm._parse_stamp et al.) parse _send's
@@ -21,12 +21,12 @@ def live_sync_unity(host: str):
 
     Also passes is_retry_safe like server/tests/mutation/_canary.py::make_bridge:
     without it, UnityBridge treats EVERY command (including sync_status,
-    sync_unity's own first probe) as unsafe to resend after a SENT-but-
+    sync_compilation's own first probe) as unsafe to resend after a SENT-but-
     uncertain delivery, raising UncertainDeliveryError on a live connection
     hiccup that a harmless read should just retry."""
     async def run(port: int, project_path: str, *, timeout: float = 120.0) -> str:
         from biome_mcp.models.result import CommandResult, CommandStatus
-        from mcp.server.mcpserver.exceptions import ToolError
+        from fastmcp.exceptions import ToolError
 
         from unity_mcp.bridge import UnityBridge
         from unity_mcp.timeout_categories import get_timeout
@@ -49,7 +49,7 @@ def live_sync_unity(host: str):
         previous_send = sync_tool._send
         sync_tool._send = _send_raw_like
         try:
-            return await sync_tool.sync_unity(timeout=timeout)
+            return await sync_tool.sync_compilation(timeout=timeout)
         finally:
             sync_tool._send = previous_send
             with contextlib.suppress(Exception):

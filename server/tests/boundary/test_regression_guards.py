@@ -9,12 +9,12 @@ import time
 import pytest
 from unittest.mock import AsyncMock, Mock, call
 
-from mcp.server.mcpserver.exceptions import ToolError
+from fastmcp.exceptions import ToolError
 
 # Importing from server.py triggers register_all → bind() in every tools module.
 # This ensures all tools' _send is set to server._send before tests run.
-from unity_mcp.server import get_component, run_playtest_suite, scene, run_playtest, batch
-from unity_mcp.tools.console import get_console_since
+from unity_mcp.server import get_component, run_playtest_suite, scene, run_playtest, execute_batch as batch
+from unity_mcp.tools.console import get_console_logs_since
 
 
 # ---------------------------------------------------------------------------
@@ -505,7 +505,7 @@ async def test_rg11f_stale_object_path_returns_typed_error(mock_bridge):
     Guards: stale path responses from C# are converted to a typed ToolError
     at the Python layer — no unhandled AttributeError or KeyError escapes.
     """
-    from mcp.server.mcpserver.exceptions import ToolError
+    from fastmcp.exceptions import ToolError
 
     mock_bridge.send = AsyncMock(return_value={
         "ok": False,
@@ -521,7 +521,7 @@ async def test_rg11f_stale_object_path_returns_typed_error(mock_bridge):
 # ---------------------------------------------------------------------------
 
 async def test_rg11g_console_overflow_sentinel_propagated(mock_bridge):
-    """get_console_since must surface the overflow warning when C# drops entries.
+    """get_console_logs_since must surface the overflow warning when C# drops entries.
 
     Guards: the '#MCP_INTERNAL overflow:N' sentinel from C# must produce a
     visible overflow warning in the returned string — not be silently swallowed.
@@ -532,7 +532,7 @@ async def test_rg11g_console_overflow_sentinel_propagated(mock_bridge):
     })
 
     mark_id = str(time.time() - 5.0)
-    result = await get_console_since(mark_id=mark_id)
+    result = await get_console_logs_since(mark_id=mark_id)
 
     assert "overflow" in result, (
         f"overflow sentinel must reach caller; got: {result!r}"

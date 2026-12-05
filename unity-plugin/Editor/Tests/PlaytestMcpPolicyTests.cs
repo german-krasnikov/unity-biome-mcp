@@ -17,7 +17,7 @@ namespace UnityMCP.Editor.Tests
 
         [TestCase("execute_code")]
         [TestCase("source_patch_write")]
-        [TestCase("sync_unity")]
+        [TestCase("sync_compilation")]
         [TestCase("await_compile")]
         [TestCase("smart_build")]
         [TestCase("run_tests")]
@@ -42,7 +42,7 @@ namespace UnityMCP.Editor.Tests
             var before = CommandRouter.LastCommandName;
 
             var errors = PlaytestMcpPolicy.Validate(
-                new List<PlaytestStep> { McpStep("batch", "{\"commands\":\"editor action=stop\"}") },
+                new List<PlaytestStep> { McpStep("execute_batch", "{\"commands\":\"editor action=stop\"}") },
                 null, isEditModeRun: false);
 
             Assert.IsNotNull(errors, "'batch' must be rejected — nested commands bypass step-level policy checks");
@@ -119,9 +119,41 @@ namespace UnityMCP.Editor.Tests
         public void Validate_AllowedCommand_NoError()
         {
             var errors = PlaytestMcpPolicy.Validate(
-                new List<PlaytestStep> { McpStep("get_hierarchy", "{\"depth\":1}") }, null, isEditModeRun: true);
+                new List<PlaytestStep> { McpStep("get_scene_tree", "{\"depth\":1}") }, null, isEditModeRun: true);
 
             Assert.IsNull(errors);
+        }
+
+        [TestCase("get_hierarchy", "get_scene_tree")]
+        [TestCase("rename_object", "rename_node")]
+        [TestCase("console_mark", "mark_console")]
+        public async Task Run_RetiredCommandRejectedBeforeAndAfterExpansion(string retired, string canonical)
+        {
+            var before = CommandRouter.LastCommandName;
+            var expected = $"retired command '{retired}'; use '{canonical}'";
+
+            foreach (var script in new[] { $"MCP {retired}", $"VAL $tool {retired}\nMCP $tool" })
+            {
+                var parse = new TaskCompletionSource<string>();
+                PlaytestRunner.Run(script, 5f, parse, requiresPlayMode: false);
+                Assert.IsTrue(parse.Task.IsCompleted, "Literal and VAL commands must fail before dispatch");
+                var rejection = await parse.Task;
+                StringAssert.StartsWith("PARSE ERROR", rejection);
+                StringAssert.Contains(expected, rejection);
+            }
+            Assert.AreEqual(LineStatus.Invalid, NlCommandWindow.GetLineStatus($"MCP {retired}"));
+
+            // VAR reads a live scene property. Captures from MCP INTO are a different binding mechanism.
+            var source = new UnityEngine.GameObject(retired);
+            TrackOwnedObject(source);
+            var runtime = new TaskCompletionSource<string>();
+            PlaytestRunner.Run($"VAR $tool @/{source.name}|GameObject|name\nMCP $tool", 5f, runtime, requiresPlayMode: false);
+            var completed = await Task.WhenAny(runtime.Task, Task.Delay(5000));
+            Assert.AreSame(runtime.Task, completed, "The runtime VAR step must finish");
+            var result = await runtime.Task;
+            StringAssert.Contains("PLAYTEST: 0/1", result);
+            StringAssert.Contains($"MCP {retired} — FAIL: {expected}", result);
+            Assert.AreEqual(before, CommandRouter.LastCommandName, "Retired commands must never dispatch");
         }
 
         // ── Wiring proof: PlaytestRunner.Run() itself short-circuits before Tick() ever runs ──

@@ -1,5 +1,8 @@
-from mcp.server.mcpserver import Context  # noqa: TC002 — fastmcp eval_str=True requires runtime
-from mcp.server.mcpserver.exceptions import ToolError
+from typing import Annotated
+
+from fastmcp import Context  # noqa: TC002 — fastmcp eval_str=True requires runtime
+from fastmcp.dependencies import CurrentContext
+from fastmcp.exceptions import ToolError
 
 from .generated.catalog_tools import list_connections, tools  # noqa: F401
 
@@ -21,9 +24,7 @@ async def _list_connections_body() -> str:
     return f"port {s.port} | {tcp} | {stdio}"
 
 
-async def reconnect_unity(port: int = 0, ctx: Context = None) -> str:
-    # ctx's annotation must stay a real Context (not catalog Any) -- see
-    # codegen.py's auto_fix/smart_build comment for why (stays hand-written, SV8).
+async def reconnect_unity(port: int = 0, ctx: Annotated[Context, CurrentContext()] = None) -> str:
     """Reconnect to Unity. Port 0 or omitted = auto-discover from port files."""
     s = _get_slot() if _get_slot else None
     if s is None:
@@ -42,7 +43,7 @@ async def reconnect_unity(port: int = 0, ctx: Context = None) -> str:
             await _refresh_tools_cache(s.bridge)
         if _push_catalog is not None:
             await _push_catalog(s.bridge)
-        if ctx is not None:
+        if ctx is not None and getattr(ctx, "request_context", True) is not None:
             # Manual reconnect must invalidate the client's in-session tool list —
             # no debounce here (unlike automatic reconnects), the user explicitly asked.
             await ctx.session.send_tool_list_changed()

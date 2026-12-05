@@ -85,20 +85,20 @@ class MiddlewareGuardsMixin:
         prop = args.get("prop", "")
         value = args.get("value", "")
         verdict = taint_warn(TaintWarnInput(
-            taint_is_set_property=cmd == "set_property",
+            taint_is_set_property=cmd == "set_component_property",
             taint_prop_ends_with_reference=bool(prop and prop.endswith("Reference")),
             taint_value_is_null=not value or value == "null",
             taint_value_is_special=bool(value and (value.startswith("#") or value.startswith("&"))),
             taint_value_is_clean=value in self._clean_paths,
         ))
         if verdict == TaintWarnValues.WARN:
-            return f"⚠ TAINT WARNING: '{value}' was never read. Consider get_hierarchy first."
+            return f"⚠ TAINT WARNING: '{value}' was never read. Consider get_scene_tree first."
         return None
 
     # ── Feature 6: Dead Write Elimination ────────────────────────────────
 
     def check_dead_write(self, cmd: str, args: dict) -> str | None:
-        if cmd != "set_property":
+        if cmd != "set_component_property":
             return None
         key = (args.get("path"), args.get("component"), args.get("prop"))
         prev = self._last_writes.get(key)
@@ -122,7 +122,7 @@ class MiddlewareGuardsMixin:
     # ── Feature N: Blast Radius Tags ─────────────────────────────────────────
 
     def check_blast_radius(self, cmd: str, args: dict | None = None) -> str | None:
-        if cmd == "batch" and args:
+        if cmd == "execute_batch" and args:
             cmds_text = args.get("commands", "")
             if _is_batch_readonly(cmds_text):
                 return None
@@ -146,7 +146,7 @@ class MiddlewareGuardsMixin:
     def check_verification_needed(self, cmd: str, args: dict | None = None) -> str | None:
         is_write_cmd = is_write(cmd, args)
         is_neutral = cmd in VERIFICATION_NUDGE_NEUTRAL_WRITES
-        is_batch_ro = cmd == "batch" and bool(args) and _is_batch_readonly((args or {}).get("commands", ""))
+        is_batch_ro = cmd == "execute_batch" and bool(args) and _is_batch_readonly((args or {}).get("commands", ""))
         if is_write_cmd and not is_neutral and not is_batch_ro:
             self._mutation_count += 1
         verdict = mutation_pace(MutationPaceInput(
@@ -229,7 +229,7 @@ class MiddlewareGuardsMixin:
         changes_scene_state = (
             is_write(cmd, args)
             and cmd not in SCENE_STATE_NEUTRAL_WRITES
-            and not (cmd == "batch" and args and _is_batch_readonly((args or {}).get("commands", "")))
+            and not (cmd == "execute_batch" and args and _is_batch_readonly((args or {}).get("commands", "")))
         )
         if not changes_scene_state:
             self._consecutive_writes = 0
@@ -258,7 +258,7 @@ class MiddlewareGuardsMixin:
         for i, line in enumerate(lines):
             cmd, kv = parse_kv_line(line)
 
-            if cmd == "set_property":
+            if cmd == "set_component_property":
                 key = (kv.get("path"), kv.get("component"), kv.get("prop"))
                 if key in write_keys:
                     warnings.append(f"⚠ BATCH: duplicate write to prop '{key[2]}' on {key[0]}")
@@ -268,10 +268,10 @@ class MiddlewareGuardsMixin:
                 if path in deleted_paths:
                     warnings.append(f"⚠ BATCH: referencing deleted object '{path}'")
 
-            elif cmd == "create_object":
+            elif cmd == "create_node":
                 created_names.add(kv.get("name", ""))
 
-            elif cmd == "delete_object":
+            elif cmd == "delete_node":
                 path = kv.get("path", "")
                 obj_id = kv.get("id", "")
                 conflict_key = obj_id or path
@@ -293,7 +293,7 @@ class MiddlewareGuardsMixin:
     # ── Feature: Post-mutation Snapshot Verification ─────────────────────────
 
     def verify_snapshot(self, result: str, prop: str, value: str) -> str:
-        """Parse snapshot in set_property response and verify prop=value was written."""
+        """Parse snapshot in set_component_property response and verify prop=value was written."""
         has_snapshot = any(l.strip().startswith("[") and l.strip().endswith("]") for l in result.splitlines())
         if not has_snapshot:
             return result

@@ -65,9 +65,9 @@ def test_claude_allowed_tools_default(tmp_path):
 def test_claude_allowed_tools_subset_prefixed(tmp_path):
     argv, _, _ = ClaudeDef().build_args(mode="ask", model=None, mcp_port=_TEST_PORT,
                                         config_dir=str(tmp_path),
-                                        allowed_mcp_tools=["get_hierarchy", "batch"])
+                                        allowed_mcp_tools=["get_hierarchy", "execute_batch", "get_scene_tree"])
     idx = argv.index("--allowedTools")
-    assert argv[idx + 1] == f"{MCP_TOOL_PREFIX}get_hierarchy,{MCP_TOOL_PREFIX}batch"
+    assert argv[idx + 1] == f"{MCP_TOOL_PREFIX}get_scene_tree,{MCP_TOOL_PREFIX}execute_batch"
 
 
 # ── Claude: env_strip ────────────────────────────────────────────────────────

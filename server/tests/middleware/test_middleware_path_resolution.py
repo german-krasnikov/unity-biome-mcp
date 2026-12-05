@@ -216,7 +216,7 @@ async def test_wrap_send_blocks_missing_component(mw):
     mw._component_cache["/Player"] = {"Transform"}
     fake_send = AsyncMock(return_value="ok")
     wrapped = wrap_send(fake_send, mw)
-    result = await wrapped("set_property", {"path": "/Player", "component": "Health", "prop": "hp", "value": "50"})
+    result = await wrapped("set_component_property", {"path": "/Player", "component": "Health", "prop": "hp", "value": "50"})
     assert "Health" in result
     fake_send.assert_not_called()
 
@@ -230,7 +230,7 @@ def test_categorize_nullref(mw):
 
 def test_categorize_missing_component(mw):
     result = mw.categorize_console_errors("MissingComponentException: no component")
-    assert "Missing component" in result and "get_components_list" in result, result
+    assert "Missing component" in result and "list_components" in result, result
 
 
 def test_categorize_format_error(mw):
@@ -253,7 +253,7 @@ async def test_wrap_send_categorizes_errors(mw):
     """wrap_send appends HINT when result has NullReferenceException."""
     fake_send = AsyncMock(return_value="NullReferenceException: boom")
     wrapped = wrap_send(fake_send, mw)
-    result = await wrapped("set_property", {"path": "/A", "component": "C", "prop": "x", "value": "1"})
+    result = await wrapped("set_component_property", {"path": "/A", "component": "C", "prop": "x", "value": "1"})
     assert "[HINT:" in result
 
 
@@ -273,7 +273,7 @@ class TestResolvePathAndValidate:
         mw.schema_guard = None
         flags = {"_explicit_path": False, "_no_validate": True}
         args = {"value": "42"}
-        result = await _resolve_path_and_validate("set_property", args, mw, AsyncMock(), flags)
+        result = await _resolve_path_and_validate("set_component_property", args, mw, AsyncMock(), flags)
         assert isinstance(result, tuple)
         assert result[0] == args
         assert result[1] == ""
@@ -320,7 +320,7 @@ class TestResolvePathAndValidate:
         flags = {"_explicit_path": False, "_no_validate": False}
         with patch("unity_mcp.metrics.METRICS", MagicMock()):
             result = await _resolve_path_and_validate(
-                "set_property", {"path": "/Player"}, mw, AsyncMock(), flags
+                "set_component_property", {"path": "/Player"}, mw, AsyncMock(), flags
             )
         assert result == "schema error"
 
@@ -334,7 +334,7 @@ class TestResolvePathAndValidate:
         mw.check_component_exists.return_value = "Component 'Rigidbody' not found"
         flags = {"_explicit_path": False, "_no_validate": True}
         result = await _resolve_path_and_validate(
-            "set_property",
+            "set_component_property",
             {"path": "/Player", "component": "Rigidbody"},
             mw, AsyncMock(), flags,
         )

@@ -3,7 +3,7 @@ import xml.etree.ElementTree as ET
 from unittest.mock import AsyncMock, patch
 
 import pytest
-from mcp.server.mcpserver.exceptions import ToolError
+from fastmcp.exceptions import ToolError
 
 
 # ---------------------------------------------------------------------------
@@ -466,7 +466,7 @@ async def test_new_uxml_auto_reverted_preserves_only_prior_uss_as_residual():
         mock_send.side_effect = [
             "ok: create_uss",
             "err: UXML import failed (asset null) — auto-reverted. "
-            "Check get_console for [UXML Import Error].",
+            "Check get_console_logs for [UXML Import Error].",
         ]
         with pytest.raises(ToolError) as exc:
             await uitk_intent(

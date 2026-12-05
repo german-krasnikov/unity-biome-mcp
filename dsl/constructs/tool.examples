@@ -717,3 +717,40 @@ EXAMPLE an ACTION's METHOD needs a DISPATCH tool
   SOURCE   ACTION get METHOD "Get"
   SOURCE END
   EXPECT diagnostic CONSTRUCT_ENSURE at 1:1
+
+EXAMPLE WIRE_OPTIONAL keeps the public path required while allowing direct editor calls to omit it
+  SOURCE TOOL sample MEDIA RO "Inspect an asset."
+  SOURCE   FORWARD
+  SOURCE   ARG path str WIRE_OPTIONAL
+  SOURCE END
+  EXPECT rendered.pytools path: str,
+  EXPECT rendered.csargs internal static string Path(string args) => JsonHelper.ExtractString(args, "path");
+  EXPECT unrendered.csargs internal static string Path(string args) => JsonHelper.RequireString(args, "path");
+
+EXAMPLE WIRE_OPTIONAL rejects a second default on the same argument
+  SOURCE TOOL sample MEDIA RO "Inspect an asset."
+  SOURCE   ARG path str DEFAULT None WIRE_OPTIONAL
+  SOURCE END
+  EXPECT diagnostic CONSTRUCT_ENSURE at 1:1
+
+EXAMPLE WIRE_NAME keeps editor registration private while publishing a canonical tool
+  SOURCE TOOL describe_node SCENE RO "Describe a node." WIRE_NAME get_object_detail
+  SOURCE   FORWARD
+  SOURCE   HANDLER register "CommandRouter.ExecGetObjectDetail"
+  SOURCE   ARG path str
+  SOURCE END
+  EXPECT rendered.pytools tools.expect('describe_node', 'RO', "Describe a node.", (
+  EXPECT rendered.csbindings CommandRegistry.Register("get_object_detail", CommandRouter.ExecGetObjectDetail, ToolMeta.Get("get_object_detail"));
+  EXPECT unrendered.csbindings CommandRegistry.Register("describe_node",
+  EXPECT rendered.csargs internal static class GetObjectDetailArgs
+  EXPECT rendered.pywire 'describe_node': 'get_object_detail',
+  EXPECT rendered.cswire ("describe_node", "get_object_detail", true),
+
+EXAMPLE a renamed PYTOOL preserves its native settings key without adding a wire command
+  SOURCE PYTOOL mark_console RUNTIME RO "Mark the console." WIRE_NAME console_mark
+  SOURCE END
+  EXPECT rendered.pytools tools.expect('mark_console', 'RO', "Mark the console.", (
+  EXPECT rendered.csroster ("RUNTIME", "console_mark"),
+  EXPECT rendered.cswire ("mark_console", "console_mark", false),
+  EXPECT unrendered.pywire mark_console
+  EXPECT unrendered.csbindings mark_console

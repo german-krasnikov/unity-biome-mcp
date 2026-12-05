@@ -20,7 +20,7 @@
 SURFACE tools CODES TOOLS CONSTRUCTS TOOL, PYTOOL, INTERNAL
 
 CONSTRUCT TOOL VERSION 1 IR 1 SCOPE project
-  HEAD TOOL <name:match([a-z][a-z0-9_]*) UNIQUE> <category:enum(CORE|SCENE|COMPONENTS|ASSETS|UGUI|UITOOLKIT|MEDIA|VERIFY|RUNTIME|TESTS|SYSTEM)> <effect:enum(RO|RW|RW_IDEM|DEL)> <summary:string>
+  HEAD TOOL <name:match([a-z][a-z0-9_]*) UNIQUE> <category:enum(CORE|SCENE|COMPONENTS|ASSETS|UGUI|UITOOLKIT|MEDIA|VERIFY|RUNTIME|TESTS|SYSTEM)> <effect:enum(RO|RW|RW_IDEM|DEL)> <summary:string> [WIRE_NAME <wire_name:match([a-z][a-z0-9_]*) UNIQUE>]
   ITEM CARD <card:enum(set|create|delete|rename|component|generic)>
   ITEM NEXT <next:string>
   ITEM DENY
@@ -40,11 +40,15 @@ CONSTRUCT TOOL VERSION 1 IR 1 SCOPE project
   ITEM DOC <line:string>
   ITEM READ <action:match([a-z][a-z0-9_]*) UNIQUE>
   ITEM ACTION <act:match([a-z][a-z0-9_]*(-[a-z0-9_]+)*) UNIQUE> [<read:enum(READ)>] [<hint:string>] [METHOD <method:string>]
-  ITEM ARG <aname:match([A-Za-z][A-Za-z0-9_]*) UNIQUE> <atype:enum(str|ostr|int|oint|float|ofloat|bool|obool|Any)> [DEFAULT <default:match([A-Za-z0-9_.+-]+)> [<omit:enum(OMIT)>]] [DEFAULT_TEXT <dtext:string> [<omit2:enum(OMIT)>]] [<raw:enum(RAW)>] [<local:enum(LOCAL)>] [WIRE <wname:string>] [EXAMPLE <example:string>] [ROLE <role:enum(target|prop|value|name|newname)>] [<adesc:string>]
+  ITEM ARG <aname:match([A-Za-z][A-Za-z0-9_]*) UNIQUE> <atype:enum(str|ostr|int|oint|float|ofloat|bool|obool|Any)> [DEFAULT <default:match([A-Za-z0-9_.+-]+)> [<omit:enum(OMIT)>]] [DEFAULT_TEXT <dtext:string> [<omit2:enum(OMIT)>]] [<raw:enum(RAW)>] [<local:enum(LOCAL)>] [WIRE <wname:string>] [<wireopt:enum(WIRE_OPTIONAL)>] [EXAMPLE <example:string>] [ROLE <role:enum(target|prop|value|name|newname)>] [<adesc:string>]
   ITEM VERB <vtext:string>
   ITEM EXPECT <mode:enum(token|bool_arg|arg_echo)> <tokens:string> [<strict:enum(STRICT)>] [ARG <argname:match([a-z][a-z0-9_]*)>]
   EXAMPLES tool.examples
   DECLARE
+  ENSURE (COUNT ARG WHERE it.has_wireopt AND it.atype != "str") == 0 ELSE "WIRE_OPTIONAL requires a public string argument"
+  ENSURE (COUNT ARG WHERE it.has_wireopt AND it.has_default) == 0 ELSE "WIRE_OPTIONAL is for required public arguments"
+  ENSURE (COUNT ARG WHERE it.has_wireopt AND it.has_dtext) == 0 ELSE "WIRE_OPTIONAL is for required public arguments"
+  ENSURE (COUNT ARG WHERE it.has_wireopt AND it.has_local) == 0 ELSE "WIRE_OPTIONAL requires a wire argument"
   ENSURE (COUNT ARG WHERE it.has_local AND it.has_wname) == 0 ELSE "ARG may not set both LOCAL and WIRE"
   ENSURE (COUNT ARG WHERE it.has_default AND it.has_dtext) == 0 ELSE "ARG may not set both DEFAULT and DEFAULT_TEXT"
   ENSURE effect == RO OR (ANY TAG WHERE it.tag IN {reflect_silent, reflect_noerror, reflect_custom}) OR COUNT EXPECT > 0 ELSE "a write tool needs a reflect decision: TAG reflect_silent/reflect_noerror/reflect_custom, or EXPECT"
@@ -91,7 +95,7 @@ CONSTRUCT TOOL VERSION 1 IR 1 SCOPE project
     END
         },
   END
-  TEMPLATE pytools HEADER "from .. import _catalog_runtime as rt\nfrom .._common import bind\n\nAny = rt.ANY\nostr = str | None\noint = int | None\nofloat = float | None\nobool = bool | None\n\n_send = None\n_args = None\ntools = rt.ToolSet()\n\n\ndef register(mcp, send, args):\n    bind(globals(), send, args)\n    tools.install(mcp)\n\n" ESCAPE data
+  TEMPLATE pytools HEADER "from .. import _catalog_runtime as rt\nfrom .._common import bind\n\nAny = rt.ANY\nostr = str | None\noint = int | None\nofloat = float | None\nobool = bool | None\n\n_send = None\n_args = None\ntools = rt.ToolSet()\n\n\ndef register(mcp, send, args):\n    bind(globals(), send, args)\n    tools.validate_public_catalog()\n    tools.install(mcp)\n\n" ESCAPE data
     tools.expect('{name}', '{effect}', "{summary}", (
     EACH ARG
         ('{aname}', {atype}{?default:, {default}}{?dtext:, "{dtext}"}),
@@ -178,7 +182,7 @@ CONSTRUCT TOOL VERSION 1 IR 1 SCOPE project
   END
   TEMPLATE csreads HEADER "namespace UnityMCP.Editor\n{\n    // The actions of a command that only read (the READ lines of dsl/tools.biome, or the READ qualifier of an ACTION line): what CommandRegistry.IsMutating asks. A command that is\n    // not here, or an action that is not listed (or is spelt in another case), is a write.\n    internal static class ActionReads\n    {\n        internal static bool IsRead(string cmd, string action)\n        {\n            switch (cmd)\n            {" FOOTER "                default:\n                    return false;\n            }\n        }\n    }\n}" ESCAPE data
     IF ANY READ
-                    case "{name}":
+                    case "{?wire_name:{wire_name}}{!wire_name:{name}}":
                         switch (action)
                         {
     EACH READ
@@ -190,7 +194,7 @@ CONSTRUCT TOOL VERSION 1 IR 1 SCOPE project
                         }
     END
     IF ANY ACTION
-                    case "{name}":
+                    case "{?wire_name:{wire_name}}{!wire_name:{name}}":
                         switch (action)
                         {
     EACH ACTION WHERE read
@@ -213,7 +217,7 @@ CONSTRUCT TOOL VERSION 1 IR 1 SCOPE project
   END
   TEMPLATE csactions HEADER "namespace UnityMCP.Editor\n{\n    // The declared action vocabulary of a tool (the ACTION lines of dsl/tools.biome): what the MCP client is told exists. A tool\n    // not here, or an action not listed, is undeclared -- dispatch may still accept it until its catalog entry is caught up.\n    internal static class ToolActions\n    {\n        internal static string[] Names(string cmd)\n        {\n            switch (cmd)\n            {" FOOTER "                default:\n                    return System.Array.Empty<string>();\n            }\n        }\n\n        internal static bool IsKnown(string cmd, string action)\n        {\n            return System.Array.IndexOf(Names(cmd), action) >= 0;\n        }\n    }\n}" ESCAPE data
     IF ANY ACTION
-                    case "{name}":
+                    case "{?wire_name:{wire_name}}{!wire_name:{name}}":
                         return new[]
                         {
     EACH ACTION
@@ -237,7 +241,7 @@ CONSTRUCT TOOL VERSION 1 IR 1 SCOPE project
     END
     EACH DISPATCH
                 default:
-                    throw new {?ex=Exception:System.Exception}{!ex=Exception:System.ArgumentException}(ErrorHelper.InvalidAction(action, ToolActions.Names("{name}")));
+                    throw new {?ex=Exception:System.Exception}{!ex=Exception:System.ArgumentException}(ErrorHelper.InvalidAction(action, ToolActions.Names("{?wire_name:{wire_name}}{!wire_name:{name}}")));
             }
         }
     }
@@ -245,7 +249,7 @@ CONSTRUCT TOOL VERSION 1 IR 1 SCOPE project
     END
   END
   TEMPLATE cstools HEADER "namespace UnityMCP.Editor\n{\n    // CommandOptions for every TOOL/INTERNAL of dsl/tools.biome that this construct can state: Mutating\n    // (effect != RO), Runtime, Required/Optional (from ARG), MaxResponseChars (from MAXCHARS), and the GUARD/WIRE flags.\n    // Description, FileHandler and MutatingArgsPolicy are not data here: a caller sets one on the returned struct (a mutable\n    // struct) after Get. kind (Register/RegisterAction/RegisterAsync) is a call-site choice, not data here either.\n    internal static class ToolMeta\n    {\n        internal static CommandOptions Get(string cmd)\n        {\n            switch (cmd)\n            {" FOOTER "                default:\n                    throw new System.ArgumentException($\"ToolMeta.Get: no entry for '{cmd}'\");\n            }\n        }\n    }\n}" ESCAPE data
-                    case "{name}":
+                    case "{?wire_name:{wire_name}}{!wire_name:{name}}":
                         return new CommandOptions
                         {
                             Mutating = {?effect=RO:false}{!effect=RO:true},
@@ -253,11 +257,14 @@ CONSTRUCT TOOL VERSION 1 IR 1 SCOPE project
                             Runtime = true,
     END
                             Required = string.Join(",", new string[] {
-    EACH ARG WHERE NOT default AND NOT dtext AND NOT local
+    EACH ARG WHERE NOT default AND NOT dtext AND NOT local AND NOT wireopt
                                 "{?wname:{wname}}{!wname:{aname}}",
     END
                             }),
                             Optional = string.Join(",", new string[] {
+    EACH ARG WHERE wireopt AND NOT local
+                                "{?wname:{wname}}{!wname:{aname}}",
+    END
     EACH ARG WHERE default AND NOT local
                                 "{?wname:{wname}}{!wname:{aname}}",
     END
@@ -281,10 +288,13 @@ CONSTRUCT TOOL VERSION 1 IR 1 SCOPE project
                         };
   END
   TEMPLATE csargs HEADER "// identifier = PascalCase of the wire key of dsl/tools.biome; LOCAL args have no accessor.\n// A required str/ostr/Any ARG (no DEFAULT/DEFAULT_TEXT) reads through JsonHelper.RequireString, which throws\n// instead of returning null; CommandRegistry's own Required-arg gate already rejects such a request before\n// the handler runs, so this only matters to a caller that invokes the accessor directly.\nnamespace UnityMCP.Editor\n{" FOOTER "}" ESCAPE data
-        internal static class {name:PascalCase}Args
+        internal static class {?wire_name:{wire_name:PascalCase}}{!wire_name:{name:PascalCase}}Args
         {
-        EACH ARG WHERE NOT default AND NOT dtext AND NOT local
+        EACH ARG WHERE NOT default AND NOT dtext AND NOT local AND NOT wireopt
             {?atype=str:internal static string }{?atype=ostr:internal static string }{?atype=Any:internal static string }{?atype=int:internal static int }{?atype=oint:internal static int? }{?atype=float:internal static float }{?atype=ofloat:internal static float? }{?atype=bool:internal static bool }{?atype=obool:internal static bool? }{?wname:{wname:PascalCase}}{!wname:{aname:PascalCase}}{?atype=str:(string args) => JsonHelper.RequireString(args, "}{?atype=ostr:(string args) => JsonHelper.RequireString(args, "}{?atype=Any:(string args) => JsonHelper.RequireString(args, "}{?atype=int:(string args) => JsonHelper.ExtractInt(args, "}{?atype=oint:(string args) => JsonHelper.ParseOptInt(args, "}{?atype=float:(string args) => JsonHelper.ExtractFloat(args, "}{?atype=ofloat:(string args) => JsonHelper.ParseOptFloat(args, "}{?atype=bool:(string args) => JsonHelper.ExtractString(args, "}{?atype=obool:(string args) => JsonHelper.ParseOptBool(args, "}{?wname:{wname}}{!wname:{aname}}{?atype=str:");}{?atype=ostr:");}{?atype=Any:");}{?atype=int:");}{?atype=oint:");}{?atype=float:");}{?atype=ofloat:");}{?atype=bool:") == "true";}{?atype=obool:");}
+        END
+        EACH ARG WHERE wireopt AND NOT local
+            internal static string {?wname:{wname:PascalCase}}{!wname:{aname:PascalCase}}(string args) => JsonHelper.ExtractString(args, "{?wname:{wname}}{!wname:{aname}}");
         END
         EACH ARG WHERE default AND NOT local
             {?atype=str:internal static string }{?atype=ostr:internal static string }{?atype=Any:internal static string }{?atype=int:internal static int }{?atype=oint:internal static int? }{?atype=float:internal static float }{?atype=ofloat:internal static float? }{?atype=bool:internal static bool }{?atype=obool:internal static bool? }{?wname:{wname:PascalCase}}{!wname:{aname:PascalCase}}{?atype=str:(string args) => JsonHelper.ExtractString(args, "}{?atype=ostr:(string args) => JsonHelper.ExtractString(args, "}{?atype=Any:(string args) => JsonHelper.ExtractString(args, "}{?atype=int:(string args) => JsonHelper.ExtractInt(args, "}{?atype=oint:(string args) => JsonHelper.ParseOptInt(args, "}{?atype=float:(string args) => JsonHelper.ExtractFloat(args, "}{?atype=ofloat:(string args) => JsonHelper.ParseOptFloat(args, "}{?atype=bool:(string args) => JsonHelper.ExtractString(args, "}{?atype=obool:(string args) => JsonHelper.ParseOptBool(args, "}{?wname:{wname}}{!wname:{aname}}{?atype=str:");}{?atype=ostr:");}{?atype=Any:");}{?atype=int:", {default});}{?atype=oint:");}{?atype=float:");}{?atype=ofloat:");}{?atype=bool:") == "true";}{?atype=obool:");}
@@ -300,11 +310,11 @@ CONSTRUCT TOOL VERSION 1 IR 1 SCOPE project
   END
   TEMPLATE csverbs HEADER "namespace UnityMCP.Editor.Chat\n{\n    // The human verb of a tool in the chat UI (VERB lines of dsl/tools.biome); a tool without one falls back to its name.\n    internal static class ToolVerbs\n    {\n        internal static readonly (string Tool, string Verb)[] Rows =\n        {" FOOTER "        };\n    }\n}" ESCAPE data
     EACH VERB
-            ("{name}", "{vtext}"),
+            ("{?wire_name:{wire_name}}{!wire_name:{name}}", "{vtext}"),
     END
   END
   TEMPLATE csroster HEADER "namespace UnityMCP.Editor\n{\n    // The default roster of the settings UI, one row per command of dsl/tools.biome that is an MCP tool (category, name); MCPSettings groups it.\n    internal static class ToolRoster\n    {\n        internal static readonly (string Category, string Name)[] Rows =\n        {" FOOTER "        };\n    }\n}" ESCAPE data
-            ("{category}", "{name}"),
+            ("{category}", "{?wire_name:{wire_name}}{!wire_name:{name}}"),
   END
   TEMPLATE pytags HEADER "TAG_PAIRS: tuple[tuple[str, str], ...] = (" FOOTER ")" ESCAPE data
     EACH TAG
@@ -318,7 +328,7 @@ CONSTRUCT TOOL VERSION 1 IR 1 SCOPE project
   END
   TEMPLATE csblast HEADER "namespace UnityMCP.Editor\n{\n    // The BLAST radius of a command (BLAST lines of dsl/tools.biome): how disruptive a mutation is. A command absent here has radius 0.\n    internal static class ToolBlast\n    {\n        internal static int RadiusOf(string cmd)\n        {\n            switch (cmd)\n            {" FOOTER "                default:\n                    return 0;\n            }\n        }\n    }\n}" ESCAPE data
     EACH BLAST
-                    case "{name}": return {blast};
+                    case "{?wire_name:{wire_name}}{!wire_name:{name}}": return {blast};
     END
   END
   TEMPLATE pyexpect HEADER "# A literal success token (or an OR-list, pipe-separated) that confirms a\n# mutation (EXPECT rows of dsl/tools.biome): see reflect/rules_catalog.py.\n# mode: 'token' (tokens is the OR-list), 'bool_arg' (tokens is 'true_token|false_token', argname picks the branch), 'arg_echo' (tokens is the arg names whose presence each requires its own '<name>=' echo).\nEXPECT_RULES: dict[str, tuple] = {" FOOTER "}" ESCAPE data
@@ -328,35 +338,46 @@ CONSTRUCT TOOL VERSION 1 IR 1 SCOPE project
   END
   TEMPLATE cscard HEADER "namespace UnityMCP.Editor\n{\n    // generated: the card of a tool (CARD lines of dsl/tools.biome)\n    internal static partial class ToolUi\n    {\n        internal static string CardOf(string cmd)\n        {\n            switch (cmd)\n            {" FOOTER "                default:\n                    return null;\n            }\n        }\n    }\n}" ESCAPE data
     EACH CARD
-                    case "{name}": return "{card}";
+                    case "{?wire_name:{wire_name}}{!wire_name:{name}}": return "{card}";
     END
   END
   TEMPLATE csnext HEADER "namespace UnityMCP.Editor\n{\n    internal static partial class ToolUi\n    {\n        internal static string NextAfter(string cmd)\n        {\n            switch (cmd)\n            {" FOOTER "                default:\n                    return null;\n            }\n        }\n    }\n}" ESCAPE data
     EACH NEXT
-                    case "{name}": return "{next}";
+                    case "{?wire_name:{wire_name}}{!wire_name:{name}}": return "{next}";
     END
   END
   TEMPLATE csdeny HEADER "using System;\nusing System.Collections.Generic;\n\nnamespace UnityMCP.Editor\n{\n    internal static partial class ToolUi\n    {\n        internal static readonly HashSet<string> PlaytestDenied = new HashSet<string>(StringComparer.Ordinal)\n        {" FOOTER "        };\n    }\n}" ESCAPE data
     IF ANY DENY
-            "{name}",
+            "{?wire_name:{wire_name}}{!wire_name:{name}}",
     END
   END
   TEMPLATE csrole HEADER "namespace UnityMCP.Editor\n{\n    internal static partial class ToolUi\n    {\n        // (tool, role, argument name): what the mutation card reads. The argument names are the catalog's own.\n        internal static readonly (string tool, string role, string arg)[] Roles =\n        {" FOOTER "        };\n    }\n}" ESCAPE data
-    EACH ARG
-            {?role:("{name}", "{role}", "{aname}"),}
+    EACH ARG WHERE role
+               ("{?wire_name:{wire_name}}{!wire_name:{name}}", "{role}", "{aname}"),
     END
   END
   TEMPLATE csbindings HEADER "namespace UnityMCP.Editor\n{\n    internal static partial class ToolBindings\n    {\n        internal static void RegisterAll()\n        {" FOOTER "        }\n    }\n}" ESCAPE data
-    EACH HANDLER
-    {?kind=register:            CommandRegistry.Register("{name}", {method}, ToolMeta.Get("{name}"));}
-    {?kind=register_async:            CommandRegistry.RegisterAsync("{name}", {method}, ToolMeta.Get("{name}"));}
-    {?kind=register_action:            CommandRegistry.RegisterAction("{name}", {method}, ToolMeta.Get("{name}"));}
+    EACH HANDLER WHERE kind = "register"
+               CommandRegistry.Register("{?wire_name:{wire_name}}{!wire_name:{name}}", {method}, ToolMeta.Get("{?wire_name:{wire_name}}{!wire_name:{name}}"));
+    END
+    EACH HANDLER WHERE kind = "register_async"
+               CommandRegistry.RegisterAsync("{?wire_name:{wire_name}}{!wire_name:{name}}", {method}, ToolMeta.Get("{?wire_name:{wire_name}}{!wire_name:{name}}"));
+    END
+    EACH HANDLER WHERE kind = "register_action"
+               CommandRegistry.RegisterAction("{?wire_name:{wire_name}}{!wire_name:{name}}", {method}, ToolMeta.Get("{?wire_name:{wire_name}}{!wire_name:{name}}"));
     END
   END
+  TEMPLATE cswire HEADER "namespace UnityMCP.Editor\n{\n    internal static class ToolWireNames\n    {\n        private static readonly (string Public, string Wire, bool Native)[] Renames =\n        {" FOOTER "        };\n\n        internal static string Resolve(string command) => Legacy(command, nativeOnly: true);\n        internal static string PreferenceKey(string command) => Legacy(command, nativeOnly: false);\n\n        private static string Legacy(string command, bool nativeOnly)\n        {\n            foreach (var (publicName, wire, native) in Renames)\n                if (publicName == command && (native || !nativeOnly)) return wire;\n            return command;\n        }\n\n        internal static string Public(string command)\n        {\n            foreach (var (publicName, wire, _) in Renames)\n                if (wire == command) return publicName;\n            return command;\n        }\n    }\n}" ESCAPE data
+    {?wire_name:            ("{name}", "{wire_name}", true),}
+  END
+  TEMPLATE pywire HEADER "PUBLIC_TO_WIRE: dict[str, str] = {" FOOTER "}" ESCAPE data
+        {?wire_name:'{name}': '{wire_name}',}
+  END
+
 END
 
 CONSTRUCT PYTOOL VERSION 1 IR 1 SCOPE project
-  HEAD PYTOOL <name:match([a-z][a-z0-9_]*) UNIQUE> <category:enum(CORE|SCENE|COMPONENTS|ASSETS|UGUI|UITOOLKIT|MEDIA|VERIFY|RUNTIME|TESTS|SYSTEM)> <effect:enum(RO|RW|RW_IDEM|DEL)> <summary:string>
+  HEAD PYTOOL <name:match([a-z][a-z0-9_]*) UNIQUE> <category:enum(CORE|SCENE|COMPONENTS|ASSETS|UGUI|UITOOLKIT|MEDIA|VERIFY|RUNTIME|TESTS|SYSTEM)> <effect:enum(RO|RW|RW_IDEM|DEL)> <summary:string> [WIRE_NAME <wire_name:match([a-z][a-z0-9_]*) UNIQUE>]
   ITEM CARD <card:enum(set|create|delete|rename|component|generic)>
   ITEM NEXT <next:string>
   ITEM DENY
@@ -491,8 +512,11 @@ CONSTRUCT PYTOOL VERSION 1 IR 1 SCOPE project
             ("{name}", "{vtext}"),
     END
   END
+  TEMPLATE cswire ESCAPE data
+    {?wire_name:            ("{name}", "{wire_name}", false),}
+  END
   TEMPLATE csroster ESCAPE data
-            ("{category}", "{name}"),
+            ("{category}", "{?wire_name:{wire_name}}{!wire_name:{name}}"),
   END
   TEMPLATE cspyonly HEADER "namespace UnityMCP.Editor\n{\n    // The tools that only the Python server implements (PYTOOL lines of dsl/tools.biome): a direct TCP caller gets an actionable error.\n    internal static class PythonOnlyTools\n    {\n        internal static readonly System.Collections.Generic.HashSet<string> Names = new System.Collections.Generic.HashSet<string>\n        {" FOOTER "        };\n    }\n}" ESCAPE data
             "{name}",

@@ -158,14 +158,14 @@ async def test_reconnect_callback_resets_middleware(monkeypatch):
     bridge = bridge_mod.UnityBridge("127.0.0.1", 9999)
     mw = Middleware()
     # Seed some state to verify reset
-    mw.check_retry("set_property", {"path": "/X"})
-    assert mw.check_retry("set_property", {"path": "/X"}) is not None  # blocked
+    mw.check_retry("set_component_property", {"path": "/X"})
+    assert mw.check_retry("set_component_property", {"path": "/X"}) is not None  # blocked
 
     bridge.add_reconnect_callback(mw.reset_session)
     await bridge._reconnect()
 
     # After reconnect, retry cache cleared
-    assert mw.check_retry("set_property", {"path": "/X"}) is None
+    assert mw.check_retry("set_component_property", {"path": "/X"}) is None
 
 
 # Test 9 removed: was duplicate of test_econnrefused_fast_backoff.

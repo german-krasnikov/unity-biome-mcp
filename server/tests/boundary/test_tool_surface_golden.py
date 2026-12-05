@@ -29,6 +29,10 @@ _MIGRATED = ("dsl-bottlenecks-2026-11 (Q1): the action enumeration is generated 
              "several actions at once stayed in DOC. 'add an action' is a 2-edit change now, not 3.")
 
 INTENDED: dict[str, dict[str, str]] = {
+    "verify_after_change": {
+        "description": "Post-change verification observes scene references as well as compilation.",
+        "schema": "The optional report_format selects the core verification report.",
+    },
     "animation": {
         "description": "dsl-bottlenecks-2026-11 (Q1, earlier in this branch): the hand DOC line named all 15 real "
                         "actions (CommandRouter.MediaHandlers.cs:152-166) instead of 10 -- the 5 previously-"
@@ -47,6 +51,10 @@ INTENDED: dict[str, dict[str, str]] = {
                         "actions (CommandRouter.MediaHandlers.cs:182-200) instead of 23 -- `edit` was dispatchable "
                         "directly (not just as the group label of add_track/remove_track/...) but was never named "
                         "on its own. " + _MIGRATED,
+    },
+    "validate_references": {
+        "description": "Documents the canonical missing_refs and errors fields, the details string, "
+                       "and path=/ for the active scene.",
     },
     "scene": {
         "schema": "dsl-bottlenecks-2026-11: the `action` parameter's own schema description (a second, "

@@ -35,7 +35,7 @@ class BumpFlag:
 
 @dataclass(frozen=True)
 class SyncContext:
-    """Explicit send + bump-state binding for one sync_unity call chain.
+    """Explicit send + bump-state binding for one sync_compilation call chain.
 
     Threaded through the algorithm in sync.py instead of reading sync
     module globals -- two independently-configured callers (two SyncModule

@@ -206,7 +206,7 @@ namespace UnityMCP.Decisions.Tests
         // Structural oracle: the catalog (dsl/tools.biome, copied beside the test assembly) and the generated
         // ToolArgs.g.cs agree on the accessor set for every TOOL/PYTOOL/INTERNAL block -- not a hand list, so a
         // template that drops, renames or mis-cases an ARG's accessor fails here without anyone updating this
-        // test. A LOCAL ARG (Python-only; excluded from cstools' Required/Optional too, so C# never receives it
+        // test. Native tools use the command's wire name for the accessor class. A LOCAL ARG (Python-only; excluded from cstools' Required/Optional too, so C# never receives it
         // on the wire) has no accessor. A WIRE-renamed ARG's accessor is named and keyed by the wire name, never
         // the catalog name, and PascalCased by CatalogToolBlocks.ToPascalCase (ToolArgsPascalCaseTests pins and
         // documents that exact algorithm).
@@ -224,7 +224,7 @@ namespace UnityMCP.Decisions.Tests
                     .OrderBy(n => n)
                     .ToArray();
 
-                var className = CatalogToolBlocks.ToPascalCase(block.Name) + "Args";
+                var className = block.AccessorClassName;
                 var type = Type.GetType($"UnityMCP.Editor.{className}");
                 Assert.That(type, Is.Not.Null, $"no generated UnityMCP.Editor.{className} for catalog tool '{block.Name}'");
 

@@ -88,7 +88,7 @@ def make_seams(
     sync = ScriptedSync([break_verdict, repair_verdict])
     actions: list[str] = []
     seams = t4.T4Seams(
-        call=call, sync_unity=sync,
+        call=call, sync_compilation=sync,
         break_compile=make_action(actions, "break"), repair_compile=make_action(actions, "repair"),
     )
     return seams, call, sync, actions

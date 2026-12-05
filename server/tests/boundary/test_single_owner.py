@@ -4,6 +4,8 @@ FastMCP keeps the first of two same-named tools and only logs a warning, and Com
 command with a warning. A tool registered twice (by hand and by the catalog) therefore passes every other test while the
 winner depends on the order of the registrations. These tests count the owners.
 """
+
+from helpers import registered_tools
 import re
 import sys
 from collections import Counter
@@ -61,7 +63,7 @@ def test_every_python_tool_has_one_owner(registered_names):
 def test_the_recorder_sees_every_tool_the_server_registers(registered_names):
     from unity_mcp.server import mcp
 
-    live = {name for name, tool in mcp._tool_manager._tools.items() if tool.fn.__module__.startswith("unity_mcp.")}
+    live = {name for name, tool in registered_tools(mcp).items() if tool.fn.__module__.startswith("unity_mcp.")}
     assert set(registered_names) == live
 
 

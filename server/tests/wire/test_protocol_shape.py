@@ -50,8 +50,8 @@ async def test_get_version_contains_proto_3(wire_server: FakeUnityServer, wire_b
 
 
 async def test_get_hierarchy_returns_text_lines(wire_server: FakeUnityServer, wire_bridge: UnityBridge):
-    """get_hierarchy data is multi-line text, not JSON."""
-    result = await wire_bridge.send("get_hierarchy", {})
+    """get_scene_tree data is multi-line text, not JSON."""
+    result = await wire_bridge.send("get_scene_tree", {})
     assert isinstance(result["data"], str)
     assert "\n" in result["data"]
 

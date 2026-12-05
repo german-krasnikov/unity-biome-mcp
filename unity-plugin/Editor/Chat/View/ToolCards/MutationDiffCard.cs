@@ -19,7 +19,7 @@ namespace UnityMCP.Editor.Chat
             var inst = new MutationDiffCard();
             foreach (var (_, name) in ToolRoster.Rows)
                 if (ToolUi.CardOf(name) != null)
-                    ToolCardRendererRegistry.Register(name, inst);
+                    ToolCardRendererRegistry.Register(ToolWireNames.Public(name), inst);
         }
 
         internal MutationDiffCard() : base("mutation-rendered") { }
@@ -27,7 +27,7 @@ namespace UnityMCP.Editor.Chat
         protected override bool TryBuildContent(VisualElement chip, ToolCallRecord rec)
         {
             if (string.IsNullOrEmpty(rec.ArgsJson)) return false; // T1.1
-            var args = ObjectMutationParser.Parse(CardToKind(ToolUi.CardOf(rec.Name)), rec.ArgsJson);
+            var args = ObjectMutationParser.Parse(CardToKind(ToolUi.CardOf(ToolWireNames.Resolve(rec.Name))), rec.ArgsJson);
             if (!args.IsValid) return false;
             RenderEntry(chip, rec.Name, args);
             return true;

@@ -148,7 +148,7 @@ async def test_set_runtime_property_affects_move_duration(play_session):
 async def test_batch_query_multiple_fields(play_session):
     """Batch query_state for 3 fields returns all results."""
     await _reset(play_session)
-    result = await play_session.send("batch", {
+    result = await play_session.send("execute_batch", {
         "commands": (
             f"query_state queries={PLAYER}|{COMP}|PosX\n"
             f"query_state queries={PLAYER}|{COMP}|PosZ\n"
@@ -162,7 +162,7 @@ async def test_batch_query_multiple_fields(play_session):
 
 async def test_batch_set_property_then_query(play_session):
     """Batch: set MoveSpeed then query it back — both succeed."""
-    result = await play_session.send("batch", {
+    result = await play_session.send("execute_batch", {
         "commands": (
             f"set_runtime_property path={PLAYER} component={COMP} field=MoveSpeed value=15\n"
             f"query_state queries={PLAYER}|{COMP}|MoveSpeed"

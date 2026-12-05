@@ -25,7 +25,7 @@ compile_preflight(
 
 5. Write only after preflight succeeds or explicitly reports that Roslyn is
    unavailable.
-6. Call `sync_unity(timeout=60)` once to trigger refresh and wait for the new
+6. Call `sync_compilation(timeout=60)` once to trigger refresh and wait for the new
    domain.
 7. Run focused tests with one correlated
    `run_tests_wait(mode="EditMode", filter="...")` call.

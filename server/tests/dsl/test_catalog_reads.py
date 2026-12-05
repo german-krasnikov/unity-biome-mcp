@@ -4,6 +4,8 @@ ACTION_READS is printed from the READ lines of dsl/tools.biome into tools/genera
 alias navmesh. The values (which action reads) are pinned by the golden of test_action_reads_golden.py; these are the rules of the
 catalog that no printer can state: a tool with READ lines takes an `action` to tell them apart, and nothing but the alias is added.
 """
+
+from helpers import registered_tools
 from unity_mcp.middleware_types import ACTION_READS
 from unity_mcp.server import mcp
 from unity_mcp.tools.generated import catalog_reads
@@ -12,7 +14,7 @@ from unity_mcp.tools.generated import catalog_reads
 def test_a_tool_with_read_actions_takes_an_action_argument():
     assert catalog_reads.ACTION_READS, "the catalog has no READ line: this test would pass without checking"
     for name in catalog_reads.ACTION_READS:
-        tool = mcp._tool_manager._tools.get(name)
+        tool = registered_tools(mcp).get(name)
         assert tool is not None, f"{name} has READ lines and is no MCP tool"
         assert "action" in tool.parameters["properties"], f"{name} has READ lines and takes no action"
 

@@ -2,7 +2,7 @@
 
 Tests in A/B/E/F categories exercise the two middleware hooks together:
   Hook 1: resolve $name before send
-  Hook 2: parse --- ALIASES --- from get_hierarchy response
+  Hook 2: parse --- ALIASES --- from get_scene_tree response
 """
 import pytest
 from unity_mcp.middleware_pipeline import wrap_send
@@ -48,16 +48,16 @@ def _make_mw(monkeypatch):
 # ── Category A: Alias Lifecycle ───────────────────────────────────────────────
 
 async def test_lifecycle_A1_first_hierarchy_fills_cache(monkeypatch):
-    """get_hierarchy response populates alias cache; next call resolves $name. (P0)"""
+    """get_scene_tree response populates alias cache; next call resolves $name. (P0)"""
     mw = _make_mw(monkeypatch)
     captured: dict = {}
 
     async def fake_send(cmd, args, timeout=0):
         captured[cmd] = dict(args)
-        return HIER_WITH_ALIASES if cmd == "get_hierarchy" else "ok"
+        return HIER_WITH_ALIASES if cmd == "get_scene_tree" else "ok"
 
     wrapped = wrap_send(fake_send, mw)
-    await wrapped("get_hierarchy", {})
+    await wrapped("get_scene_tree", {})
 
     assert "player" in mw._alias_cache
     assert mw._alias_cache["hp"] == "/Player|HP|health"
@@ -68,19 +68,19 @@ async def test_lifecycle_A1_first_hierarchy_fills_cache(monkeypatch):
 
 
 async def test_lifecycle_A2_cache_replaced_on_new_hierarchy(monkeypatch):
-    """Second get_hierarchy with changed aliases REPLACES cache (not merges). (P0)"""
+    """Second get_scene_tree with changed aliases REPLACES cache (not merges). (P0)"""
     mw = _make_mw(monkeypatch)
-    responses = {"get_hierarchy": HIER_WITH_ALIASES}
+    responses = {"get_scene_tree": HIER_WITH_ALIASES}
 
     async def fake_send(cmd, args, timeout=0):
         return responses.get(cmd, "ok")
 
     wrapped = wrap_send(fake_send, mw)
-    await wrapped("get_hierarchy", {})
+    await wrapped("get_scene_tree", {})
     assert mw._alias_cache["player"] == "/Player|PlayerController|"
 
-    responses["get_hierarchy"] = HIER_UPDATED_ALIASES
-    await wrapped("get_hierarchy", {})
+    responses["get_scene_tree"] = HIER_UPDATED_ALIASES
+    await wrapped("get_scene_tree", {})
 
     assert mw._alias_cache["player"] == "/Player2|PlayerController|"
     assert "hp" not in mw._alias_cache    # old key gone
@@ -88,39 +88,39 @@ async def test_lifecycle_A2_cache_replaced_on_new_hierarchy(monkeypatch):
 
 
 async def test_lifecycle_A3_no_change_preserves_cache(monkeypatch):
-    """Incremental get_hierarchy (NO_CHANGE) does NOT wipe alias cache. (P0)"""
+    """Incremental get_scene_tree (NO_CHANGE) does NOT wipe alias cache. (P0)"""
     mw = _make_mw(monkeypatch)
     call_n = {"n": 0}
 
     async def fake_send(cmd, args, timeout=0):
         call_n["n"] += 1
-        if cmd == "get_hierarchy":
+        if cmd == "get_scene_tree":
             return HIER_WITH_ALIASES if call_n["n"] == 1 else HIER_NO_CHANGE
         return "ok"
 
     wrapped = wrap_send(fake_send, mw)
-    await wrapped("get_hierarchy", {})
+    await wrapped("get_scene_tree", {})
     assert mw._alias_cache["hp"] == "/Player|HP|health"
 
     snapshot = dict(mw._alias_cache)
-    await wrapped("get_hierarchy", {})   # returns NO_CHANGE
+    await wrapped("get_scene_tree", {})   # returns NO_CHANGE
     assert mw._alias_cache == snapshot   # cache unchanged
 
 
 async def test_lifecycle_A4_no_aliases_block_preserves_cache(monkeypatch):
     """Filtered hierarchy (no ALIASES block) does NOT clear cache. (P1)"""
     mw = _make_mw(monkeypatch)
-    responses = {"get_hierarchy": HIER_WITH_ALIASES}
+    responses = {"get_scene_tree": HIER_WITH_ALIASES}
 
     async def fake_send(cmd, args, timeout=0):
         return responses.get(cmd, "ok")
 
     wrapped = wrap_send(fake_send, mw)
-    await wrapped("get_hierarchy", {})
+    await wrapped("get_scene_tree", {})
     assert "player" in mw._alias_cache
 
-    responses["get_hierarchy"] = HIER_NO_ALIASES
-    await wrapped("get_hierarchy", {})
+    responses["get_scene_tree"] = HIER_NO_ALIASES
+    await wrapped("get_scene_tree", {})
     assert "player" in mw._alias_cache   # still there
 
 
@@ -142,10 +142,10 @@ async def test_multitool_B1_inspect_comma_separated(monkeypatch):
 
     async def fake_send(cmd, args, timeout=0):
         captured[cmd] = dict(args)
-        return HIER_WITH_ALIASES if cmd == "get_hierarchy" else "ok"
+        return HIER_WITH_ALIASES if cmd == "get_scene_tree" else "ok"
 
     wrapped = wrap_send(fake_send, mw)
-    await wrapped("get_hierarchy", {})
+    await wrapped("get_scene_tree", {})
     await wrapped("inspect", {"paths": "$player,$enemy"})
 
     paths = captured["inspect"]["paths"]
@@ -162,10 +162,10 @@ async def test_multitool_B2_multiple_names_one_call(monkeypatch):
 
     async def fake_send(cmd, args, timeout=0):
         captured[cmd] = dict(args)
-        return HIER_WITH_ALIASES if cmd == "get_hierarchy" else "ok"
+        return HIER_WITH_ALIASES if cmd == "get_scene_tree" else "ok"
 
     wrapped = wrap_send(fake_send, mw)
-    await wrapped("get_hierarchy", {})
+    await wrapped("get_scene_tree", {})
     await wrapped("get_component", {"path": "$player", "component": "$hp"})
 
     assert captured["get_component"]["path"] == "/Player"
@@ -179,10 +179,10 @@ async def test_multitool_B3_queries_full_pipe(monkeypatch):
 
     async def fake_send(cmd, args, timeout=0):
         captured[cmd] = dict(args)
-        return HIER_WITH_ALIASES if cmd == "get_hierarchy" else "ok"
+        return HIER_WITH_ALIASES if cmd == "get_scene_tree" else "ok"
 
     wrapped = wrap_send(fake_send, mw)
-    await wrapped("get_hierarchy", {})
+    await wrapped("get_scene_tree", {})
     await wrapped("query_state", {"queries": "$hp"})
 
     assert captured["query_state"]["queries"] == "/Player|HP|health"
@@ -196,30 +196,30 @@ async def test_multitool_B4_batch_inner_not_resolved(monkeypatch):
 
     async def fake_send(cmd, args, timeout=0):
         captured[cmd] = dict(args)
-        return HIER_WITH_ALIASES if cmd == "get_hierarchy" else "ok"
+        return HIER_WITH_ALIASES if cmd == "get_scene_tree" else "ok"
 
     wrapped = wrap_send(fake_send, mw)
-    await wrapped("get_hierarchy", {})
+    await wrapped("get_scene_tree", {})
     batch_dsl = "get_component $player PlayerController\nget_component $enemy Enemy"
-    await wrapped("batch", {"commands": batch_dsl})
+    await wrapped("execute_batch", {"commands": batch_dsl})
 
-    assert "$player" in captured["batch"]["commands"]   # unchanged — known limitation
-    assert "$enemy" in captured["batch"]["commands"]
+    assert "$player" in captured["execute_batch"]["commands"]   # unchanged — known limitation
+    assert "$enemy" in captured["execute_batch"]["commands"]
 
 
 async def test_multitool_B5_full_llm_flow(monkeypatch):
-    """Simulates full LLM task: hierarchy → get_component → set_property via $aliases. (P0)"""
+    """Simulates full LLM task: hierarchy → get_component → set_component_property via $aliases. (P0)"""
     mw = _make_mw(monkeypatch)
     log: list = []
 
     async def fake_send(cmd, args, timeout=0):
         log.append((cmd, dict(args)))
-        return HIER_WITH_ALIASES if cmd == "get_hierarchy" else "ok"
+        return HIER_WITH_ALIASES if cmd == "get_scene_tree" else "ok"
 
     wrapped = wrap_send(fake_send, mw)
-    await wrapped("get_hierarchy", {})
+    await wrapped("get_scene_tree", {})
     await wrapped("get_component", {"path": "$player", "component": "$hp"})
-    await wrapped("set_property", {"path": "$player", "component": "$hp",
+    await wrapped("set_component_property", {"path": "$player", "component": "$hp",
                                    "prop": "health", "value": "100"})
 
     get_args = log[1][1]
@@ -239,10 +239,10 @@ async def test_error_E1_unknown_dollar_name_passthrough(monkeypatch):
 
     async def fake_send(cmd, args, timeout=0):
         captured[cmd] = dict(args)
-        return HIER_WITH_ALIASES if cmd == "get_hierarchy" else "ok"
+        return HIER_WITH_ALIASES if cmd == "get_scene_tree" else "ok"
 
     wrapped = wrap_send(fake_send, mw)
-    await wrapped("get_hierarchy", {})
+    await wrapped("get_scene_tree", {})
     await wrapped("get_component", {"path": "$ghost"})
 
     assert captured["get_component"]["path"] == "$ghost"   # unchanged
@@ -257,10 +257,10 @@ async def test_pipeline_F1_resolve_before_path_guard(monkeypatch):
 
     async def fake_send(cmd, args, timeout=0):
         send_log.append((cmd, dict(args)))
-        return HIER_WITH_ALIASES if cmd == "get_hierarchy" else "ok"
+        return HIER_WITH_ALIASES if cmd == "get_scene_tree" else "ok"
 
     wrapped = wrap_send(fake_send, mw)
-    await wrapped("get_hierarchy", {})
+    await wrapped("get_scene_tree", {})
     await wrapped("get_component", {"path": "$player"})
 
     gc_call = next(a for c, a in send_log if c == "get_component")
@@ -282,7 +282,7 @@ async def test_pipeline_F2_aliases_survive_strip_defaults(monkeypatch):
 
 
 async def test_pipeline_F3_hook_order(monkeypatch):
-    """Hook 2 (parse) runs after get_hierarchy response; cache ready for NEXT call. (P1)"""
+    """Hook 2 (parse) runs after get_scene_tree response; cache ready for NEXT call. (P1)"""
     mw = _make_mw(monkeypatch)
 
     async def fake_send(cmd, args, timeout=0):
@@ -291,7 +291,7 @@ async def test_pipeline_F3_hook_order(monkeypatch):
     wrapped = wrap_send(fake_send, mw)
 
     assert mw._alias_cache == {}         # before first call: empty
-    await wrapped("get_hierarchy", {})
+    await wrapped("get_scene_tree", {})
     assert "player" in mw._alias_cache   # after call: populated
     assert "hp" in mw._alias_cache
 
@@ -308,7 +308,7 @@ async def test_batch_G1_dollar_in_commands_no_warn(monkeypatch):
         return "ok"
 
     wrapped = wrap_send(fake_send, mw)
-    result = await wrapped("batch", {"commands": "get_component $player PlayerController"})
+    result = await wrapped("execute_batch", {"commands": "get_component $player PlayerController"})
     assert "[WARN] $alias" not in result
     assert "batch DSL not supported" not in result
 

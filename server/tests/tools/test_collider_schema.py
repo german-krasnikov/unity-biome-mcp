@@ -1,6 +1,6 @@
 import pytest
 from unittest.mock import AsyncMock
-from mcp.server.mcpserver.exceptions import ToolError
+from fastmcp.exceptions import ToolError
 
 from unity_mcp.server import check_colliders, get_schema
 

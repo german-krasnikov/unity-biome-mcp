@@ -66,7 +66,7 @@ Do not return a transcript of every tool call.
 | Multi-object read | `inspect` |
 | Ordinary multi-object creation | `setup_objects` |
 | Properties across objects | `configure_objects` |
-| Compatible synchronous commands | atomic `batch` |
+| Compatible synchronous commands | atomic `execute_batch` |
 | Safe compatible multi-object mutation | `scene_change_plan` + `apply_scene_change` |
 | Highlight and select | `ping_object` |
 | Risky scene mutation | explicit preflight, mutation, readback, references, console |

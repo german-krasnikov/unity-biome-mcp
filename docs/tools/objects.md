@@ -22,7 +22,7 @@ health = await get_component(path="/Player", type="Health")
 ```
 
 The `type` parameter is required. You can use `component=` as an alias for
-backward compatibility with `set_property` naming:
+backward compatibility with `set_component_property` naming:
 
 ```python
 # These are equivalent:
@@ -55,69 +55,69 @@ lights = await inspect(find_type="Light", components="Transform,Light")
 Do not combine `find_type` with a separately maintained path list; choose one scope
 so the result is reproducible.
 
-## `find_objects` {#find_objects}
+## `find_nodes` {#find_nodes}
 
-`find_objects` is a simple scene-wide filter by name substring, exact tag, exact
+`find_nodes` is a simple scene-wide filter by name substring, exact tag, exact
 layer name, and/or component type:
 
 ```python
-enemies = await find_objects(name="Enemy", component="Health")
+enemies = await find_nodes(name="Enemy", component="Health")
 ```
 
 It does not support regex, hierarchy-root, or active-state filters. Use
 [`search_scene`](scene.md#search_scene) for those queries.
 
-## `get_object_detail` {#get_object_detail}
+## `describe_node` {#describe_node}
 
-`get_object_detail` serializes every component and value on one GameObject. It is
+`describe_node` serializes every component and value on one GameObject. It is
 heavy; prefer `get_component` for normal reads.
 
 ```python
 # Replace this process-local decimal instance ID with one returned by Unity.
-detail = await get_object_detail(id=123456)
+detail = await describe_node(id=123456)
 ```
 
 Instance IDs are valid only in the current Editor process. They are not asset GUIDs
-or the compact hierarchy references returned by `get_hierarchy`.
+or the compact hierarchy references returned by `get_scene_tree`.
 
-## `get_components_list` {#get_components_list}
+## `list_components` {#list_components}
 
 This lower-level reader lists component names for a decimal Unity instance ID:
 
 ```python
-components = await get_components_list(id=123456)
+components = await list_components(id=123456)
 ```
 
 When you already have a path, `inspect(paths="/Player")` is usually clearer.
 
-## `create_object` {#create_object}
+## `create_node` {#create_node}
 
 Create an empty object, a Unity primitive, or a prefab instance:
 
 ```python
-await create_object(name="SpawnPoints", parent="/Level")
-await create_object(
+await create_node(name="SpawnPoints", parent="/Level")
+await create_node(
     name="Player",
     primitive="Capsule",
     components="Rigidbody,PlayerController",
 )
-await create_object(
+await create_node(
     name="GuardA",
     parent="/Enemies",
     prefab_path="Assets/Prefabs/Guard.prefab",
 )
 ```
 
-`parent` must already exist. Pass `scene="Gameplay"` to `create_object` when the
+`parent` must already exist. Pass `scene="Gameplay"` to `create_node` when the
 new object belongs in a specific loaded scene; use `scene(action="list")` first
 to confirm the loaded scene name.
 
-## `delete_object` {#delete_object}
+## `delete_node` {#delete_node}
 
 Delete by path and verify that the target disappeared:
 
 ```python
-await delete_object(path="/TemporaryPreview")
+await delete_node(path="/TemporaryPreview")
 missing = await search_scene(query="TemporaryPreview")
 ```
 
@@ -136,12 +136,12 @@ rigidbody = await get_component(path="/Player", type="Rigidbody")
 Only `add` and `remove` are supported. To enable or disable a component, set its
 serialized enabled property where the component exposes one.
 
-## `set_property` {#set_property}
+## `set_component_property` {#set_component_property}
 
 Change one serialized field or property and read it back:
 
 ```python
-await set_property(
+await set_component_property(
     path="/Player",
     component="Rigidbody",
     prop="mass",
@@ -158,7 +158,7 @@ For a scene-object reference, pass a scene path; use `ref_component_type` when t
 field expects a particular Component rather than a GameObject:
 
 ```python
-await set_property(
+await set_component_property(
     path="/Spawner",
     component="Spawner",
     prop="playerCollider",
@@ -194,10 +194,10 @@ Read the value before and after; repeated delta calls are not idempotent.
 await set_active(path="/UI/PauseMenu", active=False)
 ```
 
-### `set_parent` {#set_parent}
+### `reparent_node` {#reparent_node}
 
 ```python
-await set_parent(
+await reparent_node(
     path="/Sword",
     parent="/Player/WeaponSocket",
     world_position_stays=True,
@@ -207,10 +207,10 @@ await set_parent(
 Pass `parent=None` to move an object to the scene root. Set
 `world_position_stays=False` only when retaining its local transform is intended.
 
-### `rename_object` {#rename_object}
+### `rename_node` {#rename_node}
 
 ```python
-new_path = await rename_object(path="/Enemy", name="Guard")
+new_path = await rename_node(path="/Enemy", name="Guard")
 ```
 
 Subsequent calls must use the returned path.

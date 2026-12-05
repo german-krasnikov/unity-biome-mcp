@@ -1,6 +1,6 @@
 """ui_intent — NL → UI DSL → create_ui/set_rect batch commands."""
 
-from mcp.server.mcpserver.exceptions import ToolError
+from fastmcp.exceptions import ToolError
 
 from ..sampling import sampling_service as _sampling
 from ._common import bind
@@ -157,7 +157,7 @@ def build_ui_batch(nodes: list[dict], parent: str | None) -> list[str]:
             lines.append(build_batch_line("manage_component", action="add",
                                           path=node_path, type=layout_comp))
             if "spacing" in attrs:
-                lines.append(build_batch_line("set_property", path=node_path,
+                lines.append(build_batch_line("set_component_property", path=node_path,
                                               component=layout_comp, prop="spacing",
                                               value=attrs["spacing"]))
             # G6: ContentSizeFitter attrs
@@ -165,28 +165,28 @@ def build_ui_batch(nodes: list[dict], parent: str | None) -> list[str]:
                 for attr, prop in [("hfit", "m_HorizontalFit"), ("vfit", "m_VerticalFit")]:
                     if attr in attrs:
                         val = _FIT_VALUES.get(attrs[attr].lower(), attrs[attr])
-                        lines.append(build_batch_line("set_property", path=node_path,
+                        lines.append(build_batch_line("set_component_property", path=node_path,
                                                       component=layout_comp, prop=prop, value=val))
             # G6: LayoutElement attrs
             if layout_comp == "LayoutElement":
                 for attr, prop in _ELEMENT_PROPS.items():
                     if attr in attrs:
-                        lines.append(build_batch_line("set_property", path=node_path,
+                        lines.append(build_batch_line("set_component_property", path=node_path,
                                                       component=layout_comp, prop=prop,
                                                       value=attrs[attr]))
-            # G7: padding=L,R,T,B → 4 set_property calls
+            # G7: padding=L,R,T,B → 4 set_component_property calls
             if "padding" in attrs:
                 parts = attrs["padding"].split(",")
                 if len(parts) == 4:
                     for prop, val in zip(_PADDING_PROPS, parts, strict=True):
-                        lines.append(build_batch_line("set_property", path=node_path,
+                        lines.append(build_batch_line("set_component_property", path=node_path,
                                                       component=layout_comp, prop=prop,
                                                       value=val.strip()))
             # G7: align=<TextAnchor> → m_ChildAlignment
             if "align" in attrs:
                 anchor_val = _TEXT_ANCHOR.get(attrs["align"].lower())
                 if anchor_val is not None:
-                    lines.append(build_batch_line("set_property", path=node_path,
+                    lines.append(build_batch_line("set_component_property", path=node_path,
                                                   component=layout_comp, prop="m_ChildAlignment",
                                                   value=str(anchor_val)))
             # G7: Grid-only attrs
@@ -195,13 +195,13 @@ def build_ui_batch(nodes: list[dict], parent: str | None) -> list[str]:
                     parts = attrs["cellSize"].split(",", 1)
                     w = parts[0].strip()
                     h = parts[1].strip() if len(parts) > 1 else w
-                    lines.append(build_batch_line("set_property", path=node_path,
+                    lines.append(build_batch_line("set_component_property", path=node_path,
                                                   component=layout_comp, prop="m_CellSize",
                                                   value=f"({w.strip()},{h.strip()})"))
                 if "startCorner" in attrs:
                     corner_val = _GRID_CORNER.get(attrs["startCorner"].lower())
                     if corner_val is not None:
-                        lines.append(build_batch_line("set_property", path=node_path,
+                        lines.append(build_batch_line("set_component_property", path=node_path,
                                                       component=layout_comp, prop="m_StartCorner",
                                                       value=str(corner_val)))
 
@@ -226,7 +226,7 @@ async def _ui_intent_body(intent: str, parent: str | None = None, template: str 
             raise ToolError("Builder produced no commands")
         if dry_run:
             return "\n".join(batch_lines)
-        result = await _send("batch", {"commands": "\n".join(batch_lines)})
+        result = await _send("execute_batch", {"commands": "\n".join(batch_lines)})
         return f"ui_intent: {len(batch_lines)} ops\n{result}"
 
     from .intent_common import sanitize_intent

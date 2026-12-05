@@ -8,6 +8,8 @@ __all__ = [
     "AcpAgentAdapter", "make_opencode_adapter",
     "CodexAcpAdapter", "make_codex_adapter",
     "ClaudeAcpAdapter", "make_claude_adapter",
+    "UnityMaterialAdapter", "UnityAnimationAdapter",
+    "UnityVFXAdapter", "UnityTimelineAdapter",
 ]
 
 
@@ -40,4 +42,7 @@ def __getattr__(name: str) -> object:
     if name == "ClaudeAcpAdapter":
         from .claude_acp import ClaudeAcpAdapter
         return ClaudeAcpAdapter
+    if name in ("UnityMaterialAdapter", "UnityAnimationAdapter", "UnityVFXAdapter", "UnityTimelineAdapter"):
+        from . import core_adapters
+        return getattr(core_adapters, name)
     raise AttributeError(f"module {__name__!r} has no attribute {name!r}")

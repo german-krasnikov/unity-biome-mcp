@@ -42,7 +42,7 @@ async def test_batch_remap_does_not_corrupt_embedded_brackets():
     """Full batch call: embedded [N] in response not remapped to wrong index."""
     from unity_mcp.tools import batch as batch_mod
 
-    commands = "get_hierarchy depth=1\n"
+    commands = "get_scene_tree depth=1\n"
     hierarchy_response = "ok:1 err:0\n[0] Root\n  [1] Child\n  data=[2,3]"
 
     async def fake_send(cmd, args, **kw):
@@ -54,7 +54,7 @@ async def test_batch_remap_does_not_corrupt_embedded_brackets():
     # Patch _send so no real TCP call
     batch_mod._send = fake_send
     # No pre_errors case — remap doesn't run, result unchanged
-    result = await batch_mod.batch(commands)
+    result = await batch_mod.execute_batch(commands)
 
     # Without pre_errors, remap never runs → embedded brackets safe
     assert "data=[2,3]" in result
@@ -86,3 +86,21 @@ async def test_batch_remap_line_start_fixed():
     # New: only line-start [0] remapped, embedded one preserved
     assert "[5] err: some error" in new
     assert "count=[0] items" in new
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("native, expected", [
+    ("[0] ok: active\nok:1", "[1] err: Unknown tool 'get_hierarchy'\n[2] skip\nok:1 err:1 skip:1"),
+    ("[0] ok: active\nok:1\n[REFLECT: check]", "[1] err: Unknown tool 'get_hierarchy'\n[2] skip\nok:1 err:1 skip:1\n[REFLECT: check]"),
+    ("[0] err: missing target\nok:0 err:1", "[1] skip\n[2] skip\nok:0 err:1 skip:2"),
+])
+async def test_stop_runs_only_the_prefix_before_a_retired_name(native, expected):
+    from unity_mcp.tools import batch
+
+    send = AsyncMock(return_value=native)
+    with patch.object(batch, "_send", send):
+        result = await batch._execute_batch_body(
+            "# change\nrename_node path=/A name=B\nget_hierarchy\nget_scene_tree", on_error="stop",
+        )
+    assert send.await_args.args[1]["commands"].splitlines() == ["# change", "rename_node path=/A name=B"]
+    assert result.endswith(expected)

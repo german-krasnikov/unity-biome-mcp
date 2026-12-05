@@ -6,7 +6,7 @@ import json
 from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
-from mcp.server.mcpserver.exceptions import ToolError
+from fastmcp.exceptions import ToolError
 
 from unity_mcp.tools import playtest_async, runtime
 
@@ -52,7 +52,7 @@ async def test_run_playtest_json_receipt_survives_auto_state_boundary(monkeypatc
 
     async def fake_send_raw(cmd, args, timeout=30.0):
         dispatched_cmds.append(cmd)
-        if cmd == "get_hierarchy":
+        if cmd == "get_scene_tree":
             return {"ok": True, "data": "hierarchy-dump"}
         return {"ok": True, "data": receipt}
 
@@ -62,7 +62,7 @@ async def test_run_playtest_json_receipt_survives_auto_state_boundary(monkeypatc
 
     assert result == receipt
     json.loads(result)  # must not raise
-    assert "get_hierarchy" not in dispatched_cmds, (
+    assert "get_scene_tree" not in dispatched_cmds, (
         f"AUTO STATE fetch must not fire for run_playtest: {dispatched_cmds}"
     )
 

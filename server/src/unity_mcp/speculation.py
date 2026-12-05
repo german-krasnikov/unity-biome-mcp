@@ -26,7 +26,7 @@ class SpeculativeLayer:
         self._last_prediction: str | None = None
 
     def predict(self, cmd: str, args: dict, result: str) -> Prediction | None:
-        if cmd == "set_property" and args.get("prop", "").endswith("Reference"):
+        if cmd == "set_component_property" and args.get("prop", "").endswith("Reference"):
             return Prediction(
                 "get_component",
                 {"path": args["path"], "type": args.get("component", "")},
@@ -38,8 +38,8 @@ class SpeculativeLayer:
                 {"path": args.get("path", "/")},
                 "confirm wire",
             )
-        if cmd == "batch":
-            return Prediction("get_console", {"count": "5", "level": PROBLEM_LEVELS}, "batch errors")
+        if cmd == "execute_batch":
+            return Prediction("get_console_logs", {"count": "5", "level": PROBLEM_LEVELS}, "batch errors")
         if cmd == "recompile":
             return Prediction("get_compile_errors", {}, "post-compile check")
         return None

@@ -1,4 +1,6 @@
 """TDD tests for package MCP tool (RED phase)."""
+
+from helpers import registered_tools
 import pytest
 from unittest.mock import AsyncMock
 
@@ -66,4 +68,4 @@ def test_package_in_tool_specs():
 def test_package_registered_with_mcp():
     """package is FORWARD (SV4): registered by catalog_tools.install(), not packages.register()."""
     from unity_mcp.server import mcp
-    assert mcp._tool_manager._tools.get("package") is not None
+    assert registered_tools(mcp).get("package") is not None

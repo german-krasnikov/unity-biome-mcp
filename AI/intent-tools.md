@@ -120,7 +120,7 @@ particle-handler tests; unrecognized lines must not become arbitrary commands.
 `ui_intent(intent, parent=None, template=None, dry_run=False)` owns uGUI Canvas
 generation. Templates `hud`, `menu`, `dialog`, and `grid` bypass sampling.
 Sampled and template DSL compile to `create_ui`, `set_rect`,
-`manage_component`, and `set_property` batch commands.
+`manage_component`, and `set_component_property` batch commands.
 
 The indent parser uses two-space depth and resolves parent names from the last
 node at the preceding depth. Changes to node naming/path construction require

@@ -35,7 +35,7 @@ using an unfamiliar parameter.
 7. Use a screenshot only for layout and appearance acceptance.
 
 ```text
-batch(
+execute_batch(
   commands="""
 create_ui type=Canvas name=HUD render_mode=SSO
 create_ui type=Panel name=StatusPanel parent=/HUD anchor=top-right size=(320,120) color=#202226E6

@@ -35,6 +35,17 @@ JSON clients use `mcpServers`. Windsurf's generated project file is only a
 compatibility artifact; use the global path documented in its guide for legacy
 Cascade.
 
+## CLI Performance
+
+`uvx` resolves and creates a fresh environment on every call (~8 s cold start, good for one-off use).
+For frequent CLI use, install once with `uv tool install` for a persistent binary (~1.4 s cold, ~0.1 s warm):
+
+```bash
+uv tool install git+https://github.com/german-krasnikov/unity-biome-mcp.git#subdirectory=server
+```
+
+After installation, `unity-biome-mcp` and the `ubiome` alias are available directly.
+
 ## Optional Project Guidance
 
 After configuring Claude Code or Codex, install the bundled

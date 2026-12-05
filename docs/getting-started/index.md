@@ -30,7 +30,7 @@ The plugin starts on port `9500` by default and automatically selects another av
 3. Enter:
 
    ```text
-   https://github.com/german-krasnikov/unity-biome-mcp.git?path=unity-plugin
+   https://github.com/german-krasnikov/unity-biome-mcp.git?path=unity-plugin#master
    ```
 
 4. Wait for Unity to import the package and finish compiling.
@@ -50,9 +50,11 @@ The package starts the Unity-side server and maintains these project-local clien
 | Codex | `.codex/config.toml` |
 | Junie | `.junie/mcp/mcp.json` |
 
-Each generated entry is pinned to the installed package version. Unity refreshes
-an entry only when its generated ownership marker is present; an unmarked or
-hand-edited Unity Biome MCP entry is preserved and reported in the Console.
+Generated entries normally pin the server to the installed package version
+tag. The development branch still declares the same version as an earlier tag,
+so follow [the development server setup](#use-the-development-server) before
+testing an external client. Unity checks generated ownership markers before
+refreshing a client entry and preserves unrelated server entries.
 
 The JSON clients discover the active Unity port at server startup and do not
 store `UNITY_MCP_PORT`. Codex TOML stores the current port explicitly. After
@@ -65,7 +67,22 @@ Open **MCP > Setup Wizard** to choose a backend and optionally install the
 bundled [AI skills and agents](../install/ai-skills.md). The Wizard configures
 clients; it does not test the connection.
 
-Use the flow that matches your client:
+Use the flow that matches your client.
+
+### Use the development server
+
+After the Wizard configures an external client, edit only the server source
+in its Unity Biome MCP entry. Replace the URL after `--from` with:
+
+```text
+git+https://github.com/german-krasnikov/unity-biome-mcp.git@master#subdirectory=server
+```
+
+Keep the client’s existing configuration format and other arguments, then
+restart the client. If the client uses a settings UI, enter this URL in the
+command arguments there. A generated release-tag pin does not expose
+`get_scene_tree` yet. If you already have a source checkout, the local
+configuration command below can point the client at that checkout instead.
 
 ### Project-local configuration
 
@@ -92,14 +109,15 @@ For a backend configured through its own settings UI, the Wizard shows the requi
 
 ### Python CLI global configuration
 
-Use the packaged CLI when you prefer a user-level configuration or when the client does not discover the project-local file:
+Use the CLI from a source checkout when you prefer a user-level configuration
+or when the client does not discover the project-local file. From the root
+of a checkout on `master`, run:
 
 ```bash
-uvx --from git+https://github.com/german-krasnikov/unity-biome-mcp.git#subdirectory=server \
-  unity-biome-mcp configure --tool <client-key>
+uv run --project server unity-biome-mcp configure --tool claude-code
 ```
 
-Valid keys include `claude-desktop`, `claude-code`, `cursor`, `windsurf`, `vscode`, `codex`, `kimi`, `junie`, and `opencode`. The CLI writes the client-specific global path and format, preserving other configured servers.
+Replace `claude-code` with the key for your client. Valid keys include `claude-desktop`, `claude-code`, `cursor`, `windsurf`, `vscode`, `codex`, `kimi`, `junie`, and `opencode`. The CLI writes the client-specific global path and format, preserving other configured servers.
 
 ## 3. Verify the First Connection
 
@@ -113,17 +131,28 @@ Valid keys include `claude-desktop`, `claude-code`, `cursor`, `windsurf`, `vscod
    Read the hierarchy of the loaded Unity scenes at depth 2 and summarize their root GameObjects.
    ```
 
-The client calls `get_hierarchy(depth=2)` and reads the GameObject hierarchy of
+The client calls `get_scene_tree(depth=2)` and reads the GameObject hierarchy of
 the loaded scenes, including additive scenes, without changing them. To narrow
-the result in a multi-scene setup, use `get_hierarchy(depth=2, scene="Main")`
+the result in a multi-scene setup, use `get_scene_tree(depth=2, scene="Main")`
 with your scene name. This is the connection check. The Setup Wizard does not
 perform one.
 
 ### In-Unity Chat
 
-1. Install and sign in to a supported CLI.
-2. Open **MCP > Chat** and select that backend.
-3. Send:
+Git-package installs pin the Chat relay to the package version tag. To run
+Chat from the development checkout:
+
+1. Clone the branch:
+
+   ```bash
+   git clone --branch master https://github.com/german-krasnikov/unity-biome-mcp.git
+   ```
+
+2. In Unity Package Manager, replace the Git package with **Add package from
+   disk** and select `unity-plugin/package.json` in the checkout. The local
+   package uses the server in the same checkout.
+3. Install and sign in to a supported CLI, then open **MCP > Chat** and select it.
+4. Send:
 
    ```text
    Read the hierarchy of the loaded Unity scenes at depth 2 and summarize their root GameObjects.
@@ -135,18 +164,20 @@ an external client configuration. Continue with [Using MCP Chat](../chat/index.m
 
 ## Call Tools from a Terminal
 
-Use the CLI for quick checks and scripts. Keep the Unity project open with the plugin running. The examples assume `unity-biome-mcp` is on your `PATH`; otherwise use the `uvx --from ...` form shown above.
+Use the CLI for quick checks and scripts. Keep the Unity project open with the plugin running. The examples assume a build of this branch is on your `PATH`. Otherwise,
+prefix each command with `uvx --from '<feature-server-url>'` and substitute
+the [development server URL](#use-the-development-server).
 
 ```bash
 unity-biome-mcp port                                  # print the active Unity port
 unity-biome-mcp list --grep hierarchy                 # find tools by name or description
-unity-biome-mcp describe get_hierarchy                # show one tool's parameters
-unity-biome-mcp get_hierarchy --help                  # same parameters, plus an example
-unity-biome-mcp call get_hierarchy depth=1 summary=true
-unity-biome-mcp call get_hierarchy depth=2          # read loaded scenes
-unity-biome-mcp call get_hierarchy depth=2 --dry-run # parse arguments without Unity
+unity-biome-mcp describe get_scene_tree                # show one tool's parameters
+unity-biome-mcp get_scene_tree --help                  # same parameters, plus an example
+unity-biome-mcp call get_scene_tree summary=true     # summarize scene roots
+unity-biome-mcp call get_scene_tree depth=2            # read loaded scenes
+unity-biome-mcp call get_scene_tree depth=2 --dry-run   # parse arguments without Unity
 unity-biome-mcp uitk                                  # list every uitk_* tool
-printf 'get_hierarchy depth=1\nget_compile_errors\n' | unity-biome-mcp batch --stdin
+printf 'get_scene_tree depth=1\nget_compile_errors\n' | unity-biome-mcp execute_batch --stdin
 unity-biome-mcp shell                                 # interactive prompt with tab completion
 unity-biome-mcp --port 9500 call get_compile_errors   # target a specific port
 ```
@@ -155,7 +186,7 @@ unity-biome-mcp --port 9500 call get_compile_errors   # target a specific port
 - `call --follow 10s` repeats the call at an interval (clamped to 3–15 seconds) until the response reports `state=terminal`, for example a finished test run. `--max-polls N` limits the number of polls.
 - `unity-biome-mcp help` prints the top-level usage, and `unity-biome-mcp help <command>` prints the usage for one command.
 - `ubiome` is a short alias for `unity-biome-mcp` and accepts the same commands.
-- `batch --stdin` reads the batch commands from standard input. `batch --file FILE` reads them from a file.
+- `execute_batch --stdin` reads the batch commands from standard input. `execute_batch --file FILE` reads them from a file.
 - `shell` starts an interactive prompt. Type `help` for commands and `exit`, or press Ctrl-D, to leave.
 - An unknown tool name exits with code 2. When a close match exists, the error adds `Did you mean: <tool>`.
 - A call with missing required arguments lists them, prints an example, and exits with code 3.
@@ -177,7 +208,7 @@ Start in Unity:
 For a deeper terminal check, run:
 
 ```bash
-uvx --from git+https://github.com/german-krasnikov/unity-biome-mcp.git#subdirectory=server \
+uvx --from 'git+https://github.com/german-krasnikov/unity-biome-mcp.git@master#subdirectory=server' \
   unity-biome-mcp doctor
 ```
 

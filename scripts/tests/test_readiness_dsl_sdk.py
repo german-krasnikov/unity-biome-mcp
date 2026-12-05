@@ -4,7 +4,7 @@ import json
 import pytest
 from gauntlet.readiness_canary import FIXTURES
 from gauntlet.readiness_dsl_sdk import decode_tool_response, qualify_receipt, run_phase, sdk_session
-from mcp.types import CallToolResult
+from mcp_types import CallToolResult
 
 
 def test_actual_live_expected_assert_error_is_decoded_and_qualified():
@@ -75,10 +75,10 @@ async def test_real_sdk_and_production_registration_preserve_dsl_and_read_before
         calls.append((command, args, timeout))
         if command == "editor":
             return str(tmp_path) if args["action"] == "project_path" else "playing:False\ncompiling:False\n"
-        if command == "get_components_list":
+        if command == "list_components":
             # Captured live public response: this tool has no ownership metadata.
             return "BuildReadinessCanaryProbe"
-        if command == "get_object_detail":
+        if command == "describe_node":
             return (f"name: {name}\nactive: true\ntag: Untagged\nlayer: Default\n"
                     "---\n[Transform]\nm_LocalRotation: (0, 0, 0)\n"
                     "m_LocalPosition: (0, 0, 0)\nm_LocalScale: (1, 1, 1)\n"
@@ -90,7 +90,7 @@ async def test_real_sdk_and_production_registration_preserve_dsl_and_read_before
     async with sdk_session(send) as session:
         result = await run_phase(session, tmp_path, -712, name, 202, True, tmp_path / "evidence")
     assert result["qualified"] is True
-    assert [call[0] for call in calls] == ["editor", "editor", "get_object_detail", "run_playtest", "editor"]
+    assert [call[0] for call in calls] == ["editor", "editor", "describe_node", "run_playtest", "editor"]
     assert calls[2][1] == {"id": -712, "_no_distill": True}
     wire = calls[3][1]
     assert wire["format"] == "json"

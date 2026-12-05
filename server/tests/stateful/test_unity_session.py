@@ -60,22 +60,22 @@ class UnitySessionMachine(RuleBasedStateMachine):
     @initialize()
     def init_scene(self) -> None:
         """Warm up the bridge — sets _state = CONNECTED after first successful send."""
-        result = self._call("get_hierarchy", {})
-        assert result["ok"], f"get_hierarchy failed on init: {result}"
+        result = self._call("get_scene_tree", {})
+        assert result["ok"], f"get_scene_tree failed on init: {result}"
 
     @rule(target=existing, name=names_st)
-    def create_object(self, name: str):
-        result = self._call("create_object", {"name": name})
+    def create_node(self, name: str):
+        result = self._call("create_node", {"name": name})
         if result["ok"]:
             self._shadow[name] = {"position": {"x": 0.0, "y": 0.0}, "active": True}
             return name
         return multiple()
 
     @rule(name=existing)
-    def delete_object(self, name: str) -> None:
+    def delete_node(self, name: str) -> None:
         from hypothesis import assume
         assume(name in self._shadow)
-        result = self._call("delete_object", {"path": f"/{name}"})
+        result = self._call("delete_node", {"path": f"/{name}"})
         if result["ok"]:
             self._shadow.pop(name, None)
 
@@ -83,7 +83,7 @@ class UnitySessionMachine(RuleBasedStateMachine):
     def set_position_x(self, name: str, x: float) -> None:
         from hypothesis import assume
         assume(name in self._shadow)
-        result = self._call("set_property", {
+        result = self._call("set_component_property", {
             "path": f"/{name}",
             "component": "Transform",
             "prop": "position.x",
@@ -96,7 +96,7 @@ class UnitySessionMachine(RuleBasedStateMachine):
     def set_position_y(self, name: str, y: float) -> None:
         from hypothesis import assume
         assume(name in self._shadow)
-        result = self._call("set_property", {
+        result = self._call("set_component_property", {
             "path": f"/{name}",
             "component": "Transform",
             "prop": "position.y",
@@ -107,8 +107,8 @@ class UnitySessionMachine(RuleBasedStateMachine):
 
     @rule()
     def query_hierarchy(self) -> None:
-        result = self._call("get_hierarchy", {})
-        assert result["ok"], f"get_hierarchy failed: {result}"
+        result = self._call("get_scene_tree", {})
+        assert result["ok"], f"get_scene_tree failed: {result}"
 
     @rule(name=existing)
     def query_component(self, name: str) -> None:
@@ -120,10 +120,10 @@ class UnitySessionMachine(RuleBasedStateMachine):
     def recreate_after_delete(self, name: str):
         """Delete if exists, then recreate — probes duplicate-rejection + cleanup."""
         if name in self._shadow:
-            del_result = self._call("delete_object", {"path": f"/{name}"})
+            del_result = self._call("delete_node", {"path": f"/{name}"})
             if del_result["ok"]:
                 self._shadow.pop(name, None)
-        create_result = self._call("create_object", {"name": name})
+        create_result = self._call("create_node", {"name": name})
         if create_result["ok"]:
             self._shadow[name] = {"position": {"x": 0.0, "y": 0.0}, "active": True}
             return name
@@ -132,8 +132,8 @@ class UnitySessionMachine(RuleBasedStateMachine):
     @invariant()
     def shadow_matches_hierarchy(self) -> None:
         """Every shadow object must appear in the hierarchy response."""
-        result = self._call("get_hierarchy", {})
-        assert result["ok"], f"get_hierarchy failed during invariant check: {result}"
+        result = self._call("get_scene_tree", {})
+        assert result["ok"], f"get_scene_tree failed during invariant check: {result}"
         hierarchy = result["data"]
         for name in self._shadow:
             assert f"/{name}" in hierarchy, (

@@ -27,18 +27,18 @@ class Pattern:
 
 
 def _key(cmd: str, args: dict) -> tuple:
-    if cmd in ("get_component", "inspect", "get_object_detail"):
+    if cmd in ("get_component", "inspect", "describe_node"):
         return ("read", args.get("path", ""), args.get("type") or args.get("component", ""))
-    if cmd in ("set_property", "set_property_delta"):
+    if cmd in ("set_component_property", "set_property_delta"):
         return ("write", args.get("path", ""), args.get("component", ""),
                 args.get("prop") or args.get("field", ""))
     if cmd == "set_active":
         return ("active", args.get("path", ""))
-    if cmd == "delete_object":
+    if cmd == "delete_node":
         return ("delete", args.get("path", ""))
     if cmd == "screenshot":
         return ("snap",)
-    if cmd in ("get_console", "recompile", "get_compile_errors"):
+    if cmd in ("get_console_logs", "recompile", "get_compile_errors"):
         return (cmd,)
     return (cmd,)
 
@@ -66,11 +66,11 @@ def _screenshots_since_write(recent: deque, n: int) -> int:
 
 
 def _same_target_set_property(recent: deque, path: str, component: str, n: int) -> int:
-    """set_property calls (not set_property_delta) on the same (path, component) in the last `n` calls."""
+    """set_component_property calls (not set_property_delta) on the same (path, component) in the last `n` calls."""
     return sum(
         1
         for c in list(recent)[-n:]
-        if c.cmd == "set_property" and len(c.key) > 2 and c.key[1] == path and c.key[2] == component
+        if c.cmd == "set_component_property" and len(c.key) > 2 and c.key[1] == path and c.key[2] == component
     )
 
 
@@ -81,10 +81,10 @@ def window_facts(recent: deque, call: Call) -> dict:
     return {
         "get_component8": _count_cmd_in_window(recent, "get_component", 8),
         "same_target_writes6": _count_key_in_window(recent, ("write", path, component), 6),
-        "find_objects4": _count_cmd_in_window(recent, "find_objects", 4),
+        "find_objects4": _count_cmd_in_window(recent, "find_nodes", 4),
         "screenshots_since_write8": _screenshots_since_write(recent, 8),
         "recompile6": _count_cmd_in_window(recent, "recompile", 6),
-        "get_console6": _count_cmd_in_window(recent, "get_console", 6),
+        "get_console6": _count_cmd_in_window(recent, "get_console_logs", 6),
         "same_target_set_property3": _same_target_set_property(recent, path, component, 3),
     }
 
@@ -117,15 +117,15 @@ _PATTERNS: list[Pattern] = [
     Pattern(
         id="batch-writes",
         predicate=_UNUSED_PREDICATE,
-        suggested_cmd="batch",
-        hint="[HINT: 3+ writes to same component — use batch or set_property_delta — saves ~120tok]",
-        trigger_cmd="set_property",
+        suggested_cmd="execute_batch",
+        hint="[HINT: 3+ writes to same component — use execute_batch or set_property_delta — saves ~120tok]",
+        trigger_cmd="set_component_property",
     ),
     Pattern(
         id="find-then-read",
         predicate=_UNUSED_PREDICATE,
         suggested_cmd="inspect",
-        hint="[HINT: find_objects → get_component pattern — use inspect to fold both — saves ~60tok]",
+        hint="[HINT: find_nodes → get_component pattern — use inspect to fold both — saves ~60tok]",
         trigger_cmd="get_component",
     ),
     Pattern(
@@ -140,13 +140,13 @@ _PATTERNS: list[Pattern] = [
         predicate=_UNUSED_PREDICATE,
         suggested_cmd="wait_until",
         hint="[HINT: post-recompile console polling — use wait_until or get_compile_errors — saves ~300tok]",
-        trigger_cmd="get_console",
+        trigger_cmd="get_console_logs",
     ),
     Pattern(
         id="redundant-verify-read",
         predicate=_UNUSED_PREDICATE,
         suggested_cmd="",
-        hint="[HINT: set_property already returns snapshot via reflect — skip the verify read — saves ~50tok]",
+        hint="[HINT: set_component_property already returns snapshot via reflect — skip the verify read — saves ~50tok]",
         trigger_cmd="get_component",
     ),
 ]

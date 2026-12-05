@@ -6,10 +6,10 @@ from ._common import bind
 
 # Wrappers the tool catalog (dsl/tools.biome) generates; server.py and the tests import them from here.
 from .generated.catalog_tools import (  # noqa: F401
-    console_mark,
     get_compile_errors,
-    get_console,
-    get_console_since,
+    get_console_logs,
+    get_console_logs_since,
+    mark_console,
     recompile,
     tools,
 )
@@ -31,9 +31,9 @@ async def _get_compile_errors_body() -> str:
     return editor_log.corroborate(csharp, compile_status=state)
 
 
-async def _console_mark_body(label: str = "") -> str:
+async def _mark_console_body(label: str = "") -> str:
     """Create a console watermark. Returns mark_id encoding current timestamp.
-    Pass to get_console_since() to retrieve only logs after this point.
+    Pass to get_console_logs_since() to retrieve only logs after this point.
     Pure Python — no TCP call."""
     global _mark_epoch
     _mark_epoch += 1
@@ -41,12 +41,12 @@ async def _console_mark_body(label: str = "") -> str:
     return f"{ts}:{label}" if label else ts
 
 
-async def _get_console_since_body(mark_id: str, level: str | None = None,
+async def _get_console_logs_since_body(mark_id: str, level: str | None = None,
                              count: int = 500,
                              keyword: str | None = None,
                              count_only: bool = False) -> str:
-    """Console entries after the watermark created by console_mark().
-    mark_id: string from console_mark() or bare float timestamp.
+    """Console entries after the watermark created by mark_console().
+    mark_id: string from mark_console() or bare float timestamp.
     level: optional filter ('error,exception,assert').
     keyword: case-insensitive substring filter.
     count_only: return match count as string.
@@ -60,7 +60,7 @@ async def _get_console_since_body(mark_id: str, level: str | None = None,
     since_s = _time.time() - ts
     if since_s < 0:
         return "err: mark_id timestamp in future"
-    raw = await get_console(count=count, level=level, since=since_s,
+    raw = await get_console_logs(count=count, level=level, since=since_s,
                             keyword=keyword, count_only=count_only)
     overflow_count = 0
     clean_lines = []
@@ -74,6 +74,8 @@ async def _get_console_since_body(mark_id: str, level: str | None = None,
     if overflow_count > 0:
         warning = f"[WARN: ring overflow={overflow_count} — some error entries before this window may be lost]"
         return f"{result}\n{warning}" if result else warning
+    if not result:
+        return "(no entries since mark)"
     return result
 
 

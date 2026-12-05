@@ -79,11 +79,11 @@ class ConformanceWorker:
             raise AssertionError(f"editor is compiling (expected idle): {info}")
 
     async def prove_absent(self, bridge) -> None:
-        """Confirm scene_ns does NOT appear in get_hierarchy response.
+        """Confirm scene_ns does NOT appear in get_scene_tree response.
 
         Raises AssertionError if cleanup failed.
         """
-        resp = await bridge.send("get_hierarchy", {"depth": 1})
+        resp = await bridge.send("get_scene_tree", {"depth": 1})
         hierarchy_text = resp.get("data", "")
         if self.scene_ns in hierarchy_text:
             raise AssertionError(f"scene_ns {self.scene_ns!r} still present in hierarchy — cleanup failed")

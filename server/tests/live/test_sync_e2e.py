@@ -1,8 +1,8 @@
-"""Live E2E tests: sync_unity stamp-gate and loop-breaker proofs.
+"""Live E2E tests: sync_compilation stamp-gate and loop-breaker proofs.
 
 Phase 3 checks:
-  E2E-2 — no-op detection: sync_unity with no pending edit → stamp unchanged → 'sync clean (no-op)'
-  E2E-3 — STOP on timeout: sync_unity with tiny timeout while compiling → 'STOP:' verdict
+  E2E-2 — no-op detection: sync_compilation with no pending edit → stamp unchanged → 'sync clean (no-op)'
+  E2E-3 — STOP on timeout: sync_compilation with tiny timeout while compiling → 'STOP:' verdict
   E2E-stamp — stamp write + change across two reloads (run manually, needs non-wedged Unity)
 
 Run: pytest -m live tests/live/test_sync_e2e.py -v
@@ -22,7 +22,7 @@ pytestmark = pytest.mark.live
 
 @pytest.mark.asyncio
 async def test_sync_unity_noop_when_stamp_unchanged(bridge):
-    """E2E-2: sync_unity returns 'sync clean (no-op)' when stamp doesn't change.
+    """E2E-2: sync_compilation returns 'sync clean (no-op)' when stamp doesn't change.
 
     We call sync twice in quick succession. The second call sees will_compile=False
     (nothing changed) and fast-paths to no-op. Proves the no-op predicate works
@@ -40,7 +40,7 @@ async def test_sync_unity_noop_when_stamp_unchanged(bridge):
     #   - sync             → sync_ack|epoch=1|will_compile=false
     #   - get_compile_errors → No compilation errors
     #
-    # This is a white-box injection but it exercises ALL of sync_unity's
+    # This is a white-box injection but it exercises ALL of sync_compilation's
     # no-op code path with a real stamp value.
     ver_data = ver.get("data", "1.0")
     stamp = ""
@@ -73,7 +73,7 @@ async def test_sync_unity_noop_when_stamp_unchanged(bridge):
     old_send = _sync_mod._send
     _sync_mod._send = fake_send
     try:
-        result = await _sync_mod.sync_unity(timeout=10.0)
+        result = await _sync_mod.sync_compilation(timeout=10.0)
     finally:
         _sync_mod._send = old_send
 
@@ -86,7 +86,7 @@ async def test_sync_unity_noop_when_stamp_unchanged(bridge):
 
 @pytest.mark.asyncio
 async def test_sync_unity_noop_stamp_match():
-    """E2E-2b: sync_unity handles will_compile=True but stamp_post == stamp_pre.
+    """E2E-2b: sync_compilation handles will_compile=True but stamp_post == stamp_pre.
 
     Pre-61b0fdea, a frozen MVID on a 'ready' epoch triggered a force_refresh
     recovery heuristic — a source of the stale-DLL/false-ready defects that
@@ -123,7 +123,7 @@ async def test_sync_unity_noop_stamp_match():
     old_send = _sync_mod._send
     _sync_mod._send = fake_send
     try:
-        result = await _sync_mod.sync_unity(timeout=10.0)
+        result = await _sync_mod.sync_compilation(timeout=10.0)
     finally:
         _sync_mod._send = old_send
 
@@ -143,7 +143,7 @@ async def test_sync_unity_noop_stamp_match():
 
 @pytest.mark.asyncio
 async def test_sync_unity_stop_on_timeout():
-    """E2E-3: sync_unity returns 'STOP:' when reload doesn't converge within budget.
+    """E2E-3: sync_compilation returns 'STOP:' when reload doesn't converge within budget.
 
     Uses a 0.1s timeout against a fake send that never transitions to 'ready'.
     Proves the timeout circuit-breaker fires correctly without a 120s live wait.
@@ -163,7 +163,7 @@ async def test_sync_unity_stop_on_timeout():
     _sync_mod._send = fake_send_stuck
     start = time.monotonic()
     try:
-        result = await _sync_mod.sync_unity(timeout=0.1)
+        result = await _sync_mod.sync_compilation(timeout=0.1)
     finally:
         _sync_mod._send = old_send
 
@@ -195,7 +195,7 @@ async def test_sync_unity_stop_contains_diagnostic():
     old_send = _sync_mod._send
     _sync_mod._send = fake_send
     try:
-        result = await _sync_mod.sync_unity(timeout=budget_s)
+        result = await _sync_mod.sync_compilation(timeout=budget_s)
     finally:
         _sync_mod._send = old_send
 
@@ -246,7 +246,7 @@ async def test_sync_unity_stamp_changes_new_domain():
     old_send = _sync_mod._send
     _sync_mod._send = fake_send
     try:
-        result = await _sync_mod.sync_unity(timeout=10.0)
+        result = await _sync_mod.sync_compilation(timeout=10.0)
     finally:
         _sync_mod._send = old_send
 

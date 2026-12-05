@@ -32,7 +32,7 @@ Max message size: 10MB.
 ### Request Format
 
 ```json
-{"id": "a1b2", "cmd": "get_hierarchy", "args": {"depth": 3}}
+{"id": "a1b2", "cmd": "get_scene_tree", "args": {"depth": 3}}
 ```
 
 ### Response Format
@@ -94,7 +94,7 @@ Current invariants:
   can suppress duplicate execution.
 - `DomainReloadTracker` marks a `going_away` event for up to 90 seconds and is
   cleared by a successful response or reconnect. A new send fails fast while
-  that marker is active; callers use `sync_unity` for the compile/reload
+  that marker is active; callers use `sync_compilation` for the compile/reload
   lifecycle instead of waiting inside an unrelated tool call.
 - `RetryPolicy` permits retries only for commands classified retry-safe. Busy or
   connection-refused attempts use bounded 2/4/8-second delays; an ordinary
@@ -260,7 +260,7 @@ slot lock. It does not scan PID lockfiles or run automatically at startup.
 | Layer | Current contract |
 |---|---|
 | Python retry session | `SESSION_TIMEOUT=120s`, override with `UNITY_MCP_SESSION_TIMEOUT`; checked between attempts |
-| Typed wrapper response wait | Tool-specific: for example `batch` defaults to 75s and `run_playtest` waits for its internal timeout plus a 20s transport buffer |
+| Typed wrapper response wait | Tool-specific: for example `execute_batch` defaults to 75s and `run_playtest` waits for its internal timeout plus a 20s transport buffer |
 | Unity request deadline | `run_tests`/`run_playtest`: 130s; `batch`: 65s; `wait_until`/`move_to`/`test_step`: 30s; default: 25s |
 | Operation-internal timeout | Passed in command arguments; it cannot extend the Unity request deadline |
 

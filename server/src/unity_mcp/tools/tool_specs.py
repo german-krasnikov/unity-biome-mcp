@@ -9,7 +9,7 @@ import time instead of hand-typing 4 separately-drifting literals.
 Every entry comes from the tool catalog (dsl/tools.biome, dsl/README.md): the catalog
 generates tools/generated/catalog_specs.py, merged below into _SPECS (S0, commits 1-10).
 No tool's ToolSpec is written by hand in this module any more -- the last three holdouts
-(set_llm_config, sync_unity, watch/get_watches) each moved into dsl/tools.biome in turn.
+(set_llm_config, sync_compilation, watch/get_watches) each moved into dsl/tools.biome in turn.
 """
 import os
 from dataclasses import dataclass

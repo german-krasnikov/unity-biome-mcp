@@ -25,21 +25,21 @@ def test_retry_cache_expires_after_ttl(mw):
     """Block within TTL, pass after TTL expires."""
     mw._RETRY_TTL = 0.1
     # First call — allowed
-    assert mw.check_retry("set_property", {"path": "/A", "prop": "x"}) is None
+    assert mw.check_retry("set_component_property", {"path": "/A", "prop": "x"}) is None
     # Second call within TTL — blocked
-    r2 = mw.check_retry("set_property", {"path": "/A", "prop": "x"})
+    r2 = mw.check_retry("set_component_property", {"path": "/A", "prop": "x"})
     assert r2 is not None and "RETRY" in r2
     # Wait for TTL to expire
     time.sleep(0.15)
     # Third call after TTL — allowed
-    assert mw.check_retry("set_property", {"path": "/A", "prop": "x"}) is None
+    assert mw.check_retry("set_component_property", {"path": "/A", "prop": "x"}) is None
 
 
 # ── Test 2: read commands never blocked ───────────────────────────────────────
 
 def test_read_commands_never_blocked(mw):
     """Reads and repeatable screenshot captures are never retry-blocked."""
-    for cmd in ("get_hierarchy", "get_console", "get_compile_errors",
+    for cmd in ("get_scene_tree", "get_console_logs", "get_compile_errors",
                 "validate_references", "screenshot"):
         for _ in range(20):
             assert mw.check_retry(cmd, {"path": "/same"}) is None
@@ -49,11 +49,11 @@ def test_read_commands_never_blocked(mw):
 
 def test_reset_session_clears_state(mw):
     """After reset_session, previously blocked call passes."""
-    mw.check_retry("set_property", {"path": "/X"})
-    blocked = mw.check_retry("set_property", {"path": "/X"})
+    mw.check_retry("set_component_property", {"path": "/X"})
+    blocked = mw.check_retry("set_component_property", {"path": "/X"})
     assert blocked is not None  # confirm it was blocked
     mw.reset_session()
-    assert mw.check_retry("set_property", {"path": "/X"}) is None
+    assert mw.check_retry("set_component_property", {"path": "/X"}) is None
 
 
 # ── Test: RETRY_CACHE max size eviction ──────────────────────────────────────
@@ -61,7 +61,7 @@ def test_reset_session_clears_state(mw):
 def test_retry_cache_max_size_eviction(mw):
     """Cache should not grow beyond _RETRY_MAX entries."""
     for i in range(mw._RETRY_MAX + 10):
-        mw.check_retry("set_property", {"path": f"/Obj{i}"})
+        mw.check_retry("set_component_property", {"path": f"/Obj{i}"})
     assert len(mw._retry_cache) <= mw._RETRY_MAX
 
 
@@ -70,8 +70,8 @@ def test_retry_cache_max_size_eviction(mw):
 def test_write_commands_blocked_on_repeat(mw):
     """Write commands (not in READ_CMDS) block on identical repeat."""
     mw._RETRY_TTL = 999.0  # keep TTL long so it doesn't expire
-    mw.check_retry("create_object", {"name": "Cube"})
-    result = mw.check_retry("create_object", {"name": "Cube"})
+    mw.check_retry("create_node", {"name": "Cube"})
+    result = mw.check_retry("create_node", {"name": "Cube"})
     assert result is not None and "RETRY" in result
 
 
@@ -104,9 +104,9 @@ def test_retry_cache_evicts_oldest_not_newest(mw):
     mw._RETRY_MAX = 3
     mw._retry_cache.clear()
     # Use real write cmds — unknown cmds are not-write and skip the cache
-    mw.check_retry("set_property", {"p": "a"})
-    mw.check_retry("create_object", {"p": "b"})
-    mw.check_retry("delete_object", {"p": "c"})
+    mw.check_retry("set_component_property", {"p": "a"})
+    mw.check_retry("create_node", {"p": "b"})
+    mw.check_retry("delete_node", {"p": "c"})
     assert len(mw._retry_cache) == 3
     oldest_key = next(iter(mw._retry_cache))
     mw.check_retry("manage_component", {"p": "d"})
@@ -119,7 +119,7 @@ def test_retry_cache_evicts_oldest_not_newest(mw):
 def test_update_confidence_floor_at_zero(mw):
     """confidence can't go below 0.0 after repeated writes."""
     mw.confidence = 0.0
-    mw.update_confidence("set_property", {}, "ok")
+    mw.update_confidence("set_component_property", {}, "ok")
     assert mw.confidence == 0.0
 
 
@@ -177,7 +177,7 @@ def test_retry_allows_after_intermediate_mutation(mw):
     # First save — allowed
     assert mw.check_retry("scene", args) is None
     # Intermediate different write advances retry_generation
-    assert mw.check_retry("set_property", {"path": "/X", "prop": "v", "value": "1"}) is None
+    assert mw.check_retry("set_component_property", {"path": "/X", "prop": "v", "value": "1"}) is None
     # Second save with same hash — must be allowed (intervening write happened)
     assert mw.check_retry("scene", args) is None
 

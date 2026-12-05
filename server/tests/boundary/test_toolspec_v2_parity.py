@@ -4,19 +4,19 @@ import pytest
 # Snapshot the OLD hardcoded sets here so tests are self-contained.
 # These are copied from middleware_types.py BEFORE the phase-1b changes.
 _OLD_WRITE_CMDS = {
-    "set_property", "set_property_delta", "create_object", "delete_object",
+    "set_component_property", "set_property_delta", "create_node", "delete_node",
     "manage_component", "wire_event", "set_active", "set_material",
-    "set_runtime_property", "set_rect", "move_to", "batch", "animation",
+    "set_runtime_property", "set_rect", "move_to", "execute_batch", "animation",
     "timeline", "animator", "particle", "shader", "material", "prefab",
     "scriptable_object", "asset", "scene", "create_ui", "execute_code",
-    "menu", "project_settings", "set_parent", "unwire_event",
-    "transfer_object", "rename_object", "set_sibling_index",
+    "menu", "project_settings", "reparent_node", "unwire_event",
+    "transfer_object", "rename_node", "set_sibling_index",
 }
 _OLD_READ_CMDS = {
-    "get_hierarchy", "get_component", "inspect", "get_object_detail",
-    "get_components_list", "find_objects", "search_scene",
+    "get_scene_tree", "get_component", "inspect", "describe_node",
+    "list_components", "find_nodes", "search_scene",
     "query_state", "get_spatial_context", "scan_scene",
-    "get_console", "get_compile_errors", "validate_references",
+    "get_console_logs", "get_compile_errors", "validate_references",
     "screenshot", "screenshot_compare",
     "get_selection", "get_capabilities",
     "alias_status", "get_aliases", "list_connections", "get_enabled_tools",

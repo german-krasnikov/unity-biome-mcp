@@ -105,15 +105,15 @@ async def test_get_object_detail_full_sets_no_distill(monkeypatch):
 
     monkeypatch.setattr(objects, "_send", send_fn)
     monkeypatch.setattr(objects, "_args", _args)
-    await objects.get_object_detail(42, full=True)
+    await objects.describe_node(42, full=True)
     assert sent["args"].get("_no_distill") is True
 
 
 async def test_get_hierarchy_full_sets_no_distill(fake_send_scene):
-    await scene.get_hierarchy(full=True)
+    await scene.get_scene_tree(full=True)
     assert fake_send_scene["args"].get("_no_distill") is True
 
 
 async def test_get_hierarchy_full_false_no_flag(fake_send_scene):
-    await scene.get_hierarchy(full=False)
+    await scene.get_scene_tree(full=False)
     assert "_no_distill" not in fake_send_scene["args"]

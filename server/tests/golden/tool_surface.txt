@@ -7,12 +7,13 @@
 # wire <name> calls=<number of calls> digest=<first 16 hex digits of the sha256 of what the wrapper sent and returned for them>
 # Do not regenerate this file to remove a difference: an intended change is an INTENDED entry of test_tool_surface_golden.py.
 # env python 3.14.6 mcp 1.30.0 pydantic 2.13.5
+# Unity public vocabulary migration refreshed renamed entries and affected fields; all other digests retain the frozen baseline.
 tool alias_status title=b5576febc31500cf description=61a32cb36878c057 schema=a0472e7829ae9404 annotations=8803fb4b4971327e
 tool analyze_lod_culling title=3fe5d98bd19a6046 description=8e18b2e981a4e191 schema=c9a09f3d323d3d03 annotations=8803fb4b4971327e
 tool animation title=564e1768c8173481 description=95e63220638625c5 schema=51437da805c9f08a annotations=a928ca8041f158dd
 tool animator title=5de2148307ad2994 description=dba825e2e06855b7 schema=fdcf94a6ce5a8e01 annotations=a928ca8041f158dd
 tool animator_intent title=16a3f27da8973895 description=5222eca65e01549c schema=d8f079149d363c97 annotations=a928ca8041f158dd
-tool apply_scene_change title=a5b718626654ef62 description=a1f07393c56f07dc schema=d159770f3b0bf78b annotations=a928ca8041f158dd
+tool apply_scene_change title=a5b718626654ef62 description=00bf42d05a67bea7 schema=d159770f3b0bf78b annotations=a928ca8041f158dd
 tool apply_template title=524b2c44234edfc8 description=596b0c05377074ad schema=17ca6e500dc7de7a annotations=a928ca8041f158dd
 tool ask title=5632aefc70ebd0e5 description=d68cd540fa449b57 schema=7976778497fd43ed annotations=8803fb4b4971327e
 tool ask_user title=4abccb5be102f8f0 description=13679c8049a86fdc schema=d5be8e47ae3fcde7 annotations=8803fb4b4971327e
@@ -23,7 +24,6 @@ tool auto_wire title=19bff77a67846d94 description=f64e16869626247c schema=b06f6f
 tool autofit_collider title=f92aa4925d635be7 description=3ab83de51d17804a schema=9e117547f41e7cc5 annotations=a928ca8041f158dd
 tool await_compile title=52f89501f9e02c95 description=80ddf12d9aeb9b1a schema=64271f359ae7474d annotations=8803fb4b4971327e
 tool bake title=8bd4ff3a2a511fde description=27271f32648174b0 schema=1df540192a7e16a9 annotations=a928ca8041f158dd
-tool batch title=026b89e52976b260 description=d4c6ec210d9bab26 schema=3138ba9c646d4fee annotations=a928ca8041f158dd
 tool brief_build title=42f046315cb57df8 description=b202f735d0f81953 schema=72a7b570f987a1b8 annotations=8803fb4b4971327e
 tool budget_status title=b01766064566400b description=054c948e745930d5 schema=a309b87b27d9efee annotations=8803fb4b4971327e
 tool build title=8f4b2028ad75465d description=1885b92373d976bc schema=2618c75c3ca06c5f annotations=a928ca8041f158dd
@@ -34,37 +34,36 @@ tool checkpoint_create title=1b6ae69bb5fc42ec description=90bfd261ec6eea36 schem
 tool checkpoint_restore title=6e4462219dbfd689 description=835a6d46020d7363 schema=b05e89d186f40aae annotations=d1b84d42d82a80d6
 tool compile_preflight title=694ba0cc677aef95 description=21891f1002e05e77 schema=a12df629a2d90d41 annotations=8803fb4b4971327e
 tool configure_objects title=16de77c85008b4ed description=110aa693d936012d schema=65358365fa47fd3b annotations=a928ca8041f158dd
-tool console_mark title=008e65c24ed84744 description=14fd3daad9911253 schema=0ed7510e6cbed8b4 annotations=8803fb4b4971327e
-tool create_object title=12e083b637d94cbd description=b23d053308d99782 schema=4d805a688dc72755 annotations=a928ca8041f158dd
+tool create_node title=3dfcc6f0ec86748c description=b23d053308d99782 schema=c2f5b52900c5f14f annotations=a928ca8041f158dd
 tool create_ui title=389922fe90c74387 description=9af0141cd2afa0ca schema=a0174475fc4a9357 annotations=a928ca8041f158dd
-tool debug title=d64a75b7ed629b7b description=612979034160e859 schema=764c2143d2c1f255 annotations=8803fb4b4971327e
+tool debug title=d64a75b7ed629b7b description=46cedea300067a0e schema=764c2143d2c1f255 annotations=8803fb4b4971327e
 tool debug_animator title=2f569bc1f9b05d1e description=b8aaac42798b9bdb schema=0838e55be1fa6c02 annotations=8803fb4b4971327e
 tool debug_physics title=34169eee95c7b986 description=76fc9716e1d1d69f schema=5450bce0aa4a675e annotations=8803fb4b4971327e
-tool delete_object title=4e5651052a763e88 description=c62f8f29b41b6112 schema=be56713734169eae annotations=d1b84d42d82a80d6
+tool delete_node title=777700661ac8e550 description=c62f8f29b41b6112 schema=5e27b2aaf93aa5ad annotations=d1b84d42d82a80d6
+tool describe_node title=6c30812b4cea3bf5 description=5440efd8fc6d8cea schema=158318fd0adad230 annotations=8803fb4b4971327e
 tool diagnose title=fadc5e563bc01266 description=6ad21e0390b7c512 schema=db8d9eca46f87a5b annotations=8803fb4b4971327e
 tool discover_tools title=135aa37852149e6f description=5f3a581553e8ef5a schema=a600c025265b21e0 annotations=aaa40413b96dbda4
-tool do title=807acbb7307555ca description=0593bc23c20ee33b schema=e95c938eb7e1d0dd annotations=a928ca8041f158dd
+tool do title=807acbb7307555ca description=8394af7b2b100d69 schema=e95c938eb7e1d0dd annotations=a928ca8041f158dd
 tool doctor title=086f2f91ea334ae2 description=0450b7867659bce5 schema=445727f5209977d6 annotations=a928ca8041f158dd
 tool editor title=23278fb6dbe75ac8 description=2558a1027d9a0056 schema=7ca57e874d5e7b57 annotations=a928ca8041f158dd
+tool execute_batch title=f7c84dee8f66706c description=d4c6ec210d9bab26 schema=b9a4dd3ccbd5472c annotations=a928ca8041f158dd
 tool execute_code title=f190c17854ac97a8 description=f13e7d4d6c89220e schema=83712f525cdd1c20 annotations=a928ca8041f158dd
 tool export_playtest_aliases_to_defs title=3d1f661802334a7e description=48846a5924c0dcdc schema=d16cea166e273883 annotations=a928ca8041f158dd
-tool find_objects title=0a39c64ff49286fc description=79d10b644eafdfea schema=9531656118902cbd annotations=8803fb4b4971327e
+tool find_nodes title=50f6f007f228049c description=79d10b644eafdfea schema=7ca6a3263f7e42ae annotations=8803fb4b4971327e
 tool fingerprint title=9272e21ce271dca6 description=189b061cd0b31f64 schema=d9b4e67ede4dbba0 annotations=8803fb4b4971327e
 tool get_capabilities title=899367ea7d80db77 description=d1cc425afa6523b2 schema=8730e9954c40c45a annotations=8803fb4b4971327e
 tool get_changes title=38f0b06e436791c4 description=900ba0ab4f8397a1 schema=772003f7ae6fcf6a annotations=a928ca8041f158dd
 tool get_changeset title=903395e973868208 description=742916358f2819f1 schema=4e0f5cc8a9295823 annotations=8803fb4b4971327e
 tool get_compile_errors title=cae899e4d180c7b0 description=fe92a393f6af0734 schema=fd29f59e7ffbaeaf annotations=8803fb4b4971327e
-tool get_component title=e6a139b6d7abadcc description=51c760d6c0140f8a schema=3c60819425f14eb7 annotations=8803fb4b4971327e
-tool get_components_list title=45b276908aed9559 description=f890d2f230f7faaa schema=d84787a100b57bf7 annotations=8803fb4b4971327e
-tool get_console title=f5db8f9bd2fb0b45 description=477d5cbfbda37f25 schema=5fa6fa7e70de0375 annotations=8803fb4b4971327e
-tool get_console_since title=7428aa1beaf0e5e1 description=a88598e92711a117 schema=c32ae67fbd84a1ad annotations=8803fb4b4971327e
+tool get_component title=e6a139b6d7abadcc description=75c0a10869a41207 schema=3c60819425f14eb7 annotations=8803fb4b4971327e
+tool get_console_logs title=125ffd3da5f1d568 description=477d5cbfbda37f25 schema=f97d92cb3408707e annotations=8803fb4b4971327e
+tool get_console_logs_since title=f2a07e0c60937eae description=391d2ac3ae732e25 schema=2628cf41c8f66dff annotations=8803fb4b4971327e
 tool get_enabled_tools title=c3f6c96ed414d5d8 description=c3d6bba812461b11 schema=800753c03b08a39e annotations=8803fb4b4971327e
 tool get_frame_stats title=2c0ac7f4021fee82 description=3cee7635273bd3e1 schema=87f82843e4957e90 annotations=8803fb4b4971327e
-tool get_hierarchy title=b3d75bf8e1f637ec description=7113f91d28567f56 schema=defd1f327f680ab0 annotations=8803fb4b4971327e
 tool get_memory title=ac41228e380d2bc4 description=eae13f7c3ee51481 schema=396db89e7fa2ce0f annotations=8803fb4b4971327e
 tool get_metrics title=e013cb4638b553e7 description=e21c24a03001c163 schema=6f30a28525c00741 annotations=a928ca8041f158dd
-tool get_object_detail title=a6b5bc87169b47c1 description=5440efd8fc6d8cea schema=1ac5b051411e3478 annotations=8803fb4b4971327e
-tool get_schema title=c5b3f6b970b7291d description=b8ca296c7d3ab03a schema=9f493037fa0d2d9c annotations=8803fb4b4971327e
+tool get_scene_tree title=113af39b1afc9968 description=7113f91d28567f56 schema=617594e677480601 annotations=8803fb4b4971327e
+tool get_schema title=c5b3f6b970b7291d description=d3c37f4f059a1c29 schema=9f493037fa0d2d9c annotations=8803fb4b4971327e
 tool get_selection title=a2887697ae02bf86 description=768c0bbc616401fd schema=730dcfa0a35e8e94 annotations=8803fb4b4971327e
 tool get_spatial_context title=50e93424dda98115 description=aac5f2e0d4df773d schema=8d72e1f7bed4f5c8 annotations=8803fb4b4971327e
 tool get_test_count title=c83a98443ea803fe description=7b6bf563fda0a0a9 schema=68d3fd1c95526777 annotations=8803fb4b4971327e
@@ -74,20 +73,22 @@ tool get_test_run title=3bb686d224ddcd2f description=bc8e74646b72ae23 schema=031
 tool get_unity_events title=439bd4be982750c2 description=ad78503b0b1d2c8a schema=9552e2058a7c6065 annotations=8803fb4b4971327e
 tool get_watches title=c976ab99d53abebe description=f0e9c6e05bb3d523 schema=eb31384a448bc7e5 annotations=8803fb4b4971327e
 tool inspect title=ff1e2e26eccb70e1 description=7b2ec267fff63f82 schema=fcc2c724eb1cb347 annotations=8803fb4b4971327e
-tool inspect_uitk title=6db1d54e63836a5b description=431c538dac785088 schema=a0ce985649fb632e annotations=8803fb4b4971327e
+tool inspect_uitk title=6db1d54e63836a5b description=bd9276bb0ad1b01b schema=a0ce985649fb632e annotations=8803fb4b4971327e
 tool invoke_method title=0eff6b8f005b4d01 description=169903d388a9fe4f schema=cb55caeabbcd5033 annotations=a928ca8041f158dd
 tool lint_playtest title=2f34f826655a8ebf description=ac8098c999294cf1 schema=078d38b6603e32c4 annotations=8803fb4b4971327e
 tool lint_playtest_suite title=b60e108976360a92 description=34026e3febbfecdb schema=2b0c02d9c46240a8 annotations=8803fb4b4971327e
 tool lint_scene_refs title=a2788167cac1f721 description=7d23444072610d48 schema=bff814752dff06c5 annotations=8803fb4b4971327e
 tool lint_ugui title=40ecb3a3033039ea description=66dbb92d713cd1ef schema=72afaf9a5d696a8b annotations=8803fb4b4971327e
 tool lint_uitk title=50fe78f9311c745c description=1846b48b3823490a schema=c136cc53b7bebc20 annotations=8803fb4b4971327e
+tool list_components title=432623fa202b66a3 description=f890d2f230f7faaa schema=445a95f1247b8099 annotations=8803fb4b4971327e
 tool list_connections title=2203773f527e21f8 description=b747a8b0d6204549 schema=70380db33c98032f annotations=8803fb4b4971327e
 tool list_events title=b19f97634f295bd0 description=47a2d2f18a77e2e0 schema=1fd851e2ea1f50af annotations=8803fb4b4971327e
 tool list_skills title=fe76bd8d8e274391 description=7b8b6cdba76034cd schema=c143014260b8da51 annotations=8803fb4b4971327e
 tool list_templates title=07d9976a7fb20135 description=7fc5ba02c08e3099 schema=f9492e3a6eb2beea annotations=8803fb4b4971327e
 tool list_test_runs title=12a9bfe3ff95e814 description=e906b7b431f87de5 schema=e318047d6c512ef1 annotations=8803fb4b4971327e
 tool load_session title=b3ee874f09c42b8c description=7dd7c75c53edfa6e schema=6a24ead6df788704 annotations=8803fb4b4971327e
-tool manage_component title=5c935048cb12a97a description=c41547bd464008c9 schema=2506552b95d8176e annotations=a928ca8041f158dd
+tool manage_component title=5c935048cb12a97a description=c41547bd464008c9 schema=9483990d7176a311 annotations=a928ca8041f158dd
+tool mark_console title=13051fe9a8136c60 description=e033495cb2aa490c schema=e894be272eedf413 annotations=8803fb4b4971327e
 tool material title=964b86ae1474ff98 description=527b579614919f2b schema=dd9f08ace9040ee1 annotations=a928ca8041f158dd
 tool material_audit title=545df12b431da4d5 description=83c21e45d58ca79d schema=ef29d8ba1588fc30 annotations=8803fb4b4971327e
 tool mcp_status title=ef3f9704a7d8b876 description=b974d7b614663beb schema=7bfd06665cde8b44 annotations=8803fb4b4971327e
@@ -108,8 +109,9 @@ tool reconnect_unity title=6ec90c02d646141c description=32b2cbfef23c7424 schema=
 tool references title=a52848021f822f5b description=939de8c3e5889c6f schema=174b21b170e3b1eb annotations=a928ca8041f158dd
 tool region_clear title=287669a34f0dd09a description=41a7a3d77e763afb schema=8e649b7d3b8845a5 annotations=a928ca8041f158dd
 tool release_smoke title=3b95700eef0f3870 description=c61c40e6e000bd93 schema=2817b72692954c41 annotations=8803fb4b4971327e
-tool rename_object title=3ce035e1da276e89 description=93078634f962a84d schema=d7a47ff0e2eeadaa annotations=aaa40413b96dbda4
+tool rename_node title=87b29db01bab0946 description=93078634f962a84d schema=74e93ddeafe09589 annotations=aaa40413b96dbda4
 tool render_analyze title=7a1d3c55953c5268 description=e59a0168addbea4a schema=9e52449b0b8615c9 annotations=8803fb4b4971327e
+tool reparent_node title=fefb977f7a21d3f6 description=ce61ddc7f9fc5d77 schema=2da092d4e8e0ee11 annotations=aaa40413b96dbda4
 tool resolve_scene_refs title=79bee5f3999711d4 description=f99fd2511d169668 schema=5fc4764aa460334d annotations=8803fb4b4971327e
 tool resolve_test_request title=a034de5ab32ac4de description=9fb1dc8c38fdffbf schema=c26b4f76904d71fb annotations=8803fb4b4971327e
 tool resolve_tool_schema title=4fcd7f5e94df2f29 description=28bcfe433cb4dd69 schema=c7da9cbf95dafc19 annotations=8803fb4b4971327e
@@ -134,11 +136,10 @@ tool scriptable_object title=1269e1cf07a1d4bf description=3d554ed16ca828e8 schem
 tool search_scene title=08ed438c75bd67bf description=e58d52749b00a2e1 schema=122bc73cd9f070fe annotations=8803fb4b4971327e
 tool serialized_field_rename_audit title=8df97ef5d5751c3c description=482fc536f1a41fa0 schema=eec734b93d16ee9d annotations=8803fb4b4971327e
 tool set_active title=920746d7037c4ee1 description=a8bca7e689239e55 schema=158c42c78e2d010e annotations=aaa40413b96dbda4
+tool set_component_property title=dce291b9077c08ae description=8008e29325483723 schema=4e2c2519d039c13d annotations=aaa40413b96dbda4
 tool set_llm_config title=464091b041ea74df description=e034c6af1acd4ab1 schema=2eef383a473919ff annotations=aaa40413b96dbda4
 tool set_material title=f45d8c9018aeedc7 description=84110a27ea094af2 schema=92b9b8e17faf4bce annotations=aaa40413b96dbda4
-tool set_parent title=3a66d48f8e458855 description=ce61ddc7f9fc5d77 schema=935935a3e637f834 annotations=aaa40413b96dbda4
 tool set_properties title=fda6ef23d6323e4f description=7f6e5cac9f42f036 schema=8fea8e97174cd71d annotations=a928ca8041f158dd
-tool set_property title=a338b0a0f57d28bc description=2264b5024006ffdb schema=50ed97979c96c452 annotations=aaa40413b96dbda4
 tool set_property_delta title=d73b501fa5f4f7f3 description=abcfb81bf4c1207c schema=c9ec8227a70dcd08 annotations=a928ca8041f158dd
 tool set_rect title=c63321b55a1bfa32 description=4198466a20a832ef schema=533fc66118667765 annotations=aaa40413b96dbda4
 tool set_sibling_index title=39dc8bbcb252b53e description=73f25a1f8b610abb schema=f9f58e95c893d5d0 annotations=a928ca8041f158dd
@@ -147,8 +148,8 @@ tool shader title=c83801fbc9041b92 description=331f2a4fadcfb6da schema=ba04eeaa9
 tool smart_build title=6d809b2cbfcbc0fc description=1912297cbbc3b222 schema=36e0764a71a38ce7 annotations=a928ca8041f158dd
 tool snapshot title=ebe36488221f8f29 description=f24dd3f800324622 schema=e266a0658d4aba64 annotations=8803fb4b4971327e
 tool spatial_query title=087ff3c55131f212 description=6244bdc0d49adf11 schema=69fa780358c4b302 annotations=8803fb4b4971327e
+tool sync_compilation title=1f918b5e8ae3236f description=722c8d185a411bd2 schema=2ce6e12cb6afce42 annotations=a928ca8041f158dd
 tool sync_playtest_aliases_from_defs title=85fe10c15349a100 description=ec3713e86c515946 schema=e443fed21c5c6f47 annotations=a928ca8041f158dd
-tool sync_unity title=a3dc611437d84ebe description=722c8d185a411bd2 schema=818b96ef8ab27137 annotations=a928ca8041f158dd
 tool test_step title=756d9c005eeecaf8 description=4ba50f482fbd8f78 schema=e339e66069a543c8 annotations=a928ca8041f158dd
 tool timeline title=704ef8cfcddd04e5 description=9293910e8b2c7fcf schema=7064b4f493048fca annotations=a928ca8041f158dd
 tool transfer_object title=aa97d0a22cdd00f3 description=6f98657ce57c69e5 schema=a3d85be5d4712984 annotations=a928ca8041f158dd
@@ -156,13 +157,13 @@ tool ui_intent title=370f8e3df0f70c8c description=59e7720dc852688e schema=5ec26b
 tool uitk_element title=1052064f1d17b244 description=0d2f6f138a05e18f schema=9c2570de4fddfdfb annotations=a928ca8041f158dd
 tool uitk_file title=1821a96d70188761 description=2c344a33e5c5c215 schema=8d9be852ca2491be annotations=a928ca8041f158dd
 tool uitk_intent title=fd94eaf57bbf11dc description=07ffd8570718d130 schema=635ce8458e3c12d1 annotations=a928ca8041f158dd
-tool undo_last title=67994e126284743d description=a78f8286caa90ab5 schema=c3f445693bc11cf6 annotations=a928ca8041f158dd
+tool undo title=675036bd3758c1f7 description=a78f8286caa90ab5 schema=d0ed31fa2dca3bda annotations=a928ca8041f158dd
 tool unwire_event title=0eb26c3e4d6f4015 description=d62eefb8abfe5b16 schema=f8016f315f008379 annotations=d1b84d42d82a80d6
 tool use_skill title=bc0f4106731c22bb description=296f55f22fa46ead schema=70afc90e3797df58 annotations=a928ca8041f158dd
 tool validate_playtest_aliases title=a01014876d3ea0ee description=98bcfbb3f33908c0 schema=1998dfb8f4c6ac4f annotations=8803fb4b4971327e
 tool validate_references title=43f8ce5184e3f340 description=e5dc65d7dd73ba3d schema=21bbb08300813e92 annotations=8803fb4b4971327e
 tool validate_triggers title=290a1b716206027f description=d8cb10a2d20a951a schema=624ed7ab5d6910cd annotations=8803fb4b4971327e
-tool verify_after_change title=b26eeb325abd4c34 description=411af732d814c362 schema=7613dd07a5eeb1ec annotations=a928ca8041f158dd
+tool verify_after_change title=b26eeb325abd4c34 description=ca81f98a695d89fa schema=7613dd07a5eeb1ec annotations=a928ca8041f158dd
 tool vfx_intent title=b98907e10627ca43 description=749bf9e021821a9b schema=716dad959980e34b annotations=a928ca8041f158dd
 tool wait_until title=579881b66747e5e5 description=ee32edd864aef6ef schema=7256e1c40cf535ae annotations=aaa40413b96dbda4
 tool watch title=5c63b785abb632ff description=4fe6d4ace6215d06 schema=1bb3020e166322e3 annotations=a928ca8041f158dd
@@ -183,7 +184,6 @@ spec auto_wire category=COMPONENTS core=False tier1=False timeout_s=30.0 mutabil
 spec autofit_collider category=SCENE core=False tier1=False timeout_s=30.0 mutability=write runtime_only=False direct_only=False unity_transport=False session=False
 spec await_compile category=VERIFY core=False tier1=True timeout_s=30.0 mutability=read runtime_only=False direct_only=True unity_transport=False session=False
 spec bake category=ASSETS core=False tier1=False timeout_s=30.0 mutability=write runtime_only=False direct_only=False unity_transport=False session=False
-spec batch category=CORE core=True tier1=False timeout_s=120.0 mutability=write runtime_only=False direct_only=False unity_transport=False session=False
 spec brief_build category=SYSTEM core=False tier1=False timeout_s=30.0 mutability=read runtime_only=False direct_only=True unity_transport=False session=False
 spec budget_status category=SYSTEM core=False tier1=False timeout_s=30.0 mutability=read runtime_only=False direct_only=True unity_transport=False session=False
 spec build category=SYSTEM core=False tier1=False timeout_s=300.0 mutability=write runtime_only=False direct_only=True unity_transport=True session=False
@@ -195,22 +195,23 @@ spec checkpoint_restore category=SYSTEM core=False tier1=False timeout_s=30.0 mu
 spec compile_preflight category=VERIFY core=True tier1=False timeout_s=15.0 mutability=read runtime_only=False direct_only=False unity_transport=False session=False
 spec compile_status category=_INTERNAL core=False tier1=False timeout_s=30.0 mutability=read runtime_only=False direct_only=False unity_transport=False session=False
 spec configure_objects category=SCENE core=False tier1=False timeout_s=30.0 mutability=write runtime_only=False direct_only=True unity_transport=False session=False
-spec console_mark category=RUNTIME core=False tier1=True timeout_s=30.0 mutability=read runtime_only=False direct_only=True unity_transport=False session=False
-spec create_object category=CORE core=True tier1=False timeout_s=30.0 mutability=write runtime_only=False direct_only=False unity_transport=False session=False
+spec create_node category=CORE core=True tier1=False timeout_s=30.0 mutability=write runtime_only=False direct_only=False unity_transport=False session=False
 spec create_ui category=UGUI core=False tier1=False timeout_s=30.0 mutability=write runtime_only=False direct_only=False unity_transport=False session=False
 spec debug category=RUNTIME core=False tier1=False timeout_s=30.0 mutability=read runtime_only=False direct_only=True unity_transport=False session=False
 spec debug_animator category=RUNTIME core=False tier1=False timeout_s=30.0 mutability=read runtime_only=True direct_only=False unity_transport=False session=False
 spec debug_physics category=RUNTIME core=False tier1=False timeout_s=30.0 mutability=read runtime_only=True direct_only=False unity_transport=False session=False
-spec delete_object category=SCENE core=False tier1=True timeout_s=30.0 mutability=write runtime_only=False direct_only=False unity_transport=False session=False
+spec delete_node category=SCENE core=False tier1=True timeout_s=30.0 mutability=write runtime_only=False direct_only=False unity_transport=False session=False
+spec describe_node category=SCENE core=False tier1=False timeout_s=30.0 mutability=read runtime_only=False direct_only=False unity_transport=False session=False
 spec diagnose category=VERIFY core=False tier1=False timeout_s=30.0 mutability=read runtime_only=False direct_only=False unity_transport=False session=False
 spec discover_tools category=SYSTEM core=False tier1=True timeout_s=30.0 mutability=read runtime_only=False direct_only=True unity_transport=False session=True
 spec do category=SYSTEM core=False tier1=False timeout_s=30.0 mutability=write runtime_only=False direct_only=True unity_transport=False session=False
 spec doctor category=SYSTEM core=False tier1=False timeout_s=30.0 mutability=write runtime_only=False direct_only=True unity_transport=False session=False
 spec editor category=CORE core=True tier1=False timeout_s=30.0 mutability=write runtime_only=False direct_only=False unity_transport=False session=False
+spec execute_batch category=CORE core=True tier1=False timeout_s=120.0 mutability=write runtime_only=False direct_only=False unity_transport=False session=False
 spec execute_code category=SYSTEM core=True tier1=False timeout_s=60.0 mutability=write runtime_only=False direct_only=False unity_transport=False session=False
 spec export_package category=_INTERNAL core=False tier1=False timeout_s=120.0 mutability=write runtime_only=False direct_only=False unity_transport=False session=False
 spec export_playtest_aliases_to_defs category=TESTS core=False tier1=False timeout_s=30.0 mutability=write runtime_only=False direct_only=False unity_transport=False session=False
-spec find_objects category=SCENE core=False tier1=False timeout_s=30.0 mutability=read runtime_only=False direct_only=False unity_transport=False session=False
+spec find_nodes category=SCENE core=False tier1=False timeout_s=30.0 mutability=read runtime_only=False direct_only=False unity_transport=False session=False
 spec fingerprint category=SYSTEM core=False tier1=False timeout_s=10.0 mutability=read runtime_only=False direct_only=False unity_transport=False session=False
 spec get_aliases category=_INTERNAL core=False tier1=False timeout_s=30.0 mutability=read runtime_only=False direct_only=False unity_transport=False session=False
 spec get_capabilities category=SYSTEM core=False tier1=False timeout_s=30.0 mutability=read runtime_only=False direct_only=False unity_transport=False session=False
@@ -218,16 +219,14 @@ spec get_changes category=SYSTEM core=False tier1=False timeout_s=30.0 mutabilit
 spec get_changeset category=VERIFY core=False tier1=True timeout_s=5.0 mutability=read runtime_only=False direct_only=True unity_transport=False session=False
 spec get_compile_errors category=CORE core=True tier1=False timeout_s=30.0 mutability=read runtime_only=False direct_only=False unity_transport=False session=False
 spec get_component category=CORE core=True tier1=False timeout_s=30.0 mutability=read runtime_only=False direct_only=False unity_transport=False session=False
-spec get_components_list category=SCENE core=False tier1=False timeout_s=30.0 mutability=read runtime_only=False direct_only=False unity_transport=False session=False
-spec get_console category=CORE core=True tier1=False timeout_s=10.0 mutability=read runtime_only=False direct_only=False unity_transport=False session=False
-spec get_console_since category=RUNTIME core=False tier1=True timeout_s=30.0 mutability=read runtime_only=False direct_only=True unity_transport=False session=False
+spec get_console_logs category=CORE core=True tier1=False timeout_s=10.0 mutability=read runtime_only=False direct_only=False unity_transport=False session=False
+spec get_console_logs_since category=RUNTIME core=False tier1=True timeout_s=30.0 mutability=read runtime_only=False direct_only=True unity_transport=False session=False
 spec get_enabled_tools category=SYSTEM core=False tier1=False timeout_s=30.0 mutability=read runtime_only=False direct_only=False unity_transport=False session=False
 spec get_frame_stats category=RUNTIME core=False tier1=False timeout_s=30.0 mutability=read runtime_only=True direct_only=False unity_transport=False session=False
-spec get_hierarchy category=CORE core=True tier1=False timeout_s=15.0 mutability=read runtime_only=False direct_only=False unity_transport=False session=False
 spec get_memory category=RUNTIME core=False tier1=False timeout_s=30.0 mutability=read runtime_only=False direct_only=False unity_transport=False session=False
 spec get_metrics category=RUNTIME core=False tier1=False timeout_s=30.0 mutability=write runtime_only=False direct_only=True unity_transport=False session=False
-spec get_object_detail category=SCENE core=False tier1=False timeout_s=30.0 mutability=read runtime_only=False direct_only=False unity_transport=False session=False
 spec get_playtest_run category=_INTERNAL core=False tier1=False timeout_s=30.0 mutability=read runtime_only=False direct_only=True unity_transport=True session=False
+spec get_scene_tree category=CORE core=True tier1=False timeout_s=15.0 mutability=read runtime_only=False direct_only=False unity_transport=False session=False
 spec get_schema category=SYSTEM core=False tier1=False timeout_s=30.0 mutability=read runtime_only=False direct_only=False unity_transport=False session=False
 spec get_selection category=SCENE core=False tier1=False timeout_s=30.0 mutability=read runtime_only=False direct_only=False unity_transport=False session=False
 spec get_spatial_context category=SCENE core=False tier1=False timeout_s=30.0 mutability=read runtime_only=False direct_only=False unity_transport=False session=False
@@ -248,6 +247,7 @@ spec lint_playtest_suite category=TESTS core=False tier1=False timeout_s=120.0 m
 spec lint_scene_refs category=VERIFY core=False tier1=True timeout_s=30.0 mutability=read runtime_only=False direct_only=False unity_transport=False session=False
 spec lint_ugui category=UGUI core=False tier1=False timeout_s=15.0 mutability=read runtime_only=False direct_only=False unity_transport=False session=False
 spec lint_uitk category=UITOOLKIT core=False tier1=False timeout_s=15.0 mutability=read runtime_only=False direct_only=False unity_transport=False session=False
+spec list_components category=SCENE core=False tier1=False timeout_s=30.0 mutability=read runtime_only=False direct_only=False unity_transport=False session=False
 spec list_connections category=SYSTEM core=False tier1=False timeout_s=30.0 mutability=read runtime_only=False direct_only=True unity_transport=False session=False
 spec list_events category=COMPONENTS core=False tier1=False timeout_s=30.0 mutability=read runtime_only=False direct_only=False unity_transport=False session=False
 spec list_playtest_files category=_INTERNAL core=False tier1=False timeout_s=10.0 mutability=read runtime_only=False direct_only=False unity_transport=False session=False
@@ -256,6 +256,7 @@ spec list_templates category=SYSTEM core=False tier1=False timeout_s=30.0 mutabi
 spec list_test_runs category=TESTS core=False tier1=False timeout_s=10.0 mutability=read runtime_only=False direct_only=False unity_transport=False session=False
 spec load_session category=SYSTEM core=False tier1=False timeout_s=30.0 mutability=read runtime_only=False direct_only=True unity_transport=False session=False
 spec manage_component category=CORE core=True tier1=False timeout_s=30.0 mutability=write runtime_only=False direct_only=False unity_transport=False session=False
+spec mark_console category=RUNTIME core=False tier1=True timeout_s=30.0 mutability=read runtime_only=False direct_only=True unity_transport=False session=False
 spec material category=ASSETS core=False tier1=False timeout_s=30.0 mutability=write runtime_only=False direct_only=False unity_transport=False session=False
 spec material_audit category=ASSETS core=False tier1=False timeout_s=30.0 mutability=read runtime_only=False direct_only=False unity_transport=False session=False
 spec mcp_status category=SYSTEM core=True tier1=False timeout_s=30.0 mutability=read runtime_only=False direct_only=True unity_transport=False session=False
@@ -277,8 +278,9 @@ spec reconnect_unity category=SYSTEM core=False tier1=True timeout_s=30.0 mutabi
 spec references category=COMPONENTS core=False tier1=False timeout_s=30.0 mutability=write runtime_only=False direct_only=False unity_transport=False session=False
 spec region_clear category=SCENE core=False tier1=False timeout_s=30.0 mutability=write runtime_only=False direct_only=False unity_transport=False session=False
 spec release_smoke category=SYSTEM core=False tier1=False timeout_s=30.0 mutability=read runtime_only=False direct_only=True unity_transport=False session=False
-spec rename_object category=SCENE core=False tier1=False timeout_s=30.0 mutability=write runtime_only=False direct_only=False unity_transport=False session=False
+spec rename_node category=SCENE core=False tier1=False timeout_s=30.0 mutability=write runtime_only=False direct_only=False unity_transport=False session=False
 spec render_analyze category=MEDIA core=False tier1=False timeout_s=30.0 mutability=read runtime_only=False direct_only=False unity_transport=False session=False
+spec reparent_node category=SCENE core=False tier1=True timeout_s=30.0 mutability=write runtime_only=False direct_only=False unity_transport=False session=False
 spec resolve_scene_refs category=VERIFY core=False tier1=False timeout_s=15.0 mutability=read runtime_only=False direct_only=False unity_transport=False session=False
 spec resolve_test_request category=TESTS core=False tier1=False timeout_s=10.0 mutability=read runtime_only=False direct_only=False unity_transport=False session=False
 spec resolve_tool_schema category=SYSTEM core=False tier1=True timeout_s=30.0 mutability=read runtime_only=False direct_only=True unity_transport=False session=False
@@ -303,11 +305,10 @@ spec scriptable_object category=ASSETS core=False tier1=False timeout_s=30.0 mut
 spec search_scene category=SCENE core=False tier1=True timeout_s=15.0 mutability=read runtime_only=False direct_only=False unity_transport=False session=False
 spec serialized_field_rename_audit category=VERIFY core=False tier1=False timeout_s=30.0 mutability=read runtime_only=False direct_only=False unity_transport=False session=False
 spec set_active category=SCENE core=False tier1=True timeout_s=30.0 mutability=write runtime_only=False direct_only=False unity_transport=False session=False
+spec set_component_property category=CORE core=True tier1=False timeout_s=30.0 mutability=write runtime_only=False direct_only=False unity_transport=False session=False
 spec set_llm_config category=SYSTEM core=False tier1=False timeout_s=30.0 mutability=write runtime_only=False direct_only=True unity_transport=False session=False
 spec set_material category=SCENE core=False tier1=False timeout_s=30.0 mutability=write runtime_only=False direct_only=False unity_transport=False session=False
-spec set_parent category=SCENE core=False tier1=True timeout_s=30.0 mutability=write runtime_only=False direct_only=False unity_transport=False session=False
 spec set_properties category=SCENE core=False tier1=False timeout_s=30.0 mutability=write runtime_only=False direct_only=True unity_transport=False session=False
-spec set_property category=CORE core=True tier1=False timeout_s=30.0 mutability=write runtime_only=False direct_only=False unity_transport=False session=False
 spec set_property_delta category=SCENE core=False tier1=False timeout_s=30.0 mutability=write runtime_only=False direct_only=False unity_transport=False session=False
 spec set_rect category=UGUI core=False tier1=False timeout_s=30.0 mutability=write runtime_only=False direct_only=False unity_transport=False session=False
 spec set_sibling_index category=SCENE core=False tier1=False timeout_s=30.0 mutability=write runtime_only=False direct_only=False unity_transport=False session=False
@@ -318,8 +319,8 @@ spec snapshot category=RUNTIME core=False tier1=False timeout_s=30.0 mutability=
 spec source_patch_write category=_INTERNAL core=False tier1=False timeout_s=30.0 mutability=write runtime_only=False direct_only=True unity_transport=True session=False
 spec spatial_query category=SCENE core=False tier1=False timeout_s=30.0 mutability=read runtime_only=False direct_only=False unity_transport=False session=False
 spec start_playtest category=_INTERNAL core=False tier1=False timeout_s=30.0 mutability=write runtime_only=False direct_only=True unity_transport=True session=False
+spec sync_compilation category=SYSTEM core=False tier1=True timeout_s=30.0 mutability=write runtime_only=False direct_only=True unity_transport=False session=False
 spec sync_playtest_aliases_from_defs category=TESTS core=False tier1=False timeout_s=30.0 mutability=write runtime_only=False direct_only=False unity_transport=False session=False
-spec sync_unity category=SYSTEM core=False tier1=True timeout_s=30.0 mutability=write runtime_only=False direct_only=True unity_transport=False session=False
 spec test_step category=TESTS core=False tier1=False timeout_s=30.0 mutability=write runtime_only=True direct_only=True unity_transport=True session=False
 spec timeline category=MEDIA core=False tier1=False timeout_s=30.0 mutability=write runtime_only=False direct_only=False unity_transport=False session=False
 spec transfer_object category=SCENE core=False tier1=False timeout_s=30.0 mutability=write runtime_only=False direct_only=False unity_transport=False session=False
@@ -327,7 +328,7 @@ spec ui_intent category=UGUI core=False tier1=True timeout_s=30.0 mutability=wri
 spec uitk_element category=UITOOLKIT core=False tier1=False timeout_s=15.0 mutability=write runtime_only=False direct_only=False unity_transport=False session=False
 spec uitk_file category=UITOOLKIT core=False tier1=False timeout_s=30.0 mutability=write runtime_only=False direct_only=True unity_transport=True session=False
 spec uitk_intent category=UITOOLKIT core=False tier1=True timeout_s=60.0 mutability=write runtime_only=False direct_only=True unity_transport=False session=False
-spec undo_last category=SYSTEM core=False tier1=False timeout_s=30.0 mutability=write runtime_only=False direct_only=False unity_transport=False session=False
+spec undo category=SYSTEM core=False tier1=False timeout_s=30.0 mutability=write runtime_only=False direct_only=False unity_transport=False session=False
 spec unwire_event category=COMPONENTS core=False tier1=False timeout_s=30.0 mutability=write runtime_only=False direct_only=False unity_transport=False session=False
 spec use_skill category=SYSTEM core=False tier1=False timeout_s=30.0 mutability=write runtime_only=False direct_only=True unity_transport=False session=False
 spec validate_playtest_aliases category=TESTS core=False tier1=False timeout_s=30.0 mutability=read runtime_only=False direct_only=False unity_transport=False session=False
@@ -351,19 +352,18 @@ wire build calls=42 digest=f1836367b32c6208
 wire cancel_test_run calls=2 digest=2e02b36ca8e520ba
 wire check_colliders calls=3 digest=6245f544018e57f4
 wire checkpoint calls=3 digest=85420b6a95d4e6a4
-wire create_object calls=52 digest=1e6a7f6312d6d15f
+wire create_node calls=49 digest=55949dbea611d0d9
 wire create_ui calls=66 digest=314d597bb9629e6d
 wire debug_animator calls=2 digest=e3640c3499629267
 wire debug_physics calls=6 digest=3a05c1f31aba1973
-wire delete_object calls=18 digest=280832d8f873710a
+wire delete_node calls=17 digest=d0f7c6c85d0900c9
 wire execute_code calls=6 digest=cca508b0f3127bf9
 wire export_playtest_aliases_to_defs calls=9 digest=17e61b72b451c402
-wire find_objects calls=37 digest=9a566f729ea6b457
+wire find_nodes calls=39 digest=8264d00da9c68809
 wire fingerprint calls=12 digest=80c43d14a1b144a4
 wire get_capabilities calls=1 digest=f4265c426ea0a587
 wire get_changes calls=2 digest=833c165f15243ccb
-wire get_components_list calls=3 digest=592d3433681ed18d
-wire get_console calls=50 digest=9314db325d4c030f
+wire get_console_logs calls=52 digest=acb6885fca81f6d4
 wire get_enabled_tools calls=1 digest=2b94a056458a223e
 wire get_frame_stats calls=2 digest=d1bd76ee36c7cf8d
 wire get_memory calls=3 digest=b33ec5d91be7fa20
@@ -374,6 +374,7 @@ wire get_test_count calls=1 digest=af38607c979dc836
 wire get_unity_events calls=3 digest=b2a99cf7746603ee
 wire invoke_method calls=14 digest=06c6249cd6b262b0
 wire lint_ugui calls=3 digest=0ab04ee8587008ca
+wire list_components calls=3 digest=ab7d9c2cba5ec761
 wire list_events calls=8 digest=5b35849cee364af2
 wire manage_component calls=8 digest=8fc441af791b0611
 wire material calls=62 digest=d743caae779d3870
@@ -388,8 +389,9 @@ wire project_settings calls=50 digest=1dbfae82da617289
 wire query_state calls=2 digest=a50a385702ae9b68
 wire recompile calls=1 digest=6532b09d2420c23a
 wire references calls=52 digest=788d384473a0e825
-wire rename_object calls=4 digest=1c04484384f0db93
+wire rename_node calls=4 digest=65ba497aea98c9bf
 wire render_analyze calls=44 digest=f95ea4f8a2ddf8b7
+wire reparent_node calls=12 digest=542765256fa824ce
 wire resolve_scene_refs calls=6 digest=df37bd7ea9f73772
 wire runtime_snapshot calls=26 digest=cfcf7d3434358678
 wire scan_scene calls=1 digest=a737fa6df4491083
@@ -401,7 +403,6 @@ wire search_scene calls=38 digest=686bdd754b3ed19e
 wire serialized_field_rename_audit calls=19 digest=bc181afc3ed207bf
 wire set_active calls=4 digest=7e4a0d0404aa58f6
 wire set_material calls=12 digest=d32ee9e3bb6dbf2f
-wire set_parent calls=12 digest=d4621c2fa9316f2a
 wire set_property_delta calls=15 digest=fcdeecf7273bcfc6
 wire set_rect calls=56 digest=00522add390f7228
 wire set_sibling_index calls=6 digest=7c33ab85f1f8a8a9
@@ -411,7 +412,7 @@ wire timeline calls=77 digest=2e1fd2f72a132e53
 wire transfer_object calls=37 digest=4c1925d2ed5253aa
 wire uitk_element calls=62 digest=019f4620d4cfc208
 wire uitk_file calls=71 digest=f20f06a46f95e62b
-wire undo_last calls=4 digest=b60c83e0b5bec8e4
+wire undo calls=4 digest=7ac5d35893c21a07
 wire unwire_event calls=22 digest=32c4599693ed463c
 wire validate_playtest_aliases calls=9 digest=d0b1c91e9f5c2439
 wire validate_references calls=27 digest=e210e6f415719f18

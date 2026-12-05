@@ -12,27 +12,27 @@ from unity_mcp.middleware_guards import _is_batch_readonly
 # ─── Feature 1: Retry Watchdog ────────────────────────────────────────────────
 
 def test_retry_watchdog_allows_first_call(mw):
-    result = mw.check_retry("get_hierarchy", {})
+    result = mw.check_retry("get_scene_tree", {})
     assert result is None
 
 
 def test_retry_watchdog_allows_different_calls(mw):
-    mw.check_retry("get_hierarchy", {})
+    mw.check_retry("get_scene_tree", {})
     result = mw.check_retry("get_component", {"path": "/A"})
     assert result is None
 
 
 def test_retry_watchdog_blocks_duplicate(mw):
-    # Use write cmd — read cmds (get_hierarchy) are never blocked by design
-    mw.check_retry("set_property", {"path": "/A", "prop": "x", "value": "1"})
-    result = mw.check_retry("set_property", {"path": "/A", "prop": "x", "value": "1"})
+    # Use write cmd — read cmds (get_scene_tree) are never blocked by design
+    mw.check_retry("set_component_property", {"path": "/A", "prop": "x", "value": "1"})
+    result = mw.check_retry("set_component_property", {"path": "/A", "prop": "x", "value": "1"})
     assert "RETRY" in result
 
 
 def test_retry_watchdog_allows_same_cmd_different_args(mw):
     # Use write cmd — read cmds are never blocked
-    mw.check_retry("set_property", {"path": "/A"})
-    result = mw.check_retry("set_property", {"path": "/B"})
+    mw.check_retry("set_component_property", {"path": "/A"})
+    result = mw.check_retry("set_component_property", {"path": "/B"})
     assert result is None
 
 
@@ -40,71 +40,71 @@ def test_retry_watchdog_allows_same_cmd_different_args(mw):
 
 def test_confidence_appended_to_response(mw):
     # Fresh mw has confidence 1.0 — after a read it stays 1.0 (capped), no suffix
-    result = mw.update_confidence("get_hierarchy", {}, "some output")
+    result = mw.update_confidence("get_scene_tree", {}, "some output")
     assert "[confidence:" not in result
 
 
 def test_confidence_suffix_appears_when_low(mw):
     # 0.4 + 0.15 = 0.55 >= 0.5 → no suffix
     mw.confidence = 0.4
-    result = mw.update_confidence("get_hierarchy", {}, "data")
+    result = mw.update_confidence("get_scene_tree", {}, "data")
     assert "[confidence:" not in result
     # 0.2 - 0.08 = 0.12 < 0.5 → suffix present
     mw.confidence = 0.2
-    result = mw.update_confidence("set_property", {}, "data")
+    result = mw.update_confidence("set_component_property", {}, "data")
     assert "[confidence:" in result
 
 
 def test_confidence_decreases_on_write(mw):
     before = mw.confidence
-    mw.update_confidence("set_property", {}, "ok")
+    mw.update_confidence("set_component_property", {}, "ok")
     assert mw.confidence < before
 
 
 def test_confidence_increases_on_read(mw):
     mw.confidence = 0.5
-    mw.update_confidence("get_hierarchy", {}, "ok")
+    mw.update_confidence("get_scene_tree", {}, "ok")
     assert mw.confidence > 0.5
 
 
 def test_confidence_caps_at_1(mw):
     mw.confidence = 0.95
-    mw.update_confidence("get_hierarchy", {}, "ok")
+    mw.update_confidence("get_scene_tree", {}, "ok")
     assert mw.confidence <= 1.0
 
 
 def test_confidence_low_warning(mw):
     mw.confidence = 0.15  # after write: 0.15 - 0.08 = 0.07 < 0.3
-    result = mw.update_confidence("set_property", {}, "data")
+    result = mw.update_confidence("set_component_property", {}, "data")
     assert "LOW CONFIDENCE" in result
 
 
 # ─── Feature 3: Taint Tracking ───────────────────────────────────────────────
 
 def test_taint_warns_unverified_reference(mw):
-    result = mw.check_taint("set_property", {"path": "/A", "component": "C", "prop": "targetReference", "value": "/Enemy"})
+    result = mw.check_taint("set_component_property", {"path": "/A", "component": "C", "prop": "targetReference", "value": "/Enemy"})
     assert "TAINT" in result
 
 
 def test_taint_allows_verified_value(mw):
     mw.record_read("get_component", {"path": "/Enemy"}, "Enemy component data")
-    result = mw.check_taint("set_property", {"path": "/A", "component": "C", "prop": "targetReference", "value": "/Enemy"})
+    result = mw.check_taint("set_component_property", {"path": "/A", "component": "C", "prop": "targetReference", "value": "/Enemy"})
     assert result is None
 
 
 def test_taint_ignores_non_reference_prop(mw):
-    result = mw.check_taint("set_property", {"path": "/A", "component": "C", "prop": "speed", "value": "5"})
+    result = mw.check_taint("set_component_property", {"path": "/A", "component": "C", "prop": "speed", "value": "5"})
     assert result is None
 
 
 def test_taint_allows_hash_ref(mw):
-    result = mw.check_taint("set_property", {"path": "/A", "component": "C", "prop": "targetReference", "value": "#abc123"})
+    result = mw.check_taint("set_component_property", {"path": "/A", "component": "C", "prop": "targetReference", "value": "#abc123"})
     assert result is None
 
 
 def test_taint_allows_ampersand_ref(mw):
     """&ref values (new short-ID format) should bypass taint check."""
-    result = mw.check_taint("set_property", {"path": "/A", "component": "C", "prop": "targetReference", "value": "&abc123"})
+    result = mw.check_taint("set_component_property", {"path": "/A", "component": "C", "prop": "targetReference", "value": "&abc123"})
     assert result is None
 
 
@@ -113,7 +113,7 @@ def test_taint_allows_ampersand_ref(mw):
 async def test_state_injection_every_10_calls(mw):
     fake_send = AsyncMock(return_value="HierarchyData")
     mw.call_count = 10  # pipeline already incremented; maybe_inject_state checks, not increments
-    result = await mw.maybe_inject_state(fake_send, "original result", "set_property")
+    result = await mw.maybe_inject_state(fake_send, "original result", "set_component_property")
     assert "AUTO STATE" in result
     assert "HierarchyData" in result
 
@@ -123,20 +123,20 @@ async def test_auto_state_staleness_gate(mw):
     fake_send = AsyncMock(return_value="H")
     mw.call_count = 10  # pipeline already incremented
     mw._last_hierarchy_call = 0
-    await mw.maybe_inject_state(fake_send, "r", "set_property")
+    await mw.maybe_inject_state(fake_send, "r", "set_component_property")
     assert mw._last_hierarchy_call == 10
     fake_send.reset_mock()
     # second injection: call_count=20, gap=20-10=10 > 5
     mw.call_count = 20
-    await mw.maybe_inject_state(fake_send, "r", "set_property")
+    await mw.maybe_inject_state(fake_send, "r", "set_component_property")
     assert mw._last_hierarchy_call == 20
     fake_send.assert_called_once()
 
 
 async def test_auto_state_skipped_when_recent(mw):
-    """Auto-inject skipped when organic get_hierarchy was within last 5 calls.
+    """Auto-inject skipped when organic get_scene_tree was within last 5 calls.
 
-    Drives a real get_hierarchy through wrapped() to set _last_hierarchy_call,
+    Drives a real get_scene_tree through wrapped() to set _last_hierarchy_call,
     then triggers the % 10 boundary — gap is <= 5 so injection must NOT fire.
     """
     call_log: list[str] = []
@@ -148,11 +148,11 @@ async def test_auto_state_skipped_when_recent(mw):
     mw = Middleware()
     wrapped = wrap_send(fake_send, mw)
 
-    # Push 7 calls so call_count reaches 7; one of them is get_hierarchy (organic)
+    # Push 7 calls so call_count reaches 7; one of them is get_scene_tree (organic)
     for _ in range(6):
         await wrapped("get_component", {"path": "/A", "type": "T"})
-    # Organic get_hierarchy at call_count=7
-    await wrapped("get_hierarchy", {})
+    # Organic get_scene_tree at call_count=7
+    await wrapped("get_scene_tree", {})
     # _last_hierarchy_call is now 7
 
     # Push 3 more to reach call_count=10 (% 10 boundary)
@@ -161,14 +161,14 @@ async def test_auto_state_skipped_when_recent(mw):
     for _ in range(3):
         await wrapped("get_component", {"path": "/A", "type": "T"})
 
-    # get_hierarchy must NOT appear in call_log (no auto-injection)
-    assert "get_hierarchy" not in call_log, (
+    # get_scene_tree must NOT appear in call_log (no auto-injection)
+    assert "get_scene_tree" not in call_log, (
         f"Auto-inject fired despite recent organic hierarchy (gap<=5). calls: {call_log}"
     )
 
 
 async def test_auto_state_organic_hierarchy_suppresses_injection(mw):
-    """Organic get_hierarchy within 5 calls before a % 10 boundary skips auto-inject."""
+    """Organic get_scene_tree within 5 calls before a % 10 boundary skips auto-inject."""
     call_log: list[str] = []
 
     async def fake_send(cmd, args, timeout=30.0):
@@ -182,15 +182,15 @@ async def test_auto_state_organic_hierarchy_suppresses_injection(mw):
     for _ in range(48):
         await wrapped("get_component", {"path": "/A", "type": "T"})
 
-    # Organic get_hierarchy at call 49
+    # Organic get_scene_tree at call 49
     call_log.clear()
-    await wrapped("get_hierarchy", {})
+    await wrapped("get_scene_tree", {})
     assert mw2._last_hierarchy_call == 49
 
     # Call 50 hits % 10; gap = 50 - 49 = 1, not > 5 → no auto-inject
     call_log.clear()
     await wrapped("get_component", {"path": "/A", "type": "T"})
-    assert "get_hierarchy" not in call_log
+    assert "get_scene_tree" not in call_log
 
 
 def test_reset_session_clears_hierarchy_call_counter(mw):
@@ -212,7 +212,7 @@ async def test_auto_state_skips_read_cmds(mw):
     fake_send = AsyncMock(return_value="HierarchyData")
     mw.call_count = 10
     mw._last_hierarchy_call = 0
-    for read_cmd in ("get_hierarchy", "get_component", "get_compile_errors", "screenshot"):
+    for read_cmd in ("get_scene_tree", "get_component", "get_compile_errors", "screenshot"):
         result = await mw.maybe_inject_state(fake_send, "original", read_cmd)
         assert "AUTO STATE" not in result, f"AUTO STATE fired on read cmd '{read_cmd}'"
     fake_send.assert_not_called()
@@ -223,7 +223,7 @@ async def test_auto_state_fires_on_write_cmds(mw):
     fake_send = AsyncMock(return_value="HierarchyData")
     mw.call_count = 10
     mw._last_hierarchy_call = 0
-    result = await mw.maybe_inject_state(fake_send, "original", "set_property")
+    result = await mw.maybe_inject_state(fake_send, "original", "set_component_property")
     assert "AUTO STATE" in result
     fake_send.assert_called_once()
 
@@ -234,7 +234,7 @@ async def test_auto_state_skips_readonly_batch(mw):
     mw.call_count = 10
     mw._last_hierarchy_call = 0
     cmds = "diagnose\nscene_health\nvalidate_references\nresolve_scene_refs"
-    result = await mw.maybe_inject_state(fake_send, "original", "batch", {"commands": cmds})
+    result = await mw.maybe_inject_state(fake_send, "original", "execute_batch", {"commands": cmds})
     assert "AUTO STATE" not in result
     fake_send.assert_not_called()
 
@@ -282,7 +282,7 @@ async def test_auto_state_still_injected_for_other_writes(mw):
     fake_send = AsyncMock(return_value="HierarchyData")
     mw.call_count = 10
     mw._last_hierarchy_call = 0
-    result = await mw.maybe_inject_state(fake_send, "original", "set_property", {})
+    result = await mw.maybe_inject_state(fake_send, "original", "set_component_property", {})
     assert "AUTO STATE" in result
     fake_send.assert_called_once()
 
@@ -306,28 +306,28 @@ def test_path_cache_empty_allows_all(mw):
 def test_path_cache_updated_on_hierarchy(mw):
     # Real Unity format: scene name at depth 0, objects at depth 1+
     hierarchy = "SampleScene\n├─ Main Camera &1\n├─ Player &2\n└─ Enemy &3"
-    mw.update_path_cache("get_hierarchy", hierarchy)
+    mw.update_path_cache("get_scene_tree", hierarchy)
     assert "/Player" in mw.known_paths
     assert "/Enemy" in mw.known_paths
 
 
 def test_path_cache_warns_unknown_path(mw):
     hierarchy = "SampleScene\n├─ Player &1"
-    mw.update_path_cache("get_hierarchy", hierarchy)
+    mw.update_path_cache("get_scene_tree", hierarchy)
     result = mw.validate_path("/NonExistent")
     assert "PATH WARNING" in result
 
 
 def test_path_cache_allows_known_path(mw):
     hierarchy = "SampleScene\n├─ Player &1"
-    mw.update_path_cache("get_hierarchy", hierarchy)
+    mw.update_path_cache("get_scene_tree", hierarchy)
     result = mw.validate_path("/Player")
     assert result is None
 
 
 def test_path_cache_allows_ref_syntax(mw):
     hierarchy = "SampleScene\n├─ Player &1"
-    mw.update_path_cache("get_hierarchy", hierarchy)
+    mw.update_path_cache("get_scene_tree", hierarchy)
     result = mw.validate_path("$ref:abc")
     assert result is None
 
@@ -335,26 +335,26 @@ def test_path_cache_allows_ref_syntax(mw):
 # ─── Feature 6: Dead Write Elimination ───────────────────────────────────────
 
 def test_dead_write_warns_overwrite(mw):
-    mw.check_dead_write("set_property", {"path": "/A", "component": "C", "prop": "x", "value": "1"})
-    result = mw.check_dead_write("set_property", {"path": "/A", "component": "C", "prop": "x", "value": "2"})
+    mw.check_dead_write("set_component_property", {"path": "/A", "component": "C", "prop": "x", "value": "1"})
+    result = mw.check_dead_write("set_component_property", {"path": "/A", "component": "C", "prop": "x", "value": "2"})
     assert "OVERWRITE" in result
 
 
 def test_dead_write_no_warn_first_time(mw):
-    result = mw.check_dead_write("set_property", {"path": "/A", "component": "C", "prop": "x", "value": "1"})
+    result = mw.check_dead_write("set_component_property", {"path": "/A", "component": "C", "prop": "x", "value": "1"})
     assert result is None
 
 
 def test_dead_write_cleared_on_read(mw):
-    mw.check_dead_write("set_property", {"path": "/A", "component": "C", "prop": "x", "value": "1"})
+    mw.check_dead_write("set_component_property", {"path": "/A", "component": "C", "prop": "x", "value": "1"})
     mw.clear_write_on_read("get_component", {"path": "/A"})
-    result = mw.check_dead_write("set_property", {"path": "/A", "component": "C", "prop": "x", "value": "2"})
+    result = mw.check_dead_write("set_component_property", {"path": "/A", "component": "C", "prop": "x", "value": "2"})
     assert result is None
 
 
 def test_dead_write_different_prop_no_warn(mw):
-    mw.check_dead_write("set_property", {"path": "/A", "component": "C", "prop": "x", "value": "1"})
-    result = mw.check_dead_write("set_property", {"path": "/A", "component": "C", "prop": "y", "value": "5"})
+    mw.check_dead_write("set_component_property", {"path": "/A", "component": "C", "prop": "x", "value": "1"})
+    result = mw.check_dead_write("set_component_property", {"path": "/A", "component": "C", "prop": "y", "value": "5"})
     assert result is None
 
 
@@ -406,7 +406,7 @@ async def test_wrap_send_circuit_open_returns_error():
 
     fake_send = AsyncMock(return_value="ok")
     wrapped = wrap_send(fake_send, mw)
-    result = await wrapped("get_hierarchy", {})
+    result = await wrapped("get_scene_tree", {})
     assert "circuit" in result.lower()
     fake_send.assert_not_called()
 
@@ -415,7 +415,7 @@ async def test_wrap_send_circuit_records_success():
     mw = Middleware()
     fake_send = AsyncMock(return_value="hierarchy data")
     wrapped = wrap_send(fake_send, mw)
-    await wrapped("get_hierarchy", {})
+    await wrapped("get_scene_tree", {})
     assert mw.circuit.failures == 0
     assert mw.circuit.get_status() == "CLOSED"
 
@@ -425,7 +425,7 @@ async def test_wrap_send_circuit_records_failure():
     fake_send = AsyncMock(side_effect=ConnectionError("TCP down"))
     wrapped = wrap_send(fake_send, mw)
     with pytest.raises(ConnectionError):
-        await wrapped("get_hierarchy", {})
+        await wrapped("get_scene_tree", {})
     assert mw.circuit.failures == 1
 
 
@@ -453,38 +453,38 @@ def test_starvation_no_warn_before_5(mw):
 # ─── Feature 5 (new): Blast Radius Tags ──────────────────────────────────────
 
 def test_blast_radius_warns_high(mw):
-    warn = mw.check_blast_radius("delete_object")
+    warn = mw.check_blast_radius("delete_node")
     assert warn is not None
     assert "BLAST RADIUS" in warn
 
 
 def test_blast_radius_silent_low(mw):
-    warn = mw.check_blast_radius("get_hierarchy")
+    warn = mw.check_blast_radius("get_scene_tree")
     assert warn is None
 
 
 def test_blast_radius_table_has_entries():
-    assert "delete_object" in BLAST_RADIUS
-    assert BLAST_RADIUS["delete_object"] >= 3
-    assert BLAST_RADIUS["get_hierarchy"] == 0
+    assert "delete_node" in BLAST_RADIUS
+    assert BLAST_RADIUS["delete_node"] >= 3
+    assert BLAST_RADIUS["get_scene_tree"] == 0
 
 
 def test_blast_radius_delete_object_is_4_scene_batch_still_3():
-    """Phase 5b: delete_object raised to 4; scene/batch stay at 3."""
-    assert BLAST_RADIUS["delete_object"] == 4
+    """Phase 5b: delete_node raised to 4; scene/batch stay at 3."""
+    assert BLAST_RADIUS["delete_node"] == 4
     assert BLAST_RADIUS["scene"] == 3
-    assert BLAST_RADIUS["batch"] == 3
+    assert BLAST_RADIUS["execute_batch"] == 3
 
 
 # ─── P2: Readonly-batch blast-radius suppression ─────────────────────────────
 
 def test_is_batch_readonly_all_reads():
-    cmds = "get_component path=Foo type=Bar\nget_hierarchy root=Foo depth=1"
+    cmds = "get_component path=Foo type=Bar\nget_scene_tree root=Foo depth=1"
     assert _is_batch_readonly(cmds) is True
 
 
 def test_is_batch_readonly_mixed():
-    cmds = "get_component path=Foo type=Bar\nset_property path=Foo prop=x value=1"
+    cmds = "get_component path=Foo type=Bar\nset_component_property path=Foo prop=x value=1"
     assert _is_batch_readonly(cmds) is False
 
 
@@ -497,37 +497,37 @@ def test_is_batch_readonly_blank_lines_only():
 
 
 def test_blast_radius_readonly_batch_no_warn(mw):
-    cmds = "get_component path=Foo type=Bar\nget_hierarchy root=Foo"
-    assert mw.check_blast_radius("batch", {"commands": cmds}) is None
+    cmds = "get_component path=Foo type=Bar\nget_scene_tree root=Foo"
+    assert mw.check_blast_radius("execute_batch", {"commands": cmds}) is None
 
 
 def test_blast_radius_resolve_scene_refs_batch_no_warn(mw):
     """resolve_scene_refs is read-only — a batch of verify tools must not warn."""
     cmds = "diagnose\nscene_health\nvalidate_references\nresolve_scene_refs"
-    assert mw.check_blast_radius("batch", {"commands": cmds}) is None
+    assert mw.check_blast_radius("execute_batch", {"commands": cmds}) is None
 
 
 def test_blast_radius_write_batch_warns(mw):
-    """High-blast write (delete_object=4) in batch must still warn."""
-    cmds = "delete_object path=Foo"
-    assert mw.check_blast_radius("batch", {"commands": cmds}) is not None
+    """High-blast write (delete_node=4) in batch must still warn."""
+    cmds = "delete_node path=Foo"
+    assert mw.check_blast_radius("execute_batch", {"commands": cmds}) is not None
 
 
 def test_blast_radius_low_write_batch_no_warn(mw):
-    """Low-blast write (set_property=1) in batch does NOT warn."""
-    cmds = "set_property path=Foo prop=x value=1"
-    assert mw.check_blast_radius("batch", {"commands": cmds}) is None
+    """Low-blast write (set_component_property=1) in batch does NOT warn."""
+    cmds = "set_component_property path=Foo prop=x value=1"
+    assert mw.check_blast_radius("execute_batch", {"commands": cmds}) is None
 
 
 def test_blast_radius_no_args_still_warns(mw):
     # backward compat: batch without args → conservative, warns
-    assert mw.check_blast_radius("batch") is not None
+    assert mw.check_blast_radius("execute_batch") is not None
 
 
 def test_verification_readonly_batch_no_count(mw):
     cmds = "get_component path=Foo type=Bar"
     before = mw._mutation_count
-    mw.check_verification_needed("batch", {"commands": cmds})
+    mw.check_verification_needed("execute_batch", {"commands": cmds})
     assert mw._mutation_count == before
 
 
@@ -537,14 +537,14 @@ def test_screenshot_does_not_advance_scene_mutation_checkpoint(mw):
     assert mw.check_verification_needed("screenshot", {}) is None
     assert mw._mutation_count == 9
 
-    result = mw.check_verification_needed("set_property", {})
+    result = mw.check_verification_needed("set_component_property", {})
     assert "VERIFICATION" in result
     assert mw._mutation_count == 10
 
 
 def test_run_playtest_is_not_scene_neutral(mw):
     """C03a: Edit-mode MCP steps inside run_playtest genuinely mutate scene
-    state (C03 wired MCP create_object/set_property through
+    state (C03 wired MCP create_node/set_component_property through
     CommandRouter.ProcessAsync), so the mutation-count nudge must count it —
     unlike screenshot, which stays neutral.
     """
@@ -556,7 +556,7 @@ def test_run_playtest_is_not_scene_neutral(mw):
 
 def test_transition_readonly_batch_resets_consecutive_writes(mw):
     mw._consecutive_writes = 2
-    mw.transition("batch", {"commands": "get_component path=Foo type=Bar"})
+    mw.transition("execute_batch", {"commands": "get_component path=Foo type=Bar"})
     assert mw._consecutive_writes == 0
 
 
@@ -565,7 +565,7 @@ def test_screenshot_resets_scene_write_sequence_without_counting_as_write(mw):
     assert mw.transition("screenshot", {}) is None
     assert mw._consecutive_writes == 0
 
-    assert mw.transition("set_property", {}) is None
+    assert mw.transition("set_component_property", {}) is None
     assert mw._consecutive_writes == 1
 
 
@@ -573,20 +573,20 @@ def test_screenshot_resets_scene_write_sequence_without_counting_as_write(mw):
 
 def test_verification_checkpoint_every_10(mw):
     for _ in range(9):
-        mw.check_verification_needed("set_property")
-    result = mw.check_verification_needed("set_property")
+        mw.check_verification_needed("set_component_property")
+    result = mw.check_verification_needed("set_component_property")
     assert "VERIFICATION" in result
 
 
 def test_verification_no_warn_before_10(mw):
     for _ in range(9):
-        result = mw.check_verification_needed("set_property")
+        result = mw.check_verification_needed("set_component_property")
     assert result is None
 
 
 def test_verification_only_counts_writes(mw):
     for _ in range(5):
-        result = mw.check_verification_needed("get_hierarchy")
+        result = mw.check_verification_needed("get_scene_tree")
     assert result is None
 
 
@@ -605,17 +605,17 @@ def test_alive_check_stale_false(mw):
 # ─── Feature 12: Workflow Phase FSM ──────────────────────────────────────────
 
 def test_workflow_fsm_warns_after_3_writes(mw):
-    mw.transition("set_property")
-    mw.transition("set_property")
-    result = mw.transition("set_property")
+    mw.transition("set_component_property")
+    mw.transition("set_component_property")
+    result = mw.transition("set_component_property")
     assert "write" in result.lower() or "verif" in result.lower()
 
 
 def test_workflow_fsm_resets_on_read(mw):
-    mw.transition("set_property")
-    mw.transition("set_property")
-    mw.transition("get_hierarchy")  # read resets counter
-    result = mw.transition("set_property")
+    mw.transition("set_component_property")
+    mw.transition("set_component_property")
+    mw.transition("get_scene_tree")  # read resets counter
+    result = mw.transition("set_component_property")
     assert result is None
 
 
@@ -635,12 +635,12 @@ async def test_wrap_send_strips_defaults_for_get_component():
 
 
 async def test_wrap_send_no_strip_for_hierarchy():
-    """get_hierarchy NOT in _STRIP_CMDS — drag:0 kept."""
+    """get_scene_tree NOT in _STRIP_CMDS — drag:0 kept."""
     raw = "SampleScene\nRigidbody drag: 0\n"
     mw = Middleware()
     fake_send = AsyncMock(return_value=raw)
     wrapped = wrap_send(fake_send, mw)
-    result = await wrapped("get_hierarchy", {})
+    result = await wrapped("get_scene_tree", {})
     assert "drag: 0" in result
 
 
@@ -676,7 +676,7 @@ def test_last_writes_bounded():
     """_last_writes must not exceed 128 entries."""
     mw = Middleware()
     for i in range(200):
-        mw.check_dead_write("set_property", {"path": f"/Obj{i}", "component": "T", "prop": f"p{i}", "value": "v"})
+        mw.check_dead_write("set_component_property", {"path": f"/Obj{i}", "component": "T", "prop": f"p{i}", "value": "v"})
     assert len(mw._last_writes) <= 128
 
 
@@ -780,9 +780,9 @@ async def test_circuit_stays_closed_on_concurrent_success():
 
     wrapped = wrap_send(succeed, mw)
     results = await asyncio.gather(
-        wrapped("get_hierarchy", {}),
-        wrapped("get_hierarchy", {}),
-        wrapped("get_hierarchy", {}),
+        wrapped("get_scene_tree", {}),
+        wrapped("get_scene_tree", {}),
+        wrapped("get_scene_tree", {}),
     )
     circuit_open_responses = [r for r in results if "Circuit OPEN" in r or "circuit" in r.lower()]
     assert circuit_open_responses == [], (
@@ -857,9 +857,9 @@ def test_cache_components_removes_on_manage_component_remove(mw):
 
 
 def test_cache_components_clears_on_delete_object(mw):
-    """cache_components must remove the path from cache on delete_object."""
+    """cache_components must remove the path from cache on delete_node."""
     mw._component_cache["/Cube"] = {"Transform"}
-    mw.cache_components("delete_object", {"path": "/Cube"}, "ok: deleted")
+    mw.cache_components("delete_node", {"path": "/Cube"}, "ok: deleted")
     assert "/Cube" not in mw._component_cache
 
 
@@ -867,29 +867,29 @@ def test_cache_components_clears_on_delete_object(mw):
 
 def test_error_dedup_first_occurrence_returns_full_message(mw):
     """F16: first occurrence of an error must return full message."""
-    result = mw.dedup_error("set_property", "Error: path not found")
+    result = mw.dedup_error("set_component_property", "Error: path not found")
     assert result == "Error: path not found"
 
 
 def test_error_dedup_second_identical_error_returns_repeated_form(mw):
     """F16: second identical error must return collapsed '(repeated 2x)' form."""
-    mw.dedup_error("set_property", "Error: path not found")
-    result = mw.dedup_error("set_property", "Error: path not found")
+    mw.dedup_error("set_component_property", "Error: path not found")
+    result = mw.dedup_error("set_component_property", "Error: path not found")
     assert result.startswith("(repeated 2x)")
 
 
 def test_error_dedup_same_text_different_cmd_not_collapsed(mw):
     """F16: same error text for different cmd must NOT be collapsed."""
-    mw.dedup_error("set_property", "Error: path not found")
-    result = mw.dedup_error("create_object", "Error: path not found")
+    mw.dedup_error("set_component_property", "Error: path not found")
+    result = mw.dedup_error("create_node", "Error: path not found")
     assert not result.startswith("(repeated")
 
 
 def test_error_dedup_cleared_on_reset_session(mw):
     """F16: _error_dedup must be cleared on reset_session."""
-    mw.dedup_error("set_property", "Error: path not found")
+    mw.dedup_error("set_component_property", "Error: path not found")
     mw.reset_session()
-    result = mw.dedup_error("set_property", "Error: path not found")
+    result = mw.dedup_error("set_component_property", "Error: path not found")
     assert result == "Error: path not found"
 
 
@@ -903,8 +903,8 @@ async def test_error_dedup_ignores_success_payload_containing_error_substring():
         return {"ok": True, "data": payload}
 
     wrapped = wrap_send(send_fn, mw)
-    r1 = await wrapped("get_console", {})
-    r2 = await wrapped("get_console", {})
+    r1 = await wrapped("get_console_logs", {})
+    r2 = await wrapped("get_console_logs", {})
     assert "Player spawned" in r1 and "Player spawned" in r2
     assert not r2.startswith("(repeated")
 
@@ -922,7 +922,7 @@ def test_error_dedup_long_errors_differing_past_char80_are_distinct(mw):
 def test_error_dedup_dict_stays_bounded_over_long_session(mw):
     """F16: _error_dedup must stay bounded (no unbounded growth)."""
     for i in range(400):
-        mw.dedup_error("set_property", f"Error #{i}")
+        mw.dedup_error("set_component_property", f"Error #{i}")
     assert len(mw._error_dedup) <= 256
 
 
@@ -938,7 +938,7 @@ async def test_lesson_recorder_classifies_by_ok_flag_not_error_substring():
 
     wrapped = wrap_send(send_fn, mw)
     for _ in range(4):
-        await wrapped("get_console", {"level": "Error"})
+        await wrapped("get_console_logs", {"level": "Error"})
     assert mw.recorder._recent_fails == {}
 
 
@@ -1061,7 +1061,7 @@ async def test_non_cacheable_write_blocked_when_circuit_open():
         return {"ok": True, "data": "ok"}
 
     wrapped = wrap_send(send_fn, mw)
-    result = await wrapped("set_property", {"path": "/Cube", "component": "Transform", "prop": "x", "value": "1"})
+    result = await wrapped("set_component_property", {"path": "/Cube", "component": "Transform", "prop": "x", "value": "1"})
     assert "Circuit OPEN" in result
 
 
@@ -1158,7 +1158,7 @@ async def test_write_command_drops_negative_path_cache():
         return {"ok": True, "data": "created"}
 
     wrapped = wrap_send(send_fn, mw)
-    await wrapped("create_object", {"name": "Ghost"})
+    await wrapped("create_node", {"name": "Ghost"})
     assert mw._negative_path_cache == {}
 
 
@@ -1205,7 +1205,7 @@ def _seed_scene_caches(mw) -> dict:
     mw._last_hierarchy_full = "Cube &1"
     mw._negative_path_cache = {"/Ghost": time_mod.monotonic() + 999}
     mw._component_cache["/Cube"] = {"Transform"}
-    mw.update_path_cache("get_hierarchy", "Ghost &1\n")  # L02a: known_paths/path_to_scene
+    mw.update_path_cache("get_scene_tree", "Ghost &1\n")  # L02a: known_paths/path_to_scene
     return component_args
 
 
@@ -1325,7 +1325,7 @@ async def test_ordinary_write_exception_does_not_use_playtest_fencing():
 
     wrapped = wrap_send(send_fn, mw)
     with pytest.raises(ConnectionError):
-        await wrapped("create_object", {"name": "Ghost"})
+        await wrapped("create_node", {"name": "Ghost"})
 
     assert mw._scene_generation == generation_before
 
@@ -1350,10 +1350,10 @@ async def test_force_scene_invalidate_flag_invalidates_without_terminal_text():
 
 
 async def test_find_objects_stale_positive_path_cleared_after_playtest():
-    """L02a: known_paths must not let find_objects skip the wire for a path
+    """L02a: known_paths must not let find_nodes skip the wire for a path
     that a terminal playtest may have just deleted."""
     mw = Middleware()
-    mw.update_path_cache("get_hierarchy", "Ghost &1\n")
+    mw.update_path_cache("get_scene_tree", "Ghost &1\n")
 
     wire_calls = []
 
@@ -1361,15 +1361,15 @@ async def test_find_objects_stale_positive_path_cleared_after_playtest():
         wire_calls.append(cmd)
         if cmd == "run_playtest":
             return {"ok": True, "data": "PLAYTEST: 1/1 (0.1s) OK"}
-        if cmd == "find_objects":
+        if cmd == "find_nodes":
             return {"ok": True, "data": "not found: Ghost"}
         raise AssertionError(f"unexpected cmd: {cmd}")
 
     wrapped = wrap_send(send_fn, mw)
     await wrapped("run_playtest", {"script": "DELETE /Ghost"})
-    result = await wrapped("find_objects", {"name": "Ghost"})
+    result = await wrapped("find_nodes", {"name": "Ghost"})
 
-    assert "find_objects" in wire_calls, "must not be served from stale known_paths"
+    assert "find_nodes" in wire_calls, "must not be served from stale known_paths"
     assert "not found" in result
 
 
@@ -1416,8 +1416,8 @@ async def test_transition_still_treats_run_playtest_as_neutral_write():
     """F2 #10: this PR must not touch transition()'s advisory-guard semantics
     (SCENE_STATE_NEUTRAL_WRITES membership is unchanged) — regression guard."""
     mw = Middleware()
-    mw.transition("set_property", {})
-    mw.transition("set_property", {})
+    mw.transition("set_component_property", {})
+    mw.transition("set_component_property", {})
     assert mw._consecutive_writes == 2
 
     result = mw.transition("run_playtest", {"script": "LOG hi"})
@@ -1472,12 +1472,12 @@ def test_invalidate_component_cache_leaves_other_paths(mw):
 
 
 def test_invalidate_component_cache_clears_prefetch_by_id(mw):
-    """P-416: drops get_components_list(id=path) from PrefetchCache via invalidate_by_path."""
+    """P-416: drops list_components(id=path) from PrefetchCache via invalidate_by_path."""
     from unity_mcp.prefetch_cache import PrefetchCache
     mw._prefetch_cache = PrefetchCache()
-    mw._prefetch_cache.put("get_components_list", {"id": "/Player"}, "Transform\nRigidbody")
+    mw._prefetch_cache.put("list_components", {"id": "/Player"}, "Transform\nRigidbody")
     mw.invalidate_component_cache("/Player")
-    assert mw._prefetch_cache.get("get_components_list", {"id": "/Player"}) is None
+    assert mw._prefetch_cache.get("list_components", {"id": "/Player"}) is None
 
 
 def test_invalidate_component_cache_none_prefetch_safe(mw):

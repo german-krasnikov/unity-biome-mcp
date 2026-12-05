@@ -1,5 +1,5 @@
 # Generated from dsl/tools.biome
-# source-sha256=6de6b4caaca35bf930d6987f5702fc0a1ea4bfa2cd356e4abf9a93271f817036
+# source-sha256=9b7d54ea571406853b2abb51f21d7271956bf66a8beeaba7c994aaab4b0d1f7c
 # Edit the source, then run biome generate.
 
 PARAM_DESCRIPTIONS: dict[str, dict[str, str]] = {
@@ -41,7 +41,7 @@ PARAM_DESCRIPTIONS: dict[str, dict[str, str]] = {
     },
     'bake': {
     },
-    'batch': {
+    'execute_batch': {
         'commands': "One command per line (e.g. 'get_component path=/Player type=Transform')",
         'on_error': "Error behavior: continue (default) | stop — stop aborts remaining commands",
         'timeout': "Total timeout in seconds (default 75)",
@@ -69,9 +69,9 @@ PARAM_DESCRIPTIONS: dict[str, dict[str, str]] = {
     },
     'configure_objects': {
     },
-    'console_mark': {
+    'mark_console': {
     },
-    'create_object': {
+    'create_node': {
         'name': "Name for the new GameObject",
         'parent': "Scene path of the parent (omit = scene root)",
         'components': "Comma-separated component types to add on creation (e.g. 'Rigidbody,BoxCollider')",
@@ -88,8 +88,8 @@ PARAM_DESCRIPTIONS: dict[str, dict[str, str]] = {
     },
     'debug_physics': {
     },
-    'delete_object': {
-        'id': "Instance ID of the GameObject to delete (from get_hierarchy)",
+    'delete_node': {
+        'id': "Instance ID of the GameObject to delete (from get_scene_tree)",
         'path': "Scene path of the GameObject to delete",
         'force': "True to delete non-empty container objects without error",
     },
@@ -109,7 +109,7 @@ PARAM_DESCRIPTIONS: dict[str, dict[str, str]] = {
     },
     'export_playtest_aliases_to_defs': {
     },
-    'find_objects': {
+    'find_nodes': {
     },
     'fingerprint': {
     },
@@ -128,20 +128,20 @@ PARAM_DESCRIPTIONS: dict[str, dict[str, str]] = {
         'full': "Return raw uncompressed response (bypass distillation)",
         'compress': "Strip fields at their default value before TCP transfer — reduces response size",
     },
-    'get_components_list': {
+    'list_components': {
     },
-    'get_console': {
+    'get_console_logs': {
         'count': "Max log entries to return (default 10)",
         'level': "Filter by level: log|warning|error|exception|assert (omit = all)",
         'first': "Skip the first N entries (pagination offset)",
     },
-    'get_console_since': {
+    'get_console_logs_since': {
     },
     'get_enabled_tools': {
     },
     'get_frame_stats': {
     },
-    'get_hierarchy': {
+    'get_scene_tree': {
         'depth': "Traversal depth (default 2; increase for deeper trees)",
         'root': "Scene path to scope the hierarchy (omit = whole scene)",
         'filter': "Substring filter on GameObject name",
@@ -156,7 +156,7 @@ PARAM_DESCRIPTIONS: dict[str, dict[str, str]] = {
     },
     'get_metrics': {
     },
-    'get_object_detail': {
+    'describe_node': {
     },
     'get_schema': {
     },
@@ -218,7 +218,7 @@ PARAM_DESCRIPTIONS: dict[str, dict[str, str]] = {
     'manage_component': {
         'path': "Scene path to the GameObject",
         'type': "Component type (short: 'Button' or full namespace: 'UnityEngine.UI.Button')",
-        'action': "'add' or 'remove' — not 'enable'/'disable' (use set_property m_Enabled for that)",
+        'action': "'add' or 'remove' — not 'enable'/'disable' (use set_component_property m_Enabled for that)",
     },
     'material': {
     },
@@ -262,7 +262,7 @@ PARAM_DESCRIPTIONS: dict[str, dict[str, str]] = {
     },
     'release_smoke': {
     },
-    'rename_object': {
+    'rename_node': {
     },
     'render_analyze': {
     },
@@ -372,14 +372,14 @@ PARAM_DESCRIPTIONS: dict[str, dict[str, str]] = {
     },
     'set_material': {
     },
-    'set_parent': {
+    'reparent_node': {
         'path': "Scene path of the GameObject to reparent",
         'parent': "New parent scene path (omit or null = move to scene root)",
         'world_position_stays': "True (default) = preserve world transform; False = keep local transform relative to new parent",
     },
     'set_properties': {
     },
-    'set_property': {
+    'set_component_property': {
         'path': "Scene path to the GameObject (e.g. /Player/Body)",
         'component': "Component type (empty string = Transform)",
         'prop': "Property name as shown in Inspector (e.g. 'mass', 'localPosition.x')",
@@ -409,7 +409,7 @@ PARAM_DESCRIPTIONS: dict[str, dict[str, str]] = {
     },
     'sync_playtest_aliases_from_defs': {
     },
-    'sync_unity': {
+    'sync_compilation': {
     },
     'test_step': {
     },
@@ -431,7 +431,7 @@ PARAM_DESCRIPTIONS: dict[str, dict[str, str]] = {
         'name': "Base asset filename without extension (for <name>.uxml and <name>.uss)",
         'path': "Project asset output folder for the generated UXML/USS pair (default Assets/UI)",
     },
-    'undo_last': {
+    'undo': {
     },
     'unwire_event': {
     },

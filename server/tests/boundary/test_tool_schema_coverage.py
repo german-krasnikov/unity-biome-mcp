@@ -1,11 +1,13 @@
 """Schema coverage tests: tier1 membership, critical param presence,
 and FastMCP JSON schema contract (guards against FastMCP silently dropping params)."""
+
+from helpers import registered_tools
 import inspect
 from types import SimpleNamespace
 import pytest
 from unity_mcp.tools.gating import TIER1
 from unity_mcp.tools.objects import get_component, inspect as inspect_tool
-from unity_mcp.tools.batch import batch
+from unity_mcp.tools.batch import execute_batch as batch
 
 
 # ---------------------------------------------------------------------------
@@ -38,7 +40,7 @@ def test_validate_aliases_param_in_batch():
 def _props(tool_name: str) -> dict:
     """Return FastMCP-generated JSON Schema properties for a registered tool."""
     from unity_mcp.server import mcp
-    t = mcp._tool_manager._tools[tool_name]
+    t = registered_tools(mcp)[tool_name]
     return t.parameters.get("properties", {})
 
 
@@ -53,7 +55,7 @@ def test_fastmcp_inspect_schema_has_compress():
 
 
 def test_fastmcp_batch_schema_has_validate_aliases():
-    assert "validate_aliases" in _props("batch"), \
+    assert "validate_aliases" in _props("execute_batch"), \
         "FastMCP dropped 'validate_aliases' from batch JSON schema"
 
 
@@ -70,7 +72,7 @@ def test_fastmcp_editor_schema_has_enable():
 
 def test_fastmcp_alias_status_schema_exists():
     from unity_mcp.server import mcp
-    assert "alias_status" in mcp._tool_manager._tools, \
+    assert "alias_status" in registered_tools(mcp), \
         "alias_status not registered with FastMCP"
 
 
@@ -89,7 +91,7 @@ def test_every_core_tool_has_nonempty_properties():
 
     failures = []
     for name in sorted(_CORE_TOOLS - NO_PARAM_TOOLS):
-        t = mcp._tool_manager._tools.get(name)
+        t = registered_tools(mcp).get(name)
         if t is None:
             failures.append(f"{name}:MISSING")
         elif not t.parameters.get("properties"):
@@ -102,7 +104,7 @@ def test_resolve_tool_schema_returns_full_schema():
     """Simulate the resolve_tool_schema pipeline for a tier1 non-core tool.
 
     resolve_tool_schema reads from SchemaRegistry, which is populated from
-    mcp._tool_manager._tools[name].parameters during list_tools.
+    registered_tools(mcp)[name].parameters during list_tools.
     This test verifies the source data is present and produces real output.
     """
     from unity_mcp.server import mcp
@@ -113,7 +115,7 @@ def test_resolve_tool_schema_returns_full_schema():
     tool_name = "screenshot"
     assert tool_name in TIER1 and tool_name not in _CORE_TOOLS
 
-    t = mcp._tool_manager._tools[tool_name]
+    t = registered_tools(mcp)[tool_name]
     params = t.parameters
     assert params.get("properties"), f"{tool_name} has no properties in FastMCP schema"
 
@@ -140,7 +142,7 @@ def test_fastmcp_run_tests_schema_has_params():
 def test_fingerprint_path_is_optional():
     """P-106: fingerprint path must NOT appear in JSON schema required[]."""
     from unity_mcp.server import mcp
-    t = mcp._tool_manager._tools["fingerprint"]
+    t = registered_tools(mcp)["fingerprint"]
     required = t.parameters.get("required", [])
     assert "path" not in required, (
         "P-106: 'path' marked required in fingerprint JSON schema — must be optional"
@@ -150,7 +152,7 @@ def test_fingerprint_path_is_optional():
 def test_fingerprint_path_is_nullable_in_schema():
     """P-106: fingerprint path schema must accept null (str | None annotation)."""
     from unity_mcp.server import mcp
-    t = mcp._tool_manager._tools["fingerprint"]
+    t = registered_tools(mcp)["fingerprint"]
     path_schema = t.parameters.get("properties", {}).get("path", {})
     # FastMCP emits anyOf with null for str | None = None
     any_of = path_schema.get("anyOf", [])
@@ -189,7 +191,7 @@ def test_tier1_tools_visible_in_list_tools():
     from unity_mcp.server import mcp
     from unity_mcp.tools.gating import TIER1, filter_by_tier
 
-    registered = set(mcp._tool_manager._tools.keys())
+    registered = set(registered_tools(mcp).keys())
     tier1_registered = TIER1 & registered
 
     tools = [SimpleNamespace(name=n) for n in registered]
@@ -206,7 +208,7 @@ def test_tier1_tools_visible_in_list_tools():
 def test_schema_keep_full_includes_wave2_tools():
     """MCP091-004/012: TIER1 tools with required params must have full schemas in ListTools."""
     from unity_mcp.server_filtering import _SCHEMA_KEEP_FULL
-    for name in ("get_console_since", "scene", "await_compile", "console_mark", "screenshot"):
+    for name in ("get_console_logs_since", "scene", "await_compile", "mark_console", "screenshot"):
         assert name in _SCHEMA_KEEP_FULL, \
             f"'{name}' must be in _SCHEMA_KEEP_FULL (MCP091-004/012)"
 
@@ -227,8 +229,8 @@ def test_schema_keep_full_matches_specs():
 
 
 def test_fastmcp_get_console_since_schema_has_mark_id():
-    assert "mark_id" in _props("get_console_since"), \
-        "FastMCP must expose 'mark_id' in get_console_since schema"
+    assert "mark_id" in _props("get_console_logs_since"), \
+        "FastMCP must expose 'mark_id' in get_console_logs_since schema"
 
 
 def test_fastmcp_scene_schema_has_action():
@@ -244,7 +246,7 @@ def test_additional_properties_false_on_all_schemas():
     """After postprocessor runs, all tools with properties have additionalProperties: false."""
     from unity_mcp.server import mcp
     missing = [
-        name for name, tool in mcp._tool_manager._tools.items()
+        name for name, tool in registered_tools(mcp).items()
         if tool.parameters.get("properties")
         and tool.parameters.get("additionalProperties") is not False
     ]
@@ -255,7 +257,7 @@ def test_all_registered_tools_have_title():
     """After postprocessor hook, every registered tool must have a non-empty title."""
     from unity_mcp.server import mcp
     missing = [
-        name for name, tool in mcp._tool_manager._tools.items()
+        name for name, tool in registered_tools(mcp).items()
         if not getattr(tool, "title", None)
     ]
     assert not missing, f"Tools missing title: {sorted(missing)}"

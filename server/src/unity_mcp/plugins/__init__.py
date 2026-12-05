@@ -40,8 +40,9 @@ def _auto_gate_new_tools(mcp, before: set) -> None:
     """Any tool name added to mcp's registry during a plugin's register() call
     that the plugin did NOT self-declare via register_tools() gets auto-enrolled
     into the hidden 'plugins' category (Issue 26 — plugin tools default OFF Tier1)."""
+    from unity_mcp.plugins._atomic import _local_tools
     from unity_mcp.tools import gating
-    after = set(mcp._tool_manager._tools.keys())
+    after = {tool.name for tool in _local_tools(mcp).values()}
     new_unclaimed = (after - before) - gating._ALL_KNOWN
     if new_unclaimed:
         gating.register_tools("plugins", new_unclaimed)

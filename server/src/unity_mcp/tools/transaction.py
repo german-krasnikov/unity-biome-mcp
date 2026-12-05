@@ -8,6 +8,8 @@ import hashlib
 import re
 import time as _time
 
+from biome_editor.interfaces.verify import reference_report
+
 from ._common import bind
 from .editor_state import is_play_mode as _is_play_mode
 from .editor_state import parse_editor_field as _parse_editor_field
@@ -22,7 +24,7 @@ _plans: dict = {}  # plan_id → plan dict, TTL 600s
 # deliberately narrower than the general batch surface: every command tagged
 # atomic_scene has a direct, source-backed Unity Undo implementation and
 # changes scene state only. Asset/file commands, nested batches, and plugin
-# commands must use `batch` (and report their own partial side effects)
+# commands must use `execute_batch` (and report their own partial side effects)
 # instead of this stronger workflow.
 _ATOMIC_SCENE_COMMANDS = tagged("atomic_scene")
 
@@ -118,7 +120,7 @@ def _preflight_atomic_commands(commands: str) -> str | None:
             + ", ".join(rejected)
             + ". Allowed commands: "
             + ", ".join(sorted(_ATOMIC_SCENE_COMMANDS))
-            + ". Use batch for other commands and handle partial side effects explicitly"
+            + ". Use execute_batch for other commands and handle partial side effects explicitly"
         )
     return None
 
@@ -136,13 +138,21 @@ def _fresh_edit_mode_error(data: str | None) -> str | None:
     return None
 
 
-def _broken_reference_count(data: str) -> int | None:
+def _broken_reference_count(data: str | None) -> int | None:
     """Parse current and legacy validate_references summaries; None means unchecked."""
-    current = re.search(r"(\d+)[ \t]+ERROR\b", data or "", re.IGNORECASE)
+    data = data or ""
+    if data.lstrip().startswith("{"):
+        try:
+            return reference_report(data)["errors"]
+        except ValueError:
+            return None
+    current = re.search(r"(\d+)[ \t]+ERROR\b", data, re.IGNORECASE)
     if current:
-        missing = re.search(r"(\d+)[ \t]+MISSING\b", data or "", re.IGNORECASE)
+        # Legacy summaries listed separate MISSING counts. The later "(N missing ref(s), ...)"
+        # breakdown already contributed to ERROR, as does the canonical JSON total.
+        missing = re.search(r"(\d+)[ \t]+MISSING\b(?![ \t]+ref\(s\))", data, re.IGNORECASE)
         return int(current.group(1)) + (int(missing.group(1)) if missing else 0)
-    legacy = re.search(r"(\d+)[ \t]+broken\b", data or "", re.IGNORECASE)
+    legacy = re.search(r"(\d+)[ \t]+broken\b", data, re.IGNORECASE)
     return int(legacy.group(1)) if legacy else None
 
 
@@ -217,7 +227,7 @@ async def _execute_atomic_batch(commands: str) -> tuple[str, str]:
     """Return (state, batch_data). state ∈ {APPLIED, FAILED, ROLLED_BACK}."""
     batch_exception = False
     try:
-        batch_data = await _send("batch", {
+        batch_data = await _send("execute_batch", {
             "commands": commands,
             "atomic": "true",
             "on_error": "stop",
@@ -235,7 +245,7 @@ async def _verify_scene(plan_id: str) -> tuple[str, str, bool]:
     """Return (refs_status, console_status, verification_ok)."""
     try:
         target_path = _plans[plan_id].get("targets", "")
-        vr_args = {"path": target_path} if target_path else {}
+        vr_args = {"path": target_path or "/"}
         refs_data = await _send("validate_references", vr_args)
         broken = _broken_reference_count(refs_data)
         if broken is None:
@@ -245,7 +255,7 @@ async def _verify_scene(plan_id: str) -> tuple[str, str, bool]:
 
         plan = _plans[plan_id]
         since = max(0.0, _time.time() - plan.get("created_at", _time.time()))
-        console_data = await _send("get_console", {"level": "error,exception", "since": since})
+        console_data = await _send("get_console_logs", {"level": "error,exception", "since": since})
         console_lines = [ln for ln in console_data.splitlines() if ln.strip()]
         if len(console_lines) == 1 and console_lines[0].strip().lower() == "no logs":
             console_lines = []
@@ -296,10 +306,10 @@ async def _apply_scene_change_body(
     5. If verify: require clean references and console before save
     6. If save: save only after a successful batch and verification
     7. Return applied, verified, and saved states separately
-    Allowed commands: attach_uitk, auto_wire, autofit_collider, create_object,
-    create_ui, delete_object, manage_component, rename_object, set_active,
-    set_parent, set_property, set_property_delta, set_rect, set_sibling_index,
-    unwire_event, wire_event. Use batch for all other command types."""
+    Allowed commands: attach_uitk, auto_wire, autofit_collider, create_node,
+    create_ui, delete_node, manage_component, rename_node, set_active,
+    reparent_node, set_component_property, set_property_delta, set_rect, set_sibling_index,
+    unwire_event, wire_event. Use execute_batch for all other command types."""
     _cleanup_expired()
 
     if plan_id not in _plans:

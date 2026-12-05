@@ -9,7 +9,7 @@ aggregate tool when it already represents the intent.
 1. One operation: call the typed tool.
 2. Repeated same-shape read: use `inspect`.
 3. Multi-object create/configure: use `setup_objects` or `configure_objects`.
-4. Compatible low-level commands: use `batch`.
+4. Compatible low-level commands: use `execute_batch`.
 5. Tests, playtests, screenshots, waits, prompts, and Python orchestrators:
    keep them as standalone typed calls.
 
@@ -31,10 +31,10 @@ configure_objects(config="""
 ```
 
 ```text
-batch(
+execute_batch(
   commands="""
-create_object name=Marker primitive=Sphere
-set_property path=/Marker component=Transform prop=m_LocalScale value=(0.25,0.25,0.25)
+create_node name=Marker primitive=Sphere
+set_component_property path=/Marker component=Transform prop=m_LocalScale value=(0.25,0.25,0.25)
 get_component path=/Marker type=Transform
 """,
   on_error="stop",
@@ -48,20 +48,20 @@ It does not revert filesystem side effects from `execute_code`.
 ## Bad
 
 ```text
-batch(commands="run_tests mode=EditMode\nscreenshot")
+execute_batch(commands="run_tests mode=EditMode\nscreenshot")
 ```
 
 Both commands use special execution paths. Use `run_tests_wait(...)` and
 `screenshot(...)` as separate calls.
 
 ```text
-batch(commands="configure_objects config=...")
+execute_batch(commands="configure_objects config=...")
 ```
 
 `configure_objects` is an aggregate Python tool and must be called directly.
 
 ```text
-batch(commands="set_property ...", validate_aliases=True)
+execute_batch(commands="set_component_property ...", validate_aliases=True)
 ```
 
 `validate_aliases=True` validates and executes nothing. Run validation first,
@@ -85,8 +85,8 @@ save_skill(
   name="place_marker",
   description="Create and scale one scene marker.",
   code="""
-create_object name=${name} primitive=Sphere parent=${parent}
-set_property path=${parent}/${name} component=Transform prop=m_LocalScale value=${scale}
+create_node name=${name} primitive=Sphere parent=${parent}
+set_component_property path=${parent}/${name} component=Transform prop=m_LocalScale value=${scale}
 get_component path=${parent}/${name} type=Transform
 """
 )

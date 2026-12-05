@@ -17,7 +17,7 @@ async def test_scene_brief_injected_on_first_non_meta_call():
 
     send_fn = AsyncMock(return_value="hierarchy_data")
     wrapped = wrap_send(send_fn, mw)
-    result = await wrapped("get_hierarchy", {})
+    result = await wrapped("get_scene_tree", {})
 
     assert "SCENE CONTEXT" in result
     assert "5 objects, stopped" in result
@@ -37,7 +37,7 @@ async def test_scene_brief_not_injected_on_second_call():
 
     send_fn = AsyncMock(return_value="result")
     wrapped = wrap_send(send_fn, mw)
-    result = await wrapped("get_hierarchy", {})
+    result = await wrapped("get_scene_tree", {})
 
     assert "SCENE CONTEXT" not in result
 
@@ -49,5 +49,5 @@ async def test_scene_brief_none_no_injection():
 
     send_fn = AsyncMock(return_value="result")
     wrapped = wrap_send(send_fn, mw)
-    result = await wrapped("get_hierarchy", {})
+    result = await wrapped("get_scene_tree", {})
     assert "SCENE CONTEXT" not in result

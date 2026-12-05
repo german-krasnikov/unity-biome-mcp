@@ -12,10 +12,10 @@ _EDIT_MODE_STATE = "playing:False\npaused:False\ncompiling:False"
 
 async def _default_send(cmd, args, **kw):
     if cmd == "get_compile_errors": return "compile clean"
-    if cmd == "get_console": return ""
+    if cmd == "get_console_logs": return ""
     if cmd == "resolve_scene_refs": return "OK\t$target\t/Path"
     if cmd == "checkpoint": return "cp_abc123"
-    if cmd == "batch": return "ok:3"
+    if cmd == "execute_batch": return "ok:3"
     if cmd == "validate_references": return "0 broken"
     if cmd == "scene": return "saved"
     if cmd == "editor": return _EDIT_MODE_STATE
@@ -64,7 +64,7 @@ class TestSceneChangePlan:
     async def test_target_miss(self, monkeypatch):
         async def miss_send(cmd, args, **kw):
             if cmd == "get_compile_errors": return "compile clean"
-            if cmd == "get_console": return ""
+            if cmd == "get_console_logs": return ""
             if cmd == "resolve_scene_refs": return "MISS\t$missing_ref\tnot found"
             if cmd == "checkpoint": return "cp_abc"
             return ""
@@ -79,7 +79,7 @@ class TestSceneChangePlan:
         """C# sentinel 'No compilation errors' must not block plan creation."""
         async def cs_send(cmd, args, **kw):
             if cmd == "get_compile_errors": return "No compilation errors"
-            if cmd == "get_console": return ""
+            if cmd == "get_console_logs": return ""
             if cmd == "checkpoint": return "cp_ok"
             return ""
         monkeypatch.setattr(tr, "_send", cs_send)
@@ -102,7 +102,7 @@ class TestSceneChangePlan:
         """C# sentinel 'No compilation errors.' (period suffix) must also pass."""
         async def cs_send(cmd, args, **kw):
             if cmd == "get_compile_errors": return "No compilation errors."
-            if cmd == "get_console": return ""
+            if cmd == "get_console_logs": return ""
             if cmd == "checkpoint": return "cp_ok"
             return ""
         monkeypatch.setattr(tr, "_send", cs_send)
@@ -146,7 +146,7 @@ class TestSceneChangePlan:
         await tr.scene_change_plan("goal", dry_run=True)
         assert "editor" in calls
         assert "get_compile_errors" in calls
-        # get_console removed from plan pre-flight (WP6: noise filtering moved to apply-time)
+        # get_console_logs removed from plan pre-flight (WP6: noise filtering moved to apply-time)
 
     async def test_dry_run_false_creates_plan_and_checkpoint(self):
         result = await tr.scene_change_plan("wire unlock", dry_run=False)
@@ -170,7 +170,7 @@ class TestApplySceneChange:
 
     async def test_valid_plan(self):
         plan_id = self._insert_plan()
-        result = await tr.apply_scene_change(plan_id, "create_object name=A")
+        result = await tr.apply_scene_change(plan_id, "create_node name=A")
         assert "mutations=ok" in result
         assert "refs=ok" in result
         assert "console=clean" in result
@@ -186,12 +186,12 @@ class TestApplySceneChange:
             return await _default_send(cmd, args, **kw)
 
         monkeypatch.setattr(tr, "_send", tracking_send)
-        await tr.apply_scene_change(plan_id, "create_object name=A")
+        await tr.apply_scene_change(plan_id, "create_node name=A")
 
-        batch_args = next(args for cmd, args in calls if cmd == "batch")
-        assert [cmd for cmd, _ in calls[:2]] == ["editor", "batch"]
+        batch_args = next(args for cmd, args in calls if cmd == "execute_batch")
+        assert [cmd for cmd, _ in calls[:2]] == ["editor", "execute_batch"]
         assert batch_args == {
-            "commands": "create_object name=A",
+            "commands": "create_node name=A",
             "atomic": "true",
             "on_error": "stop",
         }
@@ -210,17 +210,17 @@ class TestApplySceneChange:
             calls.append(cmd)
             if cmd == "editor":
                 return _EDIT_MODE_STATE
-            if cmd == "batch":
+            if cmd == "execute_batch":
                 return batch_data
             raise AssertionError(f"unexpected call after unproven batch result: {cmd}")
 
         monkeypatch.setattr(tr, "_send", adversarial_send)
-        result = await tr.apply_scene_change(plan_id, "create_object name=A")
+        result = await tr.apply_scene_change(plan_id, "create_node name=A")
 
         assert result.startswith("state=FAILED")
         assert "verified=false" in result
         assert "saved=false" in result
-        assert calls == ["editor", "batch"]
+        assert calls == ["editor", "execute_batch"]
 
     def test_batch_state_accepts_only_current_positive_terminal_summary(self):
         assert tr._batch_state("created A\nok:1") == "APPLIED"
@@ -255,7 +255,7 @@ class TestApplySceneChange:
         send = AsyncMock()
         monkeypatch.setattr(tr, "_send", send)
         commands = (
-            "create_object name=A\n"
+            "create_node name=A\n"
             "uitk_file action=create_uss path=Assets/UI/A.uss content=x\n"
             "missing_plugin_command value=1"
         )
@@ -268,7 +268,7 @@ class TestApplySceneChange:
         assert "ROLLED_BACK" not in result
         send.assert_not_awaited()
 
-    @pytest.mark.parametrize("command", ["batch", "execute_code", "asset", "prefab"])
+    @pytest.mark.parametrize("command", ["execute_batch", "execute_code", "asset", "prefab"])
     async def test_non_scene_or_nested_commands_are_rejected(
         self, monkeypatch, command
     ):
@@ -289,10 +289,10 @@ class TestApplySceneChange:
         send = AsyncMock()
         monkeypatch.setattr(tr, "_send", send)
 
-        result = await tr.apply_scene_change(plan_id, "create_object\tname=A")
+        result = await tr.apply_scene_change(plan_id, "create_node\tname=A")
 
         assert result.startswith("state=FAILED")
-        assert "create_object\tname=A" in result
+        assert "create_node\tname=A" in result
         send.assert_not_awaited()
 
     async def test_expired_plan(self):
@@ -301,7 +301,7 @@ class TestApplySceneChange:
             "goal": "x", "targets": "", "checkpoint": "",
             "created_at": 0, "resolved": {},  # epoch 0 = expired
         }
-        result = await tr.apply_scene_change(plan_id, "create_object name=A")
+        result = await tr.apply_scene_change(plan_id, "create_node name=A")
         assert "unknown" in result or "expired" in result
 
     async def test_unknown_plan(self):
@@ -314,11 +314,11 @@ class TestApplySceneChange:
         async def broken_send(cmd, args, **kw):
             if cmd == "editor": return _EDIT_MODE_STATE
             if cmd == "validate_references": return "5 broken refs"
-            if cmd == "batch": return "ok:3"
+            if cmd == "execute_batch": return "ok:3"
             return ""
         monkeypatch.setattr(tr, "_send", broken_send)
 
-        result = await tr.apply_scene_change(plan_id, "create_object name=A")
+        result = await tr.apply_scene_change(plan_id, "create_node name=A")
         assert "BROKEN" in result
         assert "verified=false" in result
         assert "saved=false (verification failed)" in result
@@ -330,15 +330,15 @@ class TestApplySceneChange:
         async def tracking_send(cmd, args, **kw):
             calls.append(cmd)
             if cmd == "editor": return _EDIT_MODE_STATE
-            if cmd == "batch": return "ok:1"
+            if cmd == "execute_batch": return "ok:1"
             return "saved"
         monkeypatch.setattr(tr, "_send", tracking_send)
 
         result = await tr.apply_scene_change(
-            plan_id, "create_object name=A", verify=False
+            plan_id, "create_node name=A", verify=False
         )
         assert "validate_references" not in calls
-        assert calls.count("get_console") == 0
+        assert calls.count("get_console_logs") == 0
         assert "verified=skipped" in result
 
     async def test_no_save(self, monkeypatch):
@@ -349,12 +349,12 @@ class TestApplySceneChange:
             calls.append(cmd)
             if cmd == "editor": return _EDIT_MODE_STATE
             if cmd == "validate_references": return "0 broken"
-            if cmd == "batch": return "ok:1"
+            if cmd == "execute_batch": return "ok:1"
             return ""
         monkeypatch.setattr(tr, "_send", tracking_send)
 
         result = await tr.apply_scene_change(
-            plan_id, "create_object name=A", save=False
+            plan_id, "create_node name=A", save=False
         )
         assert "scene" not in calls
         assert "unsaved=true" in result
@@ -364,14 +364,14 @@ class TestApplySceneChange:
 
         async def failing_send(cmd, args, **kw):
             if cmd == "editor": return _EDIT_MODE_STATE
-            if cmd == "batch": return "ok:2"
+            if cmd == "execute_batch": return "ok:2"
             if cmd == "validate_references": return "0 broken"
-            if cmd == "get_console": return ""
+            if cmd == "get_console_logs": return ""
             if cmd == "scene": raise TimeoutError("TCP timeout")
             return ""
         monkeypatch.setattr(tr, "_send", failing_send)
 
-        result = await tr.apply_scene_change(plan_id, "create_object name=A")
+        result = await tr.apply_scene_change(plan_id, "create_node name=A")
         assert "saved=FAILED (TimeoutError)" in result
         assert "state=APPLIED" in result
 
@@ -380,14 +380,14 @@ class TestApplySceneChange:
 
         async def tracking_send(cmd, args, **kw):
             if cmd == "editor": return _EDIT_MODE_STATE
-            if cmd == "batch": return "ok:1"
+            if cmd == "execute_batch": return "ok:1"
             if cmd == "validate_references": return "0 broken"
-            if cmd == "get_console": return ""
+            if cmd == "get_console_logs": return ""
             return ""
         monkeypatch.setattr(tr, "_send", tracking_send)
 
         result = await tr.apply_scene_change(
-            plan_id, "create_object name=A", save=False
+            plan_id, "create_node name=A", save=False
         )
         assert "unsaved=true" in result
 
@@ -396,14 +396,14 @@ class TestApplySceneChange:
 
         async def ok_send(cmd, args, **kw):
             if cmd == "editor": return _EDIT_MODE_STATE
-            if cmd == "batch": return "ok:1"
+            if cmd == "execute_batch": return "ok:1"
             if cmd == "validate_references": return "0 broken"
-            if cmd == "get_console": return ""
+            if cmd == "get_console_logs": return ""
             if cmd == "scene": return "ok saved"
             return ""
         monkeypatch.setattr(tr, "_send", ok_send)
 
-        result = await tr.apply_scene_change(plan_id, "create_object name=A")
+        result = await tr.apply_scene_change(plan_id, "create_node name=A")
         assert "saved=true" in result
 
     async def test_verify_clean_refs(self, monkeypatch):
@@ -412,12 +412,12 @@ class TestApplySceneChange:
         async def clean_send(cmd, args, **kw):
             if cmd == "editor": return _EDIT_MODE_STATE
             if cmd == "validate_references": return "0 broken"
-            if cmd == "batch": return "ok:2"
+            if cmd == "execute_batch": return "ok:2"
             return ""
         monkeypatch.setattr(tr, "_send", clean_send)
 
         result = await tr.apply_scene_change(
-            plan_id, "create_object name=A", save=False
+            plan_id, "create_node name=A", save=False
         )
         assert "refs=ok" in result
 
@@ -427,13 +427,13 @@ class TestApplySceneChange:
 
         async def err_send(cmd, args, **kw):
             if cmd == "editor": return _EDIT_MODE_STATE
-            if cmd == "batch": return "ok:2"
+            if cmd == "execute_batch": return "ok:2"
             if cmd == "validate_references": raise Exception("NullReferenceException: verify phase")
             if cmd == "scene": return "saved"
             return ""
         monkeypatch.setattr(tr, "_send", err_send)
 
-        result = await tr.apply_scene_change(plan_id, "create_object name=A")
+        result = await tr.apply_scene_change(plan_id, "create_node name=A")
         assert "mutations=ok" in result
         assert "refs=unchecked" in result
         assert "saved=false (verification failed)" in result
@@ -446,17 +446,17 @@ class TestApplySceneChange:
             calls.append(cmd)
             if cmd == "editor":
                 return _EDIT_MODE_STATE
-            if cmd == "batch":
+            if cmd == "execute_batch":
                 return "[0] ok\n[1] err: missing target\nATOMIC_ROLLBACK: reverted ops 0..0\nok:1 err:1"
             raise AssertionError(f"unexpected call after rollback: {cmd}")
 
         monkeypatch.setattr(tr, "_send", rollback_send)
-        result = await tr.apply_scene_change(plan_id, "create_object name=A")
+        result = await tr.apply_scene_change(plan_id, "create_node name=A")
 
         assert result.startswith("state=ROLLED_BACK")
         assert "verified=false" in result
         assert "saved=false" in result
-        assert calls == ["editor", "batch"]
+        assert calls == ["editor", "execute_batch"]
 
     async def test_batch_failure_without_rollback_is_not_reported_as_applied(self, monkeypatch):
         plan_id = self._insert_plan()
@@ -466,15 +466,15 @@ class TestApplySceneChange:
             calls.append(cmd)
             if cmd == "editor":
                 return _EDIT_MODE_STATE
-            if cmd == "batch":
+            if cmd == "execute_batch":
                 return "[0] err: READ_ONLY_BLOCKED\nok:0 err:1"
             raise AssertionError(f"unexpected call after failure: {cmd}")
 
         monkeypatch.setattr(tr, "_send", failed_send)
-        result = await tr.apply_scene_change(plan_id, "create_object name=A")
+        result = await tr.apply_scene_change(plan_id, "create_node name=A")
 
         assert result.startswith("state=FAILED")
-        assert calls == ["editor", "batch"]
+        assert calls == ["editor", "execute_batch"]
 
     async def test_multiline_handler_error_is_classified_as_failed(self, monkeypatch):
         """A warning line cannot hide a later handler-returned err: line."""
@@ -485,7 +485,7 @@ class TestApplySceneChange:
             calls.append(cmd)
             if cmd == "editor":
                 return _EDIT_MODE_STATE
-            if cmd == "batch":
+            if cmd == "execute_batch":
                 return (
                     "[0] warn: import emitted a warning\n"
                     "err: USS import failed\n"
@@ -494,11 +494,11 @@ class TestApplySceneChange:
             raise AssertionError(f"unexpected call after failure: {cmd}")
 
         monkeypatch.setattr(tr, "_send", failed_send)
-        result = await tr.apply_scene_change(plan_id, "create_object name=A")
+        result = await tr.apply_scene_change(plan_id, "create_node name=A")
 
         assert result.startswith("state=FAILED")
         assert "ROLLED_BACK" not in result
-        assert calls == ["editor", "batch"]
+        assert calls == ["editor", "execute_batch"]
 
     async def test_console_errors_block_save(self, monkeypatch):
         plan_id = self._insert_plan()
@@ -507,13 +507,13 @@ class TestApplySceneChange:
         async def console_error_send(cmd, args, **kw):
             calls.append(cmd)
             if cmd == "editor": return _EDIT_MODE_STATE
-            if cmd == "batch": return "ok:1"
+            if cmd == "execute_batch": return "ok:1"
             if cmd == "validate_references": return "0 ERROR, 4 OK"
-            if cmd == "get_console": return "NullReferenceException: boom"
+            if cmd == "get_console_logs": return "NullReferenceException: boom"
             raise AssertionError(f"save must not run after console failure: {cmd}")
 
         monkeypatch.setattr(tr, "_send", console_error_send)
-        result = await tr.apply_scene_change(plan_id, "create_object name=A")
+        result = await tr.apply_scene_change(plan_id, "create_node name=A")
 
         assert "console=1 errors" in result
         assert "saved=false (verification failed)" in result
@@ -526,16 +526,16 @@ class TestApplySceneChange:
         async def unknown_send(cmd, args, **kw):
             calls.append(cmd)
             if cmd == "editor": return _EDIT_MODE_STATE
-            if cmd == "batch": return "ok:1"
+            if cmd == "execute_batch": return "ok:1"
             if cmd == "validate_references": return "validation finished"
             raise AssertionError(f"no later call expected: {cmd}")
 
         monkeypatch.setattr(tr, "_send", unknown_send)
-        result = await tr.apply_scene_change(plan_id, "create_object name=A")
+        result = await tr.apply_scene_change(plan_id, "create_node name=A")
 
         assert "refs=unchecked (unrecognized response)" in result
         assert "saved=false (verification failed)" in result
-        assert calls == ["editor", "batch", "validate_references"]
+        assert calls == ["editor", "execute_batch", "validate_references"]
 
     async def test_dirty_flag_verified_partial_after_save(self, monkeypatch):
         """P-414: saved=PARTIAL dirty=true when scene stays dirty post-save."""
@@ -543,16 +543,16 @@ class TestApplySceneChange:
 
         async def fake_send(cmd, args, **kw):
             if cmd == "editor": return _EDIT_MODE_STATE
-            if cmd == "batch": return "ok:1"
+            if cmd == "execute_batch": return "ok:1"
             if cmd == "validate_references": return "0 broken"
-            if cmd == "get_console": return ""
+            if cmd == "get_console_logs": return ""
             if cmd == "scene": return "Assets/Scenes/Test.unity"  # save "succeeds"
             if cmd == "get_status": return "scene=Test\ndirty=True\nplaying=False"
             return ""
         monkeypatch.setattr(tr, "_send", fake_send)
 
         result = await tr.apply_scene_change(
-            plan_id, "create_object name=A", save=True
+            plan_id, "create_node name=A", save=True
         )
         assert "saved=PARTIAL dirty=true" in result, f"Expected PARTIAL but got: {result}"
 
@@ -562,16 +562,16 @@ class TestApplySceneChange:
 
         async def fake_send(cmd, args, **kw):
             if cmd == "editor": return _EDIT_MODE_STATE
-            if cmd == "batch": return "ok:1"
+            if cmd == "execute_batch": return "ok:1"
             if cmd == "validate_references": return "0 broken"
-            if cmd == "get_console": return ""
+            if cmd == "get_console_logs": return ""
             if cmd == "scene": return "Assets/Scenes/Test.unity"
             if cmd == "get_status": return "scene=Test\ndirty=False\nplaying=False"
             return ""
         monkeypatch.setattr(tr, "_send", fake_send)
 
         result = await tr.apply_scene_change(
-            plan_id, "create_object name=A", save=True
+            plan_id, "create_node name=A", save=True
         )
         assert "saved=true dirty=false" in result, f"Expected clean but got: {result}"
 
@@ -599,7 +599,7 @@ class TestApplySceneChange:
             raise AssertionError(f"batch/verify/save must not run: {cmd}")
 
         monkeypatch.setattr(tr, "_send", state_send)
-        result = await tr.apply_scene_change(plan_id, "set_parent path=/A parent=/B")
+        result = await tr.apply_scene_change(plan_id, "reparent_node path=/A parent=/B")
 
         assert result.startswith("state=FAILED")
         assert "mutations=not attempted" in result
@@ -616,7 +616,7 @@ class TestApplySceneChange:
             raise ConnectionError("Unity disconnected")
 
         monkeypatch.setattr(tr, "_send", failed_state)
-        result = await tr.apply_scene_change(plan_id, "set_parent path=/A parent=/B")
+        result = await tr.apply_scene_change(plan_id, "reparent_node path=/A parent=/B")
 
         assert result.startswith("state=FAILED")
         assert "editor state check failed (ConnectionError)" in result
@@ -635,11 +635,11 @@ class TestConsoleNoiseFiltering:
         return plan_id
 
     async def test_scene_change_plan_ignores_preexisting_console_noise(self, monkeypatch):
-        """Plan must be created even when get_console returns 1000 error lines."""
+        """Plan must be created even when get_console_logs returns 1000 error lines."""
         async def noisy_send(cmd, args, **kw):
             if cmd == "editor": return _EDIT_MODE_STATE
             if cmd == "get_compile_errors": return "compile clean"
-            if cmd == "get_console": return "\n".join(f"[Error] old noise {i}" for i in range(1000))
+            if cmd == "get_console_logs": return "\n".join(f"[Error] old noise {i}" for i in range(1000))
             if cmd == "checkpoint": return "cp_ok"
             if cmd == "resolve_scene_refs": return ""
             return ""
@@ -651,7 +651,7 @@ class TestConsoleNoiseFiltering:
         assert tr._plans
 
     async def test_scene_change_plan_no_console_tcp_call(self, monkeypatch):
-        """scene_change_plan must NOT call get_console at all."""
+        """scene_change_plan must NOT call get_console_logs at all."""
         calls: list[str] = []
 
         async def tracking_send(cmd, args, **kw):
@@ -661,24 +661,24 @@ class TestConsoleNoiseFiltering:
         monkeypatch.setattr(tr, "_send", tracking_send)
         await tr.scene_change_plan("goal", dry_run=False)
 
-        assert "get_console" not in calls, f"get_console was called: {calls}"
+        assert "get_console_logs" not in calls, f"get_console_logs was called: {calls}"
 
     async def test_apply_uses_time_scoped_console_check(self, monkeypatch):
-        """apply_scene_change must pass since= to get_console (time-scoped, not all-time)."""
+        """apply_scene_change must pass since= to get_console_logs (time-scoped, not all-time)."""
         plan_id = self._insert_plan_with_mark()
         console_args_seen: list[dict] = []
 
         async def tracking_send(cmd, args, **kw):
-            if cmd == "get_console":
+            if cmd == "get_console_logs":
                 console_args_seen.append(dict(args))
             return await _default_send(cmd, args, **kw)
 
         monkeypatch.setattr(tr, "_send", tracking_send)
-        await tr.apply_scene_change(plan_id, "create_object name=A")
+        await tr.apply_scene_change(plan_id, "create_node name=A")
 
-        assert console_args_seen, "get_console was not called during verify"
+        assert console_args_seen, "get_console_logs was not called during verify"
         assert "since" in console_args_seen[0], (
-            f"get_console called without 'since' arg: {console_args_seen[0]}"
+            f"get_console_logs called without 'since' arg: {console_args_seen[0]}"
         )
 
     async def test_apply_clean_with_preexisting_noise(self, monkeypatch):
@@ -687,16 +687,16 @@ class TestConsoleNoiseFiltering:
 
         async def noisy_send(cmd, args, **kw):
             if cmd == "editor": return _EDIT_MODE_STATE
-            if cmd == "batch": return "ok:1"
+            if cmd == "execute_batch": return "ok:1"
             if cmd == "validate_references": return "0 broken"
             # Simulated: no NEW errors since plan creation
-            if cmd == "get_console": return ""
+            if cmd == "get_console_logs": return ""
             if cmd == "scene": return "saved"
             if cmd == "get_status": return "dirty=False"
             return ""
         monkeypatch.setattr(tr, "_send", noisy_send)
 
-        result = await tr.apply_scene_change(plan_id, "create_object name=A")
+        result = await tr.apply_scene_change(plan_id, "create_node name=A")
 
         assert "console=clean" in result
         assert "verified=true" in result
@@ -707,14 +707,14 @@ class TestConsoleNoiseFiltering:
 
         async def new_error_send(cmd, args, **kw):
             if cmd == "editor": return _EDIT_MODE_STATE
-            if cmd == "batch": return "ok:1"
+            if cmd == "execute_batch": return "ok:1"
             if cmd == "validate_references": return "0 broken"
             # One new error appeared after plan creation
-            if cmd == "get_console": return "NullReferenceException: just happened"
+            if cmd == "get_console_logs": return "NullReferenceException: just happened"
             raise AssertionError(f"save must not run after new error: {cmd}")
         monkeypatch.setattr(tr, "_send", new_error_send)
 
-        result = await tr.apply_scene_change(plan_id, "create_object name=A")
+        result = await tr.apply_scene_change(plan_id, "create_node name=A")
 
         assert "console=1 errors" in result
         assert "saved=false (verification failed)" in result

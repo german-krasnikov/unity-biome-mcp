@@ -222,7 +222,7 @@ Three alias types:
 | Const alias | `VAL $name some_literal` | Expands at parse time to the literal value |
 | Runtime alias | `VAR $name @/path\|Comp\|field` | Resolves live value each step |
 
-Aliases work in `batch` and all direct MCP tools. Suffix preserved: `$alias|Comp|field` expands to `expanded-path|Comp|field`.
+Aliases work in `execute_batch` and all direct MCP tools. Suffix preserved: `$alias|Comp|field` expands to `expanded-path|Comp|field`.
 
 Use `INCLUDE path/to/file.defs` to import alias definitions from external files.
 

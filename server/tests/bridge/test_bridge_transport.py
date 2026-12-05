@@ -44,7 +44,7 @@ def _make_mcp():
 async def test_stdio_dead_raises_structured_error(monkeypatch):
     """When stdio is closed (_stdio_alive() returns False), _send_raw must raise
     ToolError with the TRANSPORT_DEAD tag so the LLM surfaces the right fix."""
-    from mcp.server.mcpserver.exceptions import ToolError
+    from fastmcp.exceptions import ToolError
     import unity_mcp.server as srv
 
     # Wire a live bridge so the failure comes from stdio, not TCP.
@@ -56,7 +56,7 @@ async def test_stdio_dead_raises_structured_error(monkeypatch):
     # Simulate broken stdio pipe.
     with patch("unity_mcp.server._stdio_alive", return_value=False):
         with pytest.raises(ToolError) as exc_info:
-            await srv._send_raw("get_hierarchy", {})
+            await srv._send_raw("get_scene_tree", {})
 
     assert "TRANSPORT_DEAD" in str(exc_info.value)
 

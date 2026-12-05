@@ -1,5 +1,5 @@
 # Generated from dsl/tools.biome
-# source-sha256=6de6b4caaca35bf930d6987f5702fc0a1ea4bfa2cd356e4abf9a93271f817036
+# source-sha256=9b7d54ea571406853b2abb51f21d7271956bf66a8beeaba7c994aaab4b0d1f7c
 # Edit the source, then run biome generate.
 
 from .. import _catalog_runtime as rt
@@ -18,6 +18,7 @@ tools = rt.ToolSet()
 
 def register(mcp, send, args):
     bind(globals(), send, args)
+    tools.validate_public_catalog()
     tools.install(mcp)
 
 
@@ -292,9 +293,9 @@ async def apply_scene_change(
      "\n    5. If verify: require clean references and console before save"
      "\n    6. If save: save only after a successful batch and verification"
      "\n    7. Return applied, verified, and saved states separately"
-     "\n    Allowed commands: attach_uitk, auto_wire, autofit_collider, create_object,"
-     "\n    create_ui, delete_object, manage_component, rename_object, set_active,"
-     "\n    set_parent, set_property, set_property_delta, set_rect, set_sibling_index,"
+     "\n    Allowed commands: attach_uitk, auto_wire, autofit_collider, create_node,"
+     "\n    create_ui, delete_node, manage_component, rename_node, set_active,"
+     "\n    reparent_node, set_component_property, set_property_delta, set_rect, set_sibling_index,"
      "\n    unwire_event, wire_event. Use batch for all other command types."
     )
     from .. import transaction as _biome_body_mod
@@ -572,18 +573,18 @@ async def bake(
     ))
 
 
-tools.expect('batch', 'RW', "Execute multiple commands in one call. Use for 2+ ops — reads AND writes. commands: one per line (cmd key=value). on_error: continue|stop (default continue). timeout: seconds (default 75; inner soft-timeout capped at 60s). atomic: reverts prior Undo-recorded mutations on failure; external/file/asset/package/process effects may remain. PREFER over individual tool calls.", (
+tools.expect('execute_batch', 'RW', "Execute multiple commands in one call. Use for 2+ ops — reads AND writes. commands: one per line (cmd key=value). on_error: continue|stop (default continue). timeout: seconds (default 75; inner soft-timeout capped at 60s). atomic: reverts prior Undo-recorded mutations on failure; external/file/asset/package/process effects may remain. PREFER over individual tool calls.", (
     ('commands', str),
     ('on_error', str, "continue"),
     ('timeout', float, 75.0),
     ('atomic', bool, False),
     ('validate_aliases', bool, False),
 ))
-tools.expect_body('batch', 'batch')
+tools.expect_body('execute_batch', 'batch')
 
 
 @tools.provide
-async def batch(
+async def execute_batch(
     commands: str,
     on_error: str = "continue",
     timeout: float = 75.0,
@@ -593,7 +594,7 @@ async def batch(
     ("Execute multiple commands in one call. Use for 2+ ops — reads AND writes. commands: one per line (cmd key=value). on_error: continue|stop (default continue). timeout: seconds (default 75; inner soft-timeout capped at 60s). atomic: reverts prior Undo-recorded mutations on failure; external/file/asset/package/process effects may remain. PREFER over individual tool calls."
     )
     from .. import batch as _biome_body_mod
-    return await _biome_body_mod._batch_body(
+    return await _biome_body_mod._execute_batch_body(
         commands=commands,
         on_error=on_error,
         timeout=timeout,
@@ -810,27 +811,27 @@ async def configure_objects(
     )
 
 
-tools.expect('console_mark', 'RO', "Create a console watermark. Returns mark_id encoding current timestamp.", (
+tools.expect('mark_console', 'RO', "Create a console watermark. Returns mark_id encoding current timestamp.", (
     ('label', str, ""),
 ))
-tools.expect_body('console_mark', 'console')
+tools.expect_body('mark_console', 'console')
 
 
 @tools.provide
-async def console_mark(
+async def mark_console(
     label: str = "",
 ) -> str:
     ("Create a console watermark. Returns mark_id encoding current timestamp."
-     "\n    Pass to get_console_since() to retrieve only logs after this point."
+     "\n    Pass to get_console_logs_since() to retrieve only logs after this point."
      "\n    Pure Python — no TCP call."
     )
     from .. import console as _biome_body_mod
-    return await _biome_body_mod._console_mark_body(
+    return await _biome_body_mod._mark_console_body(
         label=label,
     )
 
 
-tools.expect('create_object', 'RW', "Create new GameObject. components: comma-separated types to add on creation. primitive: Cube|Sphere|Cylinder|Capsule|Plane|Quad. prefab_path: instantiate from prefab asset. scene: create in named loaded scene (omit = active scene).", (
+tools.expect('create_node', 'RW', "Create new GameObject. components: comma-separated types to add on creation. primitive: Cube|Sphere|Cylinder|Capsule|Plane|Quad. prefab_path: instantiate from prefab asset. scene: create in named loaded scene (omit = active scene).", (
     ('name', str),
     ('parent', ostr, None),
     ('components', ostr, None),
@@ -841,7 +842,7 @@ tools.expect('create_object', 'RW', "Create new GameObject. components: comma-se
 
 
 @tools.provide
-async def create_object(
+async def create_node(
     name: str,
     parent: ostr = None,
     components: ostr = None,
@@ -851,7 +852,7 @@ async def create_object(
 ) -> str:
     ("Create new GameObject. components: comma-separated types to add on creation. primitive: Cube|Sphere|Cylinder|Capsule|Plane|Quad. prefab_path: instantiate from prefab asset. scene: create in named loaded scene (omit = active scene)."
     )
-    return await _send('create_object', _args(
+    return await _send('create_node', _args(
         name=rt.w_str(name),
         parent=rt.w_ostr(parent),
         components=rt.w_ostr(components),
@@ -930,7 +931,7 @@ async def debug(
     ("AI-assisted scene debug: gather diagnostic context based on symptom (not compile/reload — use `diagnose` for that; not runtime state — use `debug_animator` or `debug_physics`)."
      "\n    symptom: Natural language description (\"enemy doesn't move\", \"button not clickable\")"
      "\n    path: Optional target object path (\"/Enemy_01\")"
-     "\n    gather: Override comma-separated batch-safe tool names (\"inspect,get_console\")"
+     "\n    gather: Override comma-separated batch-safe tool names (\"inspect,get_console_logs\")"
      "\n    Returns structured diagnostic text for LLM analysis."
     )
     from .. import debug_tool as _biome_body_mod
@@ -979,7 +980,7 @@ async def debug_physics(
     ))
 
 
-tools.expect('delete_object', 'DEL', "Delete GameObject by instance ID or scene path. Deletes scene objects. No confirmation required. Provide one. force=True to delete non-empty containers.", (
+tools.expect('delete_node', 'DEL', "Delete GameObject by instance ID or scene path. Deletes scene objects. No confirmation required. Provide one. force=True to delete non-empty containers.", (
     ('id', oint, None),
     ('path', ostr, None),
     ('force', bool, False),
@@ -987,14 +988,14 @@ tools.expect('delete_object', 'DEL', "Delete GameObject by instance ID or scene 
 
 
 @tools.provide
-async def delete_object(
+async def delete_node(
     id: oint = None,
     path: ostr = None,
     force: bool = False,
 ) -> str:
     ("Delete GameObject by instance ID or scene path. Deletes scene objects. No confirmation required. Provide one. force=True to delete non-empty containers."
     )
-    return await _send('delete_object', _args(
+    return await _send('delete_node', _args(
         id=rt.w_oint(id),
         path=rt.w_ostr(path),
         force=rt.w_bool(force, False),
@@ -1038,7 +1039,7 @@ tools.expect('discover_tools', 'RO', "Find and enable tools by category.", (
     ('ctx', Any, None),
 )
 , session=True)
-tools.expect('do', 'RW', "Convert natural language intent into Unity scene operations. Use when scene structure unknown or task is ambiguous. NOT for targeted mutations on known objects — use batch directly.", (
+tools.expect('do', 'RW', "Convert natural language intent into Unity scene operations. Use when scene structure unknown or task is ambiguous. NOT for targeted mutations on known objects — use execute_batch directly.", (
     ('intent', str),
     ('dry_run', bool, False),
 ))
@@ -1050,7 +1051,7 @@ async def do(
     intent: str,
     dry_run: bool = False,
 ) -> str:
-    ("Convert natural language intent into Unity scene operations. Use when scene structure unknown or task is ambiguous. NOT for targeted mutations on known objects — use batch directly."
+    ("Convert natural language intent into Unity scene operations. Use when scene structure unknown or task is ambiguous. NOT for targeted mutations on known objects — use execute_batch directly."
      "\n    Haiku generates a batch DSL plan, which is validated then executed."
      "\n    dry_run=True returns the plan without executing it."
     )
@@ -1158,7 +1159,7 @@ async def export_playtest_aliases_to_defs(
     ))
 
 
-tools.expect('find_objects', 'RO', "Find objects by criteria. Use search_scene for complex queries. Does NOT support: parent, path, active/inactive filtering, regex. Only: name (substring), tag, layer, component (full namespace).", (
+tools.expect('find_nodes', 'RO', "Find objects by criteria. Use search_scene for complex queries. Does NOT support: parent, path, active/inactive filtering, regex. Only: name (substring), tag, layer, component (full namespace).", (
     ('name', ostr, None),
     ('tag', ostr, None),
     ('layer', ostr, None),
@@ -1167,7 +1168,7 @@ tools.expect('find_objects', 'RO', "Find objects by criteria. Use search_scene f
 
 
 @tools.provide
-async def find_objects(
+async def find_nodes(
     name: ostr = None,
     tag: ostr = None,
     layer: ostr = None,
@@ -1175,7 +1176,7 @@ async def find_objects(
 ) -> str:
     ("Find objects by criteria. Use search_scene for complex queries. Does NOT support: parent, path, active/inactive filtering, regex. Only: name (substring), tag, layer, component (full namespace)."
     )
-    return await _send('find_objects', _args(
+    return await _send('find_nodes', _args(
         name=rt.w_ostr(name),
         tag=rt.w_ostr(tag),
         layer=rt.w_ostr(layer),
@@ -1286,7 +1287,7 @@ async def get_component(
     ("Component properties as key-value. For MULTIPLE objects, use inspect(paths='a,b,c') instead — 1 call vs N."
      "\n    fields: comma-separated field names to keep (e.g. 'mass,position') — projects the result to save tokens; shows requested fields even at default values. Aliases: position, rotation, scale, mass, enabled, active, name."
      "\n    full=True: bypass distillation, return raw response. compress=True: strip default values before transfer."
-     "\n    component: alias for type= (backward-compat with set_property naming). type= wins when both provided."
+     "\n    component: alias for type= (backward-compat with set_component_property naming). type= wins when both provided."
     )
     from .. import objects as _biome_body_mod
     return await _biome_body_mod._get_component_body(
@@ -1299,23 +1300,23 @@ async def get_component(
     )
 
 
-tools.expect('get_components_list', 'RO', "List all components on object by instance ID.", (
+tools.expect('list_components', 'RO', "List all components on object by instance ID.", (
     ('id', int),
 ))
 
 
 @tools.provide
-async def get_components_list(
+async def list_components(
     id: int,
 ) -> str:
     ("List all components on object by instance ID."
     )
-    return await _send('get_components_list', _args(
+    return await _send('list_components', _args(
         id=rt.w_int(id, raw=True),
     ))
 
 
-tools.expect('get_console', 'RO', "Recent console logs. For C# compile errors use get_compile_errors instead. keyword: case-insensitive substring filter. count_only: return N matches as string. since: only logs from last N seconds.", (
+tools.expect('get_console_logs', 'RO', "Recent console logs. For C# compile errors use get_compile_errors instead. keyword: case-insensitive substring filter. count_only: return N matches as string. since: only logs from last N seconds.", (
     ('count', int, 10),
     ('level', ostr, None),
     ('first', int, 0),
@@ -1326,7 +1327,7 @@ tools.expect('get_console', 'RO', "Recent console logs. For C# compile errors us
 
 
 @tools.provide
-async def get_console(
+async def get_console_logs(
     count: int = 10,
     level: ostr = None,
     first: int = 0,
@@ -1336,7 +1337,7 @@ async def get_console(
 ) -> str:
     ("Recent console logs. For C# compile errors use get_compile_errors instead. keyword: case-insensitive substring filter. count_only: return N matches as string. since: only logs from last N seconds."
     )
-    return await _send('get_console', _args(
+    return await _send('get_console_logs', _args(
         count=rt.w_int(count, raw=True),
         level=rt.w_ostr(level),
         first=rt.w_int(first, 0, raw=True),
@@ -1346,33 +1347,33 @@ async def get_console(
     ))
 
 
-tools.expect('get_console_since', 'RO', "Console entries after the watermark created by console_mark().", (
+tools.expect('get_console_logs_since', 'RO', "Console entries after the watermark created by mark_console().", (
     ('mark_id', str),
     ('level', ostr, None),
     ('count', int, 500),
     ('keyword', ostr, None),
     ('count_only', bool, False),
 ))
-tools.expect_body('get_console_since', 'console')
+tools.expect_body('get_console_logs_since', 'console')
 
 
 @tools.provide
-async def get_console_since(
+async def get_console_logs_since(
     mark_id: str,
     level: ostr = None,
     count: int = 500,
     keyword: ostr = None,
     count_only: bool = False,
 ) -> str:
-    ("Console entries after the watermark created by console_mark()."
-     "\n    mark_id: string from console_mark() or bare float timestamp."
+    ("Console entries after the watermark created by mark_console()."
+     "\n    mark_id: string from mark_console() or bare float timestamp."
      "\n    level: optional filter ('error,exception,assert')."
      "\n    keyword: case-insensitive substring filter."
      "\n    count_only: return match count as string."
      "\n    count: max entries to return (default 500)."
     )
     from .. import console as _biome_body_mod
-    return await _biome_body_mod._get_console_since_body(
+    return await _biome_body_mod._get_console_logs_since_body(
         mark_id=mark_id,
         level=level,
         count=count,
@@ -1411,7 +1412,7 @@ async def get_frame_stats(
     ))
 
 
-tools.expect('get_hierarchy', 'RO', "Scene hierarchy as text tree. For finding specific object by name/type use search_scene. Max 3000 nodes. Use filter/depth to narrow. Set components=true to see component types. Set compress=true to group repeated slots/points/meshes. Set summary=true for compact root-only counts (60-100 tokens). Set incremental=true to get NO_CHANGE if scene unchanged since last call. full=True: bypass distillation. scene: filter to a single scene by name (multi-scene only).", (
+tools.expect('get_scene_tree', 'RO', "Scene hierarchy as text tree. For finding specific object by name/type use search_scene. Max 3000 nodes. Use filter/depth to narrow. Set components=true to see component types. Set compress=true to group repeated slots/points/meshes. Set summary=true for compact root-only counts (60-100 tokens). Set incremental=true to get NO_CHANGE if scene unchanged since last call. full=True: bypass distillation. scene: filter to a single scene by name (multi-scene only).", (
     ('depth', int, 2),
     ('root', ostr, None),
     ('filter', ostr, None),
@@ -1422,11 +1423,11 @@ tools.expect('get_hierarchy', 'RO', "Scene hierarchy as text tree. For finding s
     ('full', bool, False),
     ('scene', ostr, None),
 ))
-tools.expect_body('get_hierarchy', 'scene')
+tools.expect_body('get_scene_tree', 'scene')
 
 
 @tools.provide
-async def get_hierarchy(
+async def get_scene_tree(
     depth: int = 2,
     root: ostr = None,
     filter: ostr = None,
@@ -1440,7 +1441,7 @@ async def get_hierarchy(
     ("Scene hierarchy as text tree. For finding specific object by name/type use search_scene. Max 3000 nodes. Use filter/depth to narrow. Set components=true to see component types. Set compress=true to group repeated slots/points/meshes. Set summary=true for compact root-only counts (60-100 tokens). Set incremental=true to get NO_CHANGE if scene unchanged since last call. full=True: bypass distillation. scene: filter to a single scene by name (multi-scene only)."
     )
     from .. import scene as _biome_body_mod
-    return await _biome_body_mod._get_hierarchy_body(
+    return await _biome_body_mod._get_scene_tree_body(
         depth=depth,
         root=root,
         filter=filter,
@@ -1491,28 +1492,28 @@ async def get_metrics(
     )
 
 
-tools.expect('get_object_detail', 'RO', "Get ALL components with ALL values. Heavy. Use get_component for single component. full=True: bypass distillation.", (
+tools.expect('describe_node', 'RO', "Get ALL components with ALL values. Heavy. Use get_component for single component. full=True: bypass distillation.", (
     ('id', int),
     ('full', bool, False),
 ))
-tools.expect_body('get_object_detail', 'objects')
+tools.expect_body('describe_node', 'objects')
 
 
 @tools.provide
-async def get_object_detail(
+async def describe_node(
     id: int,
     full: bool = False,
 ) -> str:
     ("Get ALL components with ALL values. Heavy. Use get_component for single component. full=True: bypass distillation."
     )
     from .. import objects as _biome_body_mod
-    return await _biome_body_mod._get_object_detail_body(
+    return await _biome_body_mod._describe_node_body(
         id=id,
         full=full,
     )
 
 
-tools.expect('get_schema', 'RO', "Get all serialized fields of a component type with types. Use before set_property to know exact field names.", (
+tools.expect('get_schema', 'RO', "Get all serialized fields of a component type with types. Use before set_component_property to know exact field names.", (
     ('type', str),
 ))
 
@@ -1521,7 +1522,7 @@ tools.expect('get_schema', 'RO', "Get all serialized fields of a component type 
 async def get_schema(
     type: str,
 ) -> str:
-    ("Get all serialized fields of a component type with types. Use before set_property to know exact field names."
+    ("Get all serialized fields of a component type with types. Use before set_component_property to know exact field names."
     )
     return await _send('get_schema', _args(
         type=rt.w_str(type),
@@ -1715,7 +1716,7 @@ async def inspect_uitk(
 ) -> str:
     ("Inspect the VisualElement tree of a UIDocument or PanelRenderer panel"
      "\n    (UI Toolkit only — use `get_component` for UIDocument component fields,"
-     "\n    use `get_hierarchy` for the scene GameObject tree,"
+     "\n    use `get_scene_tree` for the scene GameObject tree,"
      "\n    use `create_ui` for uGUI Canvas elements)."
      "\n    Returns compact text tree with ~N refids; pass ~N to uitk_element as selector."
      "\n    path: scene path to UIDocument or PanelRenderer GameObject (e.g. /HUD), or 'scene' to list all."
@@ -2002,7 +2003,7 @@ async def manage_component(
     action: str,
 ) -> str:
     ("Add or remove a component. Mutates scene. No confirmation required. type: short name (e.g. 'Button') or full namespace (e.g. 'UnityEngine.UI.Button')."
-     "\n    no 'enable'/'disable' — use set_property with prop='m_Enabled' for that."
+     "\n    no 'enable'/'disable' — use set_component_property with prop='m_Enabled' for that."
     )
     return await _send('manage_component', _args(
         path=rt.w_str(path),
@@ -2623,14 +2624,14 @@ async def release_smoke(
     )
 
 
-tools.expect('rename_object', 'RW_IDEM', "Rename a GameObject. Returns new scene path after rename.", (
+tools.expect('rename_node', 'RW_IDEM', "Rename a GameObject. Returns new scene path after rename.", (
     ('path', str),
     ('name', str),
 ))
 
 
 @tools.provide
-async def rename_object(
+async def rename_node(
     path: str,
     name: str,
 ) -> str:
@@ -2638,7 +2639,7 @@ async def rename_object(
      "\n    path: current scene path, &ref (e.g. &1) or $hexId (legacy), #instanceID (legacy). name: new name (non-empty)."
      "\n    Note: all subsequent MCP calls must use the new path."
     )
-    return await _send('rename_object', _args(
+    return await _send('rename_node', _args(
         path=rt.w_str(path),
         name=rt.w_str(name),
     ))
@@ -3467,7 +3468,7 @@ async def set_material(
     ))
 
 
-tools.expect('set_parent', 'RW_IDEM', "Reparent existing GameObject. parent=null → move to scene root. world_position_stays=True (default): preserves world transform. False: stays local to new parent.", (
+tools.expect('reparent_node', 'RW_IDEM', "Reparent existing GameObject. parent=null → move to scene root. world_position_stays=True (default): preserves world transform. False: stays local to new parent.", (
     ('path', str),
     ('parent', ostr, None),
     ('world_position_stays', bool, True),
@@ -3475,14 +3476,14 @@ tools.expect('set_parent', 'RW_IDEM', "Reparent existing GameObject. parent=null
 
 
 @tools.provide
-async def set_parent(
+async def reparent_node(
     path: str,
     parent: ostr = None,
     world_position_stays: bool = True,
 ) -> str:
     ("Reparent existing GameObject. parent=null → move to scene root. world_position_stays=True (default): preserves world transform. False: stays local to new parent."
     )
-    return await _send('set_parent', _args(
+    return await _send('reparent_node', _args(
         path=rt.w_str(path),
         parent=rt.w_ostr(parent),
         world_position_stays=rt.w_bool(world_position_stays, True),
@@ -3512,7 +3513,7 @@ async def set_properties(
     )
 
 
-tools.expect('set_property', 'RW_IDEM', "Set component property (Edit Mode, SerializedObject — for Play Mode use `invoke_method` or `execute_code`).", (
+tools.expect('set_component_property', 'RW_IDEM', "Set component property (Edit Mode, SerializedObject — for Play Mode use `invoke_method` or `execute_code`).", (
     ('path', ostr, None),
     ('component', str, ""),
     ('prop', str, ""),
@@ -3521,11 +3522,11 @@ tools.expect('set_property', 'RW_IDEM', "Set component property (Edit Mode, Seri
     ('find_type', ostr, None),
     ('ref_component_type', ostr, None),
 ))
-tools.expect_body('set_property', 'objects')
+tools.expect_body('set_component_property', 'objects')
 
 
 @tools.provide
-async def set_property(
+async def set_component_property(
     path: ostr = None,
     component: str = "",
     prop: str = "",
@@ -3536,12 +3537,12 @@ async def set_property(
 ) -> str:
     ("Set component property (Edit Mode, SerializedObject — for Play Mode use `invoke_method` or `execute_code`)."
      "\n    find_type: component type — bulk-sets prop on all matching objects without specifying paths."
-     "\n    For GO rename use rename_object(). ObjectReference: scene path (/Player), asset path (Assets/X.mat), sub-asset (Assets/X.fbx::ClipName), &ref (e.g. &1) or $hexId (legacy), #instanceID (legacy), or 'null'. dry_run=True shows what would change without applying."
+     "\n    For GO rename use rename_node(). ObjectReference: scene path (/Player), asset path (Assets/X.mat), sub-asset (Assets/X.fbx::ClipName), &ref (e.g. &1) or $hexId (legacy), #instanceID (legacy), or 'null'. dry_run=True shows what would change without applying."
      "\n    ref_component_type: when value is a plain scene path and the field expects a specific Component type (e.g. 'BoxCollider'), appends '::TypeName' to the value so C# resolves the correct component. Ignored when value already contains '::'."
      "\n    effects: mutates scene via SerializedObject, creates an undo entry. Verify with get_component after."
     )
     from .. import objects as _biome_body_mod
-    return await _biome_body_mod._set_property_body(
+    return await _biome_body_mod._set_component_property_body(
         path=path,
         component=component,
         prop=prop,
@@ -3851,7 +3852,7 @@ async def sync_playtest_aliases_from_defs(
     ))
 
 
-tools.expect('sync_unity', 'RW', "Refresh Unity and await its matching compile cycle within one timeout.", (
+tools.expect('sync_compilation', 'RW', "Refresh Unity and await its matching compile cycle within one timeout.", (
     ('resolve', bool, False),
     ('bump', bool, False),
     ('timeout', float, 120.0),
@@ -4143,20 +4144,20 @@ async def uitk_intent(
     )
 
 
-tools.expect('undo_last', 'RW', "Undo the last N AI turns in the Unity Undo stack. Default: 1.", (
+tools.expect('undo', 'RW', "Undo the last N AI turns in the Unity Undo stack. Default: 1.", (
     ('turns', int, 1),
 ))
 
 
 @tools.provide
-async def undo_last(
+async def undo(
     turns: int = 1,
 ) -> str:
     ("Undo the last N AI turns in the Unity Undo stack. Default: 1."
      "\n    warn: file-system operations (asset creation/deletion via asset tool) are"
      "\n    not reversed by undo. Only scene-object and component mutations are undoable."
     )
-    return await _send('undo_last', _args(
+    return await _send('undo', _args(
         turns=rt.w_int(turns, raw=True),
     ))
 
@@ -4246,7 +4247,9 @@ async def validate_references(
     ignore_optional: bool = False,
 ) -> str:
     ("Validate all ObjectReference fields under path recursively."
-     "\n    Returns [ERROR]/[MISSING] for broken refs. Summary: \"N ERROR, M OK\"."
+     "\n    Returns JSON with integer missing_refs and errors. The total includes missing refs."
+     "\n    The details field retains [ERROR]/[MISSING] lines and the human-readable summary."
+     "\n    Use path=/ to scan the active scene."
      "\n    Use depth=1 for quick top-level scan, depth=3-5 for full subtree."
      "\n    verbose=True also shows [OK] lines (off by default to save tokens)."
      "\n    ignore_optional=True skips fields marked [Optional] (reduces noise)."
@@ -4288,6 +4291,7 @@ tools.expect('verify_after_change', 'RW', "Single verification gate after code/s
     ('auto_play', bool, False),
     ('restart_between', bool, False),
     ('suite_timeout', float, 300.0),
+    ('report_format', str, "text"),
 ))
 tools.expect_body('verify_after_change', 'verify')
 
@@ -4303,16 +4307,19 @@ async def verify_after_change(
     auto_play: bool = False,
     restart_between: bool = False,
     suite_timeout: float = 300.0,
+    report_format: str = "text",
 ) -> str:
     ("Single verification gate after code/scene changes."
      "\n    Gates are additive — only enabled ones run:"
      "\n    1. await_compile (always)"
      "\n    2. get_compile_errors (always)"
-     "\n    3. get_console_since mark_id (if mark_id provided)"
-     "\n    4. run_tests_wait mode filter (if run_tests_mode provided)"
-     "\n    5. run_playtest_suite paths (if playtests provided)"
+     "\n    3. validate_references on active scene roots (depth 3, always)"
+     "\n    4. get_console_logs_since mark_id (if mark_id provided)"
+     "\n    5. run_tests_wait mode filter (if run_tests_mode provided)"
+     "\n    6. run_playtest_suite paths (if playtests provided)"
      "\n    Returns PASS only when ALL enabled gates pass."
      "\n    Failure includes which gate failed and recommended next command."
+     "\n    Use report_format=json for compilation.state, references.missing_refs, references.errors, scope and the gate summary."
     )
     from .. import verify as _biome_body_mod
     return await _biome_body_mod._verify_after_change_body(
@@ -4325,6 +4332,7 @@ async def verify_after_change(
         auto_play=auto_play,
         restart_between=restart_between,
         suite_timeout=suite_timeout,
+        report_format=report_format,
     )
 
 

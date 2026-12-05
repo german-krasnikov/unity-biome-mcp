@@ -27,6 +27,6 @@ async def test_get_aliases_returns_data(conformance_worker):
 async def test_batch_smoke(conformance_worker):
     """Batch with a single read command runs without error."""
     worker, bridge = conformance_worker
-    resp = await bridge.send("batch", {"commands": "get_status"})
+    resp = await bridge.send("execute_batch", {"commands": "get_status"})
     data = resp.get("data", "") or resp.get("err", "")
     assert "ok:" in data, f"batch smoke failed: {data[:300]}"

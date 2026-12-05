@@ -1,4 +1,6 @@
 """TDD tests for bake MCP tool (RED phase)."""
+
+from helpers import registered_tools
 import pytest
 from unittest.mock import AsyncMock, MagicMock
 
@@ -49,4 +51,4 @@ def test_bake_in_tool_specs():
 
 def test_bake_is_registered_with_mcp():
     from unity_mcp.server import mcp
-    assert "bake" in mcp._tool_manager._tools, "bake not registered"
+    assert "bake" in registered_tools(mcp), "bake not registered"

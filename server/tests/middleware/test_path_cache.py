@@ -17,7 +17,7 @@ Scene
 @pytest.fixture
 def mw():
     m = Middleware()
-    m.update_path_cache("get_hierarchy", HIERARCHY)
+    m.update_path_cache("get_scene_tree", HIERARCHY)
     return m
 
 
@@ -110,6 +110,6 @@ MULTI_SCENE_HIERARCHY = """\
 def test_path_cache_multiscene_same_path_both_scenes_tracked():
     """Both scene-qualified paths should be stored in multi-scene hierarchy. (P1)"""
     m = Middleware()
-    m.update_path_cache("get_hierarchy", MULTI_SCENE_HIERARCHY)
+    m.update_path_cache("get_scene_tree", MULTI_SCENE_HIERARCHY)
     assert "Scene1:/Player" in m.known_paths
     assert "Scene2:/Player" in m.known_paths

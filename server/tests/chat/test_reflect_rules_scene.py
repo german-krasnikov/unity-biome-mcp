@@ -7,64 +7,64 @@ async def _r(cmd, args, response):
     return await reflect(cmd, args, response, None)
 
 
-# ── set_parent ────────────────────────────────────────────────────────────────
+# ── reparent_node ────────────────────────────────────────────────────────────────
 
 async def test_set_parent_happy():
     """Path starts with parent prefix → None."""
-    result = await _r("set_parent", {"parent": "/Root/A"}, "/Root/A/Child")
+    result = await _r("reparent_node", {"parent": "/Root/A"}, "/Root/A/Child")
     assert result is None
 
 
 async def test_set_parent_mismatch():
     """Path under different parent → Mismatch."""
-    result = await _r("set_parent", {"parent": "/Root/A"}, "/Root/B/Child")
+    result = await _r("reparent_node", {"parent": "/Root/A"}, "/Root/B/Child")
     assert isinstance(result, Mismatch)
     assert "Root/A" in result.msg
 
 
 async def test_set_parent_no_parent_arg():
     """No parent arg → always None (can't verify root reparent)."""
-    result = await _r("set_parent", {}, "/Root/Child")
+    result = await _r("reparent_node", {}, "/Root/Child")
     assert result is None
 
 
 async def test_set_parent_empty_response():
-    result = await _r("set_parent", {"parent": "/Root"}, "")
+    result = await _r("reparent_node", {"parent": "/Root"}, "")
     assert result is None
 
 
 async def test_set_parent_equals_parent():
     """Response equals parent exactly (reparented to root-level object)."""
-    result = await _r("set_parent", {"parent": "/Root"}, "/Root")
+    result = await _r("reparent_node", {"parent": "/Root"}, "/Root")
     assert result is None
 
 
-# ── rename_object ─────────────────────────────────────────────────────────────
+# ── rename_node ─────────────────────────────────────────────────────────────
 
 async def test_rename_object_happy():
-    result = await _r("rename_object", {"name": "NewName"}, "/Parent/NewName")
+    result = await _r("rename_node", {"name": "NewName"}, "/Parent/NewName")
     assert result is None
 
 
 async def test_rename_object_root_level():
     """Root-level rename: response = name only."""
-    result = await _r("rename_object", {"name": "NewName"}, "NewName")
+    result = await _r("rename_node", {"name": "NewName"}, "NewName")
     assert result is None
 
 
 async def test_rename_object_mismatch():
-    result = await _r("rename_object", {"name": "NewName"}, "/Parent/OldName")
+    result = await _r("rename_node", {"name": "NewName"}, "/Parent/OldName")
     assert isinstance(result, Mismatch)
     assert "NewName" in result.msg
 
 
 async def test_rename_object_no_name_arg():
-    result = await _r("rename_object", {}, "/Parent/Whatever")
+    result = await _r("rename_node", {}, "/Parent/Whatever")
     assert result is None
 
 
 async def test_rename_object_empty_response():
-    result = await _r("rename_object", {"name": "X"}, "")
+    result = await _r("rename_node", {"name": "X"}, "")
     assert result is None
 
 
@@ -225,25 +225,25 @@ async def test_auto_wire_error_fail_open():
     assert result is None
 
 
-# ── undo_last ─────────────────────────────────────────────────────────────────
+# ── undo ─────────────────────────────────────────────────────────────────
 
 async def test_undo_last_reverted():
-    result = await _r("undo_last", {}, "reverted 2 turn(s)")
+    result = await _r("undo", {}, "reverted 2 turn(s)")
     assert result is None
 
 
 async def test_undo_last_nothing():
-    result = await _r("undo_last", {}, "nothing to undo")
+    result = await _r("undo", {}, "nothing to undo")
     assert result is None
 
 
 async def test_undo_last_mismatch():
-    result = await _r("undo_last", {}, "operation complete")
+    result = await _r("undo", {}, "operation complete")
     assert isinstance(result, Mismatch)
 
 
 async def test_undo_last_error_fail_open():
-    result = await _r("undo_last", {}, "Error: undo failed")
+    result = await _r("undo", {}, "Error: undo failed")
     assert result is None
 
 

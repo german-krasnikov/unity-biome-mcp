@@ -1,5 +1,12 @@
 # Source Patch (FastScriptReload) — P1-30 release evidence index
 
+This is the historical record of the P1-30 qualification at the frozen commits
+and Unity versions below. It does not qualify the current checkout, a newer
+provider revision, or the current Unity product baseline. References to the
+internal plan and generated worker evidence describe materials from that run,
+not files shipped with the repository. See [testing policy](testing.md) for
+current verification.
+
 FINAL — coordinator sign-off granted 2026-09-01. Independent Architecture,
 Test, and Release reviewers returned their verdicts against this index on
 2026-09-01: Architecture GO, Test GO_WITH_GAPS (7 surviving disclosures,
@@ -26,8 +33,8 @@ dependency chain for this optional provider integration.
 | Harmony sha256 (lock) | `77e6901ecc606aec66c2a972782a3779e4f50c037d2d165eb7ececdd4d8f794d` |
 | Two Aggregate-PASS runs bound to | `b4ca2c16e2812d56f5372d5dcf31d59cea811063` (both attempts, §6) |
 
-Source of truth: `scripts/fsr_qualification_lock.json`,
-`scripts/source_patch_provider_pin.json`.
+The qualification lock and provider pin at the recorded revisions are
+`scripts/fsr_qualification_lock.json` and `scripts/source_patch_provider_pin.json`.
 
 ### 1.1 Pin format (offline install, never a base dependency)
 
@@ -143,7 +150,7 @@ P0-80 local audit verdict: **GO_WITH_GAPS**.
 
 ### 2.1 W2 terminal recovery (P0-05 frozen envelope)
 
-Terminal: `unity-test-project/Library/UnityMCP/FastScriptReloadCurrentProjectW2/a39219c02a39487da46674798168bc0c/recovered-mvid-noop.json`,
+Unpublished terminal artifact in the historical worker: `unity-test-project/Library/UnityMCP/FastScriptReloadCurrentProjectW2/a39219c02a39487da46674798168bc0c/recovered-mvid-noop.json`,
 sha256 `9cfcf9b2…` (full value in the frozen envelope, §2.2 of the plan doc).
 Scenario `a39219c02a39487da46674798168bc0c`, candidate `14fea1a1a86bc92937e53c008cbf36bfed7c86e4`.
 Full frozen envelope (PID, evidence file hashes, restored-source hash): plan

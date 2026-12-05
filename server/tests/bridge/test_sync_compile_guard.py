@@ -1,4 +1,4 @@
-"""Offline tests for sync_unity's tolerance of the C# compile guard on 'sync' (A7-a / PD-1).
+"""Offline tests for sync_compilation's tolerance of the C# compile guard on 'sync' (A7-a / PD-1).
 
 Root cause: Unity's own headed auto-refresh or a Package Manager resolve can
 already be mid-compile when 'sync' arrives. CommandRouter.CheckGuards rejects
@@ -15,7 +15,7 @@ import re
 from unittest.mock import MagicMock, patch
 
 import pytest
-from mcp.server.mcpserver.exceptions import ToolError
+from fastmcp.exceptions import ToolError
 
 import unity_mcp.tools.sync as _sync
 from unity_mcp import editor_log
@@ -85,7 +85,7 @@ async def test_sync_unity_guard_hit_then_ready_returns_sync_clean(monkeypatch):
     )
     _sync._send = send
     try:
-        result = await _sync.sync_unity(timeout=10)
+        result = await _sync.sync_compilation(timeout=10)
     finally:
         _sync._send = None
 
@@ -103,7 +103,7 @@ async def test_sync_unity_guard_hit_then_errors_returns_same_error_text(monkeypa
     )
     _sync._send = send
     try:
-        result = await _sync.sync_unity(timeout=10)
+        result = await _sync.sync_compilation(timeout=10)
     finally:
         _sync._send = None
 
@@ -130,7 +130,7 @@ async def test_sync_unity_other_toolerror_propagates_unchanged():
     _sync._send = _send
     try:
         try:
-            await _sync.sync_unity(timeout=10)
+            await _sync.sync_compilation(timeout=10)
             raise AssertionError("expected ToolError to propagate")
         except ToolError as exc:
             assert str(exc) == other_text
@@ -159,7 +159,7 @@ async def test_sync_unity_guard_hit_stays_compiling_past_deadline_times_out(monk
 
     _sync._send = _send
     try:
-        result = await _sync.sync_unity(timeout=0.05)
+        result = await _sync.sync_compilation(timeout=0.05)
     finally:
         _sync._send = None
 

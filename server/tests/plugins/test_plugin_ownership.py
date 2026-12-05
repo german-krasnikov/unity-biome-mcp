@@ -11,7 +11,8 @@ back (_atomic._restore).
 import importlib
 
 import pytest
-from ..core.test_plugins import _DictMcp
+from helpers import registered_tools
+from unity_mcp.mcp_server import UnityMCP
 
 from tests.plugins.conftest import (
     _declare_dsl_tools_typo,
@@ -34,7 +35,7 @@ def test_plugin_declaring_foreign_metadata_rejected_entirely(monkeypatch):
     from unity_mcp.middleware import READ_CMDS
     from unity_mcp.plugin_api import register_read_cmds
 
-    mcp = _DictMcp()
+    mcp = UnityMCP("test_plugin", on_duplicate="ignore")
 
     def register_a(m, send, args):
         @m.tool()
@@ -52,10 +53,10 @@ def test_plugin_declaring_foreign_metadata_rejected_entirely(monkeypatch):
 
     assert ok_a is False
     assert ok_b is True
-    assert "a_tool" not in mcp._tool_manager._tools
+    assert "a_tool" not in registered_tools(mcp)
     assert "a_tool" not in _atomic._command_owner
     assert "tool_from_b" not in READ_CMDS
-    assert mcp._tool_manager._tools["tool_from_b"] is not None
+    assert registered_tools(mcp)["tool_from_b"] is not None
     assert _atomic._command_owner["tool_from_b"] == "plugin_b"
     failed = _atomic.get_failed_plugins()
     assert len(failed) == 1
@@ -71,7 +72,7 @@ def test_api_v1_typo_name_not_registered_via_tool_rejects_plugin(monkeypatch):
     from unity_mcp.middleware import READ_CMDS
     from unity_mcp.plugin_api import register_read_cmds
 
-    mcp = _DictMcp()
+    mcp = UnityMCP("test_plugin", on_duplicate="ignore")
 
     def register(m, send, args):
         @m.tool()
@@ -82,7 +83,7 @@ def test_api_v1_typo_name_not_registered_via_tool_rejects_plugin(monkeypatch):
     ok = _atomic.register_plugin_module(_mk_module(register), "typo_plugin", mcp, None, None)
 
     assert ok is False
-    assert "real_tool" not in mcp._tool_manager._tools
+    assert "real_tool" not in registered_tools(mcp)
     assert "typo_tool" not in READ_CMDS
     failed = _atomic.get_failed_plugins()
     assert len(failed) == 1
@@ -106,7 +107,7 @@ def test_api_v1_typo_name_rejects_plugin_for_every_v1_function(
     monkeypatch.setattr(_atomic, "_command_owner", {})
     container = getattr(importlib.import_module(container_path), container_name)
 
-    mcp = _DictMcp()
+    mcp = UnityMCP("test_plugin", on_duplicate="ignore")
 
     def register(m, send, args):
         @m.tool()
@@ -118,7 +119,7 @@ def test_api_v1_typo_name_rejects_plugin_for_every_v1_function(
     ok = _atomic.register_plugin_module(_mk_module(register), "typo_plugin_2", mcp, None, None)
 
     assert ok is False
-    assert "real_tool" not in mcp._tool_manager._tools
+    assert "real_tool" not in registered_tools(mcp)
     assert "typo_tool" not in container
     assert set(container) == before
     failed = _atomic.get_failed_plugins()

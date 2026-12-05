@@ -34,7 +34,7 @@ class MiddlewareAsyncMixin:
             state_cmd_is_playtest_scenario=cmd in PLAYTEST_SCENARIO_CMDS,
             state_cmd_present=bool(cmd),
             state_cmd_is_write=is_write(cmd, args),
-            state_cmd_is_batch=cmd == "batch",
+            state_cmd_is_batch=cmd == "execute_batch",
             state_batch_readonly=bool(args) and _is_batch_readonly((args or {}).get("commands", "")),
             state_due_by_count=self.call_count % 10 == 0,
             state_gap_ok=(self.call_count - self._last_hierarchy_call) > 5,
@@ -42,7 +42,7 @@ class MiddlewareAsyncMixin:
         if decision != InjectStateValues.INJECT:
             return result
         try:
-            hierarchy = await send_fn("get_hierarchy", {"summary": "true"})
+            hierarchy = await send_fn("get_scene_tree", {"summary": "true"})
             self._last_hierarchy_call = self.call_count
             return result + f"\n--- AUTO STATE (call #{self.call_count}) ---\n{hierarchy}"
         except Exception:

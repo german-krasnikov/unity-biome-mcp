@@ -6,7 +6,7 @@ os.environ.setdefault("UNITY_MCP_PREFETCH_CACHE", "1")
 
 
 async def test_write_triggers_prefetch_then_read_serves_cache():
-    """set_property fires bg prefetch; subsequent get_component hits cache."""
+    """set_component_property fires bg prefetch; subsequent get_component hits cache."""
     from unity_mcp.middleware import wrap_send, Middleware
 
     mw = Middleware()
@@ -19,7 +19,7 @@ async def test_write_triggers_prefetch_then_read_serves_cache():
     wrapped = wrap_send(mock_send, mw)
 
     # Write — triggers background prefetch for get_component
-    await wrapped("set_property", {
+    await wrapped("set_component_property", {
         "path": "/A", "component": "Health", "prop": "hp", "value": "100"
     })
 
@@ -47,7 +47,7 @@ async def test_cached_marker_no_timestamp():
 
     wrapped = wrap_send(mock_send, mw)
 
-    await wrapped("set_property", {
+    await wrapped("set_component_property", {
         "path": "/B", "component": "Stats", "prop": "x", "value": "1"
     })
     await asyncio.sleep(0.05)

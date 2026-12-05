@@ -1,3 +1,12 @@
+# P7-NOTE: local HeartbeatMixin instead of biome_mcp.transport.heartbeat because:
+# 1. Unity-specific orphan detection (ppid tracking, hard exit scheduling)
+# 2. DomainReloadError/ProtocolDesyncError handling absent from base
+# 3. CompileStateProbe-based process-death detection vs base's simpler protocol
+# 4. DSL-generated timing constants (TIMING_ROWS) vs base's hardcoded defaults
+# 5. Port sweep scheduling on idle ticks
+# 6. Base subclass protocol (_is_dormant, _mark_failed) doesn't match Unity's
+#    (_probe, _reload, _state, _on_unavailable) — refactoring the base would
+#    break Godot/Unreal consumers. Promote shared core when 3 engines converge.
 import asyncio
 import json
 import logging

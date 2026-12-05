@@ -7,7 +7,7 @@ import json
 import struct
 import pytest
 from unittest.mock import AsyncMock
-from mcp.server.mcpserver.exceptions import ToolError
+from fastmcp.exceptions import ToolError
 
 from unity_mcp.bridge import UnityBridge
 
@@ -17,7 +17,7 @@ async def test_full_roundtrip_send_receive(mock_unity_server):
     bridge = UnityBridge(port=mock_unity_server.port)
     await bridge.connect()
 
-    response = await bridge.send("get_hierarchy", {})
+    response = await bridge.send("get_scene_tree", {})
 
     assert response["ok"] is True
     assert response["data"] == "echo:get_hierarchy"

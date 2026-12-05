@@ -251,6 +251,84 @@ namespace UnityMCP.Editor.Tests
             StringAssert.DoesNotContain("MISSING", result);
         }
 
+        // ── MissingCountsTowardErrors: summary format contract ───────────────
+
+        [Test]
+        public void ValidateReferences_SummaryFormat_ErrorsIncludeMissingCount()
+        {
+            // Clean objects keep the human-readable summary without a missing-reference detail.
+            _go.AddComponent<AudioSource>();
+            var path = ComponentSerializer.GetPath(_go);
+
+            var result = ValidateReferencesHelper.Validate(path, depth: 1, ignoreOptional: false);
+
+            StringAssert.Contains("0 ERROR", result);
+            StringAssert.DoesNotContain("MISSING", result);
+        }
+
+        private class MissRefComp : MonoBehaviour
+        {
+            public GameObject wiredRef;
+        }
+
+        [Test]
+        public void ValidateReferences_ReportsLiveAndDeletedReference()
+        {
+            var comp = _go.AddComponent<MissRefComp>();
+            var target = new GameObject("MissRefTarget");
+            try
+            {
+                comp.wiredRef = target;
+                EditorUtility.SetDirty(comp);
+                var path = ComponentSerializer.GetPath(_go);
+
+                var live = JsonUtility.FromJson<ValidateReferencesHelper.Report>(
+                    ValidateReferencesHelper.Validate(path, depth: 1, ignoreOptional: false));
+                Assert.Zero(live.missing_refs);
+                Assert.Zero(live.errors);
+                StringAssert.Contains("0 ERROR, 1 OK", live.details);
+
+                Object.DestroyImmediate(target);
+
+                var deleted = JsonUtility.FromJson<ValidateReferencesHelper.Report>(
+                    ValidateReferencesHelper.Validate(path, depth: 1, ignoreOptional: false));
+                Assert.AreEqual(1, deleted.missing_refs);
+                Assert.AreEqual(deleted.missing_refs, deleted.errors);
+                StringAssert.Contains("[MISSING]", deleted.details);
+                StringAssert.Contains("1 ERROR", deleted.details);
+            }
+            finally
+            {
+                if (target != null) Object.DestroyImmediate(target);
+            }
+        }
+
+        [Test]
+        public void ValidateReferences_RootPathScansVisibleActiveSceneObjects()
+        {
+            var visible = _go.AddComponent<MissRefComp>();
+            var hidden = new GameObject("TemporaryReferenceSource") { hideFlags = HideFlags.HideAndDontSave };
+            var target = new GameObject("MissRefTarget");
+            try
+            {
+                var hiddenReference = hidden.AddComponent<MissRefComp>();
+                visible.wiredRef = target;
+                hiddenReference.wiredRef = target;
+                Object.DestroyImmediate(target);
+
+                var scene = JsonUtility.FromJson<ValidateReferencesHelper.Report>(
+                    ValidateReferencesHelper.Validate("/", depth: 1, ignoreOptional: false));
+                Assert.AreEqual(1, scene.missing_refs);
+                StringAssert.Contains(_go.name, scene.details);
+                StringAssert.DoesNotContain(hidden.name, scene.details);
+            }
+            finally
+            {
+                if (target != null) Object.DestroyImmediate(target);
+                Object.DestroyImmediate(hidden);
+            }
+        }
+
         // ── RemapReferences_ChangesTargetPath ────────────────────────────────
 
         [Test]

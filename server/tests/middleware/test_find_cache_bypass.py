@@ -1,4 +1,4 @@
-"""Tests for find_objects cache bypass in middleware."""
+"""Tests for find_nodes cache bypass in middleware."""
 import pytest
 from unittest.mock import AsyncMock
 from unity_mcp.middleware import Middleware, wrap_send
@@ -19,7 +19,7 @@ SampleScene
 @pytest.fixture
 def mw():
     m = Middleware()
-    m.update_path_cache("get_hierarchy", HIERARCHY)
+    m.update_path_cache("get_scene_tree", HIERARCHY)
     return m
 
 
@@ -51,20 +51,20 @@ def test_find_objects_none_name_returns_none(mw):
 
 async def test_wrap_send_bypasses_unity_for_find_objects():
     mw = Middleware()
-    mw.update_path_cache("get_hierarchy", HIERARCHY)
+    mw.update_path_cache("get_scene_tree", HIERARCHY)
     fake_send = AsyncMock(return_value="unity result")
     wrapped = wrap_send(fake_send, mw)
 
-    result = await wrapped("find_objects", {"name": "Player"})
+    result = await wrapped("find_nodes", {"name": "Player"})
     fake_send.assert_not_called()
     assert "/Gameplay/Characters/Player" in result
 
 
 async def test_wrap_send_falls_through_on_cache_miss():
     mw = Middleware()
-    mw.update_path_cache("get_hierarchy", HIERARCHY)
+    mw.update_path_cache("get_scene_tree", HIERARCHY)
     fake_send = AsyncMock(return_value="unity result")
     wrapped = wrap_send(fake_send, mw)
 
-    result = await wrapped("find_objects", {"name": "Ghost"})
+    result = await wrapped("find_nodes", {"name": "Ghost"})
     fake_send.assert_called_once()

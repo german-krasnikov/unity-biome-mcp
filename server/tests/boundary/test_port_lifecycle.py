@@ -171,7 +171,7 @@ def test_read_unity_port_cwd_prefix_wins_over_alphabetical(tmp_path):
     mine.write_text("22222\n/my/project\nMy\n", encoding="utf-8")
 
     with patch.object(Path, "home", return_value=tmp_path), \
-         patch("biome_mcp.cli.resolver.is_pid_alive", return_value=True), \
+         patch("biome_mcp.cli.ports.is_pid_alive", return_value=True), \
          patch.dict(os.environ, {}, clear=False), \
          patch("os.getcwd", return_value="/my/project/subdir"):
         os.environ.pop("UNITY_MCP_PORT", None)
@@ -197,7 +197,7 @@ def test_read_unity_port_skip_probe_returns_none_no_candidates(tmp_path):
     (ports_dir / "99999.port").write_text("9500\n/proj\n", encoding="utf-8")
 
     with patch.object(Path, "home", return_value=tmp_path), \
-         patch("biome_mcp.cli.resolver.is_pid_alive", return_value=False), \
+         patch("biome_mcp.cli.ports.is_pid_alive", return_value=False), \
          patch.dict(os.environ, {}, clear=False):
         os.environ.pop("UNITY_MCP_PORT", None)
         result = read_unity_port(skip_probe=True)

@@ -1,4 +1,4 @@
-"""Tests for sync_unity tool: poll loop, epoch, reconnect, fail path.
+"""Tests for sync_compilation tool: poll loop, epoch, reconnect, fail path.
 
 Protocol:
   sync → "sync_ack|epoch=N|will_compile=bool"
@@ -9,7 +9,7 @@ Protocol:
 import pytest
 from unittest.mock import AsyncMock, patch, MagicMock
 
-from mcp.server.mcpserver.exceptions import ToolError
+from fastmcp.exceptions import ToolError
 
 import unity_mcp.tools.sync as _sync
 from unity_mcp import editor_log
@@ -125,7 +125,7 @@ async def test_idempotent_noop_fast_path():
         "sync_ack|epoch=1|will_compile=false",
         status_seq=[],  # never called
     )
-    result = await _sync.sync_unity()
+    result = await _sync.sync_compilation()
     assert "sync clean" in result or "no compile needed" in result
 
 
@@ -146,7 +146,7 @@ async def test_both_signals_required_for_clean(_patch_corroborate):
         status_seq=["epoch=2|state=ready"],
         errors_response="",  # C# reports clean
     )
-    result = await _sync.sync_unity(timeout=60.0)
+    result = await _sync.sync_compilation(timeout=60.0)
     # The stale warning from editor_log must surface through the both-signals gate
     assert stale_warning in result
 
@@ -161,7 +161,7 @@ async def test_epoch_race_no_premature_idle():
             "epoch=3|state=ready",   # correct epoch — accept
         ],
     )
-    result = await _sync.sync_unity(timeout=60.0)
+    result = await _sync.sync_compilation(timeout=60.0)
     assert result == "sync clean"
 
 
@@ -175,7 +175,7 @@ async def test_reconnect_after_domain_reload():
             "epoch=1|state=ready",
         ],
     )
-    result = await _sync.sync_unity(timeout=60.0)
+    result = await _sync.sync_compilation(timeout=60.0)
     assert result == "sync clean"
 
 
@@ -186,7 +186,7 @@ async def test_compile_failed_no_reload_wait():
         "sync_ack|epoch=1|will_compile=true",
         status_seq=["epoch=1|state=failed|err=CS0103: bad"],
     )
-    result = await _sync.sync_unity(timeout=60.0)
+    result = await _sync.sync_compilation(timeout=60.0)
     assert "CS0103" in result or "failed" in result
 
 
@@ -199,14 +199,14 @@ async def test_compile_errors_verbatim():
         status_seq=["epoch=1|state=ready"],
         errors_response=err,
     )
-    result = await _sync.sync_unity(timeout=60.0)
+    result = await _sync.sync_compilation(timeout=60.0)
     assert err in result
 
 
 # #27: stale dll surfaced via get_corroborated_errors
 @pytest.mark.asyncio
 async def test_stale_dll_blocks_false_clean(_patch_corroborate):
-    """get_corroborated_errors() returns stale-dll message — must surface in sync_unity result."""
+    """get_corroborated_errors() returns stale-dll message — must surface in sync_compilation result."""
     stale_msg = "[editor.log - dll stale]\nAssets/Foo.cs(1,1): error CS0001: stale"
 
     async def _stale(send, *, compile_status=""):
@@ -219,7 +219,7 @@ async def test_stale_dll_blocks_false_clean(_patch_corroborate):
         status_seq=["epoch=1|state=ready"],
         errors_response="",  # C# says clean
     )
-    result = await _sync.sync_unity(timeout=60.0)
+    result = await _sync.sync_compilation(timeout=60.0)
     assert stale_msg in result
 
 
@@ -239,7 +239,7 @@ async def test_timeout_returns_partial():
         return ""
 
     _sync._send = _stuck
-    result = await _sync.sync_unity(timeout=0.0)
+    result = await _sync.sync_compilation(timeout=0.0)
     assert result.startswith("STOP:")
 
 
@@ -251,7 +251,7 @@ async def test_unity_dead_fails_fast():
 
     _sync._send = _dead
     with pytest.raises((ConnectionError, ToolError)):
-        await _sync.sync_unity(timeout=60.0)
+        await _sync.sync_compilation(timeout=60.0)
 
 
 # #30: no bridge → ToolError
@@ -259,7 +259,7 @@ async def test_unity_dead_fails_fast():
 async def test_standalone_server_degrades():
     _sync._send = None
     with pytest.raises(ToolError):
-        await _sync.sync_unity(timeout=60.0)
+        await _sync.sync_compilation(timeout=60.0)
 
 
 # #31: backgrounded editor — compile never starts (dur stays 0.0) → focus hint,
@@ -276,7 +276,7 @@ async def test_focus_hint_when_compile_never_starts(monkeypatch):
         return ""
 
     _sync._send = _backgrounded
-    result = await _sync.sync_unity(timeout=60.0)
+    result = await _sync.sync_compilation(timeout=60.0)
     # G12 retarget: prose surrender → machine-readable REIMPORT-NEEDED or MANUAL-REQUIRED verdict.
     # Note: run_ladder escalation may produce REIMPORT-NEEDED or MANUAL-REQUIRED depending on tier.
     assert ("REIMPORT-NEEDED" in result or "MANUAL-REQUIRED" in result), \
@@ -294,7 +294,7 @@ async def test_no_focus_hint_when_compile_running(monkeypatch):
             "epoch=1|state=ready",
         ],
     )
-    result = await _sync.sync_unity(timeout=60.0)
+    result = await _sync.sync_compilation(timeout=60.0)
     assert "sync clean" in result
 
 
@@ -364,7 +364,7 @@ async def test_stamp_changed_is_sync_clean():
         ack="sync_ack|epoch=1|will_compile=true",
         status_seq=[f"epoch=1|state=ready|stamp={post_mvid}:639169455309999999"],
     )
-    result = await _sync.sync_unity(timeout=60.0)
+    result = await _sync.sync_compilation(timeout=60.0)
     assert "sync clean" in result
     assert "no-op" not in result
 
@@ -384,7 +384,7 @@ async def test_stamp_unchanged_is_noop():
         ack="sync_ack|epoch=1|will_compile=true",
         status_seq=[f"epoch=1|state=ready|stamp={mvid}:639169455309999999"],
     )
-    result = await _sync.sync_unity(timeout=60.0)
+    result = await _sync.sync_compilation(timeout=60.0)
     assert "sync clean" in result, f"No-op compile (MVID stable + no errors) → sync clean, got {result!r}"
     assert "REIMPORT-NEEDED" not in result
 
@@ -405,7 +405,7 @@ async def test_same_mvid_no_compile_is_noop():
         ack="sync_ack|epoch=1|will_compile=false",
         status_seq=[f"epoch=1|state=ready|stamp={mvid}:999999999999"],
     )
-    result = await _sync.sync_unity(timeout=60.0)
+    result = await _sync.sync_compilation(timeout=60.0)
     assert "REIMPORT-NEEDED" not in result, (
         f"Frozen MVID + no compile expected must NOT yield REIMPORT-NEEDED, got {result!r}"
     )
@@ -425,7 +425,7 @@ async def test_expected_compile_mvid_unchanged_is_stop():
         ack="sync_ack|epoch=1|will_compile=true",
         status_seq=[f"epoch=1|state=ready|stamp={mvid}:200"],
     )
-    result = await _sync.sync_unity(timeout=60.0)
+    result = await _sync.sync_compilation(timeout=60.0)
     assert "sync clean" in result, (
         f"no-IL-change compile (no errors) must return sync clean, got: {result!r}"
     )
@@ -439,7 +439,7 @@ async def test_stamp_absent_is_legacy_clean():
         ack="sync_ack|epoch=1|will_compile=true",
         status_seq=["epoch=1|state=ready"],
     )
-    result = await _sync.sync_unity(timeout=60.0)
+    result = await _sync.sync_compilation(timeout=60.0)
     assert "sync clean" in result
     assert "no-op" not in result
 
@@ -455,7 +455,7 @@ async def test_timeout_returns_stop_verdict():
         return ""
 
     _sync._send = _stuck
-    result = await _sync.sync_unity(timeout=0.0)
+    result = await _sync.sync_compilation(timeout=0.0)
     assert result.startswith("STOP:")
 
 
@@ -467,7 +467,7 @@ async def test_second_bump_returns_stop(monkeypatch):
         "sync_ack|epoch=1|will_compile=true",
         status_seq=[],
     )
-    result = await _sync.sync_unity(bump=True, timeout=60.0)
+    result = await _sync.sync_compilation(bump=True, timeout=60.0)
     assert result.startswith("STOP: bump already used")
 
 
@@ -489,7 +489,7 @@ async def test_stamp_pre_connection_error_treated_as_changed():
         return ""
 
     _sync._send = _send
-    result = await _sync.sync_unity(timeout=60.0)
+    result = await _sync.sync_compilation(timeout=60.0)
     assert "sync clean" in result
     assert "no-op" not in result
 
@@ -509,7 +509,7 @@ async def test_stamp_pre_from_failed_state():
         ack="sync_ack|epoch=1|will_compile=true",
         status_seq=["epoch=1|state=ready|stamp=xyz"],
     )
-    result = await _sync.sync_unity(timeout=60.0)
+    result = await _sync.sync_compilation(timeout=60.0)
     assert "sync clean" in result
     assert "no-op" not in result
 
@@ -524,7 +524,7 @@ async def test_sync_sentinel_stripped(_patch_corroborate):
         status_seq=["epoch=1|state=ready"],
         errors_response="No compilation errors",
     )
-    result = await _sync.sync_unity(timeout=60.0)
+    result = await _sync.sync_compilation(timeout=60.0)
     assert "No compilation errors" not in result
     assert "sync clean" in result
 
@@ -556,10 +556,10 @@ async def test_get_errors_oserror_returns_sentinel_not_empty(_patch_corroborate)
 
 # T2.3 (integration): real editor_log.get_corroborated_errors wired in — dead TCP on
 # get_compile_errors during the ready-state arm must surface UNITY_UNREACHABLE through
-# sync_unity(), never a false "sync clean".
+# sync_compilation(), never a false "sync clean".
 @pytest.mark.asyncio
 async def test_sync_unity_ready_state_surfaces_unreachable_not_clean(_patch_corroborate):
-    """sync_unity must not report clean when Unity is unreachable, end to end. (ARC-6 T2)"""
+    """sync_compilation must not report clean when Unity is unreachable, end to end. (ARC-6 T2)"""
     _patch_corroborate.get_corroborated_errors = editor_log.get_corroborated_errors
 
     async def _send(cmd, args=None, **kwargs):
@@ -574,7 +574,7 @@ async def test_sync_unity_ready_state_surfaces_unreachable_not_clean(_patch_corr
         return ""
 
     _sync._send = _send
-    result = await _sync.sync_unity(timeout=60.0)
+    result = await _sync.sync_compilation(timeout=60.0)
     assert "sync clean" not in result
     assert editor_log.UNITY_UNREACHABLE in result
 
@@ -595,7 +595,7 @@ async def test_bump_unchanged_mvid_yields_reimport_needed():
         ack="sync_ack|epoch=1|will_compile=true",
         status_seq=[f"epoch=1|state=ready|stamp={mvid}:200"],
     )
-    result = await _sync.sync_unity(timeout=60.0)
+    result = await _sync.sync_compilation(timeout=60.0)
     assert "sync clean" in result, \
         f"no-IL-change compile (no errors) → sync clean, got {result!r}"
 
@@ -610,7 +610,7 @@ async def test_mvid_stable_with_errors_is_reimport_needed():
         status_seq=[f"epoch=1|state=ready|stamp={mvid}:200"],
         errors_response="Assets/Foo.cs(1,1): error CS0246: type not found",
     )
-    result = await _sync.sync_unity(timeout=60.0)
+    result = await _sync.sync_compilation(timeout=60.0)
     assert ("REIMPORT-NEEDED" in result or "MANUAL-REQUIRED" in result or "error CS" in result), \
         f"Stale domain (errors present) must not return clean, got {result!r}"
 
@@ -634,7 +634,7 @@ async def test_no_compile_frozen_mvid_is_not_reimport_needed():
         # will_compile=false → fast-path, poll loop never entered, no status_seq consumed
         status_seq=[],
     )
-    result = await _sync.sync_unity(timeout=60.0)
+    result = await _sync.sync_compilation(timeout=60.0)
     # Fast-path for will_compile=false: should return clean, NEVER REIMPORT-NEEDED/STALE-DOMAIN
     assert "REIMPORT-NEEDED" not in result, \
         f"Cache-hit (no compile expected) must NOT be REIMPORT-NEEDED, got {result!r}"
@@ -695,7 +695,7 @@ async def test_recovery_returns_reimport_when_mvid_frozen(monkeypatch):
     assert mvid in result
 
 
-# P3: recovery called exactly once, no recursion from sync_unity
+# P3: recovery called exactly once, no recursion from sync_compilation
 @pytest.mark.asyncio
 async def test_recovery_called_exactly_once(monkeypatch):
     """An actually stalled compile calls recovery once, without self-recursion."""
@@ -717,7 +717,7 @@ async def test_recovery_called_exactly_once(monkeypatch):
         ack="sync_ack|epoch=1|will_compile=true",
         status_seq=[f"epoch=1|state=compiling|dur=0.0|stamp={mvid}:200"],
     )
-    await _sync.sync_unity(timeout=60.0)
+    await _sync.sync_compilation(timeout=60.0)
     assert len(recovery_calls) == 1, f"Expected 1 recovery call, got {len(recovery_calls)}"
 
 
@@ -818,7 +818,7 @@ async def test_attempt_recovery_tries_reload_channel_when_main_raises_unity_unav
 # B1: REIMPORT-NEEDED from _attempt_recovery → escalates to run_ladder T2-T5
 @pytest.mark.asyncio
 async def test_sync_unity_escalates_to_run_ladder_on_reimport(monkeypatch):
-    """B1: when _attempt_recovery returns REIMPORT-NEEDED, sync_unity must call run_ladder T2+.
+    """B1: when _attempt_recovery returns REIMPORT-NEEDED, sync_compilation must call run_ladder T2+.
 
     Scenario: compiling+dur=0.0 (backgrounded) → _attempt_recovery returns REIMPORT-NEEDED
     → run_ladder called with start_tier=2 → returns HEALED.
@@ -847,7 +847,7 @@ async def test_sync_unity_escalates_to_run_ladder_on_reimport(monkeypatch):
         return ""
 
     _sync._send = _send
-    result = await _sync.sync_unity(timeout=60.0)
+    result = await _sync.sync_compilation(timeout=60.0)
 
     assert ladder_called, "run_ladder must be called when _attempt_recovery returns REIMPORT-NEEDED"
     assert ladder_called[0] == 2, f"run_ladder must start at T2 (skip T1 already done), got start_tier={ladder_called[0]}"
@@ -896,7 +896,7 @@ async def test_sync_unity_run_ladder_starts_at_t2_with_valid_mvid(monkeypatch):
         return ""
 
     _sync._send = _send
-    result = await _sync.sync_unity(timeout=60.0)
+    result = await _sync.sync_compilation(timeout=60.0)
 
     assert ladder_calls, "run_ladder must be called when _attempt_recovery returns REIMPORT-NEEDED"
     assert ladder_calls[0] == 2, f"run_ladder must start at T2 (T1 done via _attempt_recovery), got {ladder_calls[0]}"
@@ -921,7 +921,7 @@ async def test_sync_no_false_backgrounded_on_early_dur_zero():
             "epoch=1|state=ready",               # compile done fast
         ],
     )
-    result = await _sync.sync_unity(timeout=60.0)
+    result = await _sync.sync_compilation(timeout=60.0)
     assert result == "sync clean"
 
 
@@ -942,16 +942,16 @@ async def test_sync_no_false_backgrounded_when_dur_progresses():
             "epoch=1|state=ready",               # done
         ],
     )
-    result = await _sync.sync_unity(timeout=60.0)
+    result = await _sync.sync_compilation(timeout=60.0)
     assert result == "sync clean"
 
 
-# A1 integration: sync_unity emits REIMPORT-NEEDED (not 'sync clean') when force_refresh TCP-dead
+# A1 integration: sync_compilation emits REIMPORT-NEEDED (not 'sync clean') when force_refresh TCP-dead
 @pytest.mark.asyncio
 async def test_sync_unity_emits_reimport_when_recovery_tcp_dead(monkeypatch):
     """A1 integration: backgrounded-compile path with TCP-dead force_refresh.
 
-    sync_unity must emit REIMPORT-NEEDED, not 'sync clean', when force_refresh
+    sync_compilation must emit REIMPORT-NEEDED, not 'sync clean', when force_refresh
     raises ConnectionError (TCP unreachable during recovery).
     """
     monkeypatch.setattr(_sync, "_FOCUS_HINT_AFTER", 0.0)
@@ -966,7 +966,7 @@ async def test_sync_unity_emits_reimport_when_recovery_tcp_dead(monkeypatch):
         return ""
 
     _sync._send = _send
-    result = await _sync.sync_unity(timeout=60.0)
+    result = await _sync.sync_compilation(timeout=60.0)
     assert "REIMPORT-NEEDED" in result, f"Expected REIMPORT-NEEDED, got {result!r}"
     assert "sync clean" not in result, f"Must NOT be sync clean when TCP dead, got {result!r}"
 
@@ -987,7 +987,7 @@ async def test_sync_resolve_false_omits_key():
         return ""
 
     _sync._send = _send
-    await _sync.sync_unity(resolve=False)
+    await _sync.sync_compilation(resolve=False)
     assert "resolve" not in captured, (
         f"'resolve' should be omitted when False, got {captured.get('resolve')!r}"
     )
@@ -1007,7 +1007,7 @@ async def test_sync_resolve_true_sends_string():
         return ""
 
     _sync._send = _send
-    await _sync.sync_unity(resolve=True)
+    await _sync.sync_compilation(resolve=True)
     assert captured.get("resolve") == "true", (
         f"Expected 'true' (str), got {captured.get('resolve')!r}"
     )
@@ -1019,7 +1019,7 @@ async def test_sync_resolve_true_sends_string():
 
 @pytest.mark.asyncio
 async def test_sync_unity_backgrounded_dispatches_force_refresh_not_recompile(monkeypatch):
-    """Backgrounded editor (state=compiling, dur=0.0) → sync_unity fires force_refresh.
+    """Backgrounded editor (state=compiling, dur=0.0) → sync_compilation fires force_refresh.
 
     Regression guard: must NOT dispatch recompile (it misses the .mvfrm nuke step).
     Recovery is triggered immediately via _FOCUS_HINT_AFTER=0.0.
@@ -1044,10 +1044,10 @@ async def test_sync_unity_backgrounded_dispatches_force_refresh_not_recompile(mo
         return ""
 
     _sync._send = _send
-    await _sync.sync_unity(timeout=60.0)
+    await _sync.sync_compilation(timeout=60.0)
 
     assert "force_refresh" in dispatched, (
-        "sync_unity must dispatch force_refresh for backgrounded editor"
+        "sync_compilation must dispatch force_refresh for backgrounded editor"
     )
     assert "recompile" not in dispatched, (
         "must NOT dispatch recompile (it misses the .mvfrm nuke step)"
@@ -1090,12 +1090,12 @@ async def test_timed_send_cancels_slow_send():
 
 
 # ---------------------------------------------------------------------------
-# IF-3: warm_type_cache after sync_unity
+# IF-3: warm_type_cache after sync_compilation
 # ---------------------------------------------------------------------------
 
 @pytest.mark.asyncio
 async def test_sync_warms_type_cache_after_ready():
-    """sync_unity calls warm_type_cache after reaching ready state."""
+    """sync_compilation calls warm_type_cache after reaching ready state."""
     calls = []
 
     async def _send(cmd, args=None, **kw):
@@ -1113,14 +1113,14 @@ async def test_sync_warms_type_cache_after_ready():
         return ""
 
     _sync._send = _send
-    result = await _sync.sync_unity(timeout=60.0)
+    result = await _sync.sync_compilation(timeout=60.0)
     assert "sync clean" in result
     assert "warm_type_cache" in calls
 
 
 @pytest.mark.asyncio
 async def test_sync_survives_warm_cache_connection_error():
-    """sync_unity returns 'sync clean' even if warm_type_cache raises."""
+    """sync_compilation returns 'sync clean' even if warm_type_cache raises."""
     calls = []
 
     async def _send(cmd, args=None, **kw):
@@ -1138,7 +1138,7 @@ async def test_sync_survives_warm_cache_connection_error():
         return ""
 
     _sync._send = _send
-    result = await _sync.sync_unity(timeout=60.0)
+    result = await _sync.sync_compilation(timeout=60.0)
     assert "sync clean" in result
 
 
@@ -1152,7 +1152,7 @@ async def test_sync_unity_reports_wedge_not_clean():
         "wedged|epoch=7",
         status_seq=[],  # never polled — wedge is detected from the ack itself
     )
-    result = await _sync.sync_unity(timeout=60.0)
+    result = await _sync.sync_compilation(timeout=60.0)
     assert "wedge" in result.lower()
     assert "sync clean" not in result
 
@@ -1165,7 +1165,7 @@ async def test_sync_unity_still_clean_for_real_ack():
         "sync_ack|epoch=7|will_compile=false",
         status_seq=[],
     )
-    result = await _sync.sync_unity(timeout=60.0)
+    result = await _sync.sync_compilation(timeout=60.0)
     assert "sync clean" in result
 
 
@@ -1177,7 +1177,7 @@ async def test_sync_unity_reports_protocol_error_for_unknown_ack_verb():
         "bogus|epoch=1",
         status_seq=[],
     )
-    result = await _sync.sync_unity(timeout=60.0)
+    result = await _sync.sync_compilation(timeout=60.0)
     assert "sync clean" not in result
     assert "STOP" in result
 
@@ -1232,7 +1232,7 @@ async def test_sync_unity_survives_unity_unavailable_midpoll():
     server_mod.slot = FakeSlot()
     _sync._send = server_mod._send_raw
     try:
-        result = await _sync.sync_unity(timeout=10)
+        result = await _sync.sync_compilation(timeout=10)
     finally:
         server_mod.slot = old_slot
 
@@ -1259,4 +1259,4 @@ async def test_sync_unity_read_only_blocked_not_tolerated_midpoll():
 
     _sync._send = _send
     with pytest.raises(ToolError, match="READ_ONLY_BLOCKED"):
-        await _sync.sync_unity(timeout=10)
+        await _sync.sync_compilation(timeout=10)

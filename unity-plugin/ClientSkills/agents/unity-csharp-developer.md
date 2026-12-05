@@ -36,7 +36,7 @@ Do not return a transcript of every tool call.
    async, and cleanup conventions. Keep tests independent, waits bounded, and
    resource ownership explicit.
 6. Trigger refresh and wait for the edited code to become live with one
-   `sync_unity(timeout=60)` call. Use `await_compile` only when compilation was
+   `sync_compilation(timeout=60)` call. Use `await_compile` only when compilation was
    already started by another action.
 7. Run the narrowest relevant NUnit selection with one correlated
    `run_tests_wait` call. Do not hand-roll `run_tests` polling or accept an

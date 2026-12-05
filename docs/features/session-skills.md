@@ -22,8 +22,8 @@ await save_skill(
     name="create_marker",
     description="Create a positioned cube under /Markers",
     code=(
-        "create_object name=${name} primitive=Cube parent=/Markers\n"
-        "set_property path=/Markers/${name} component=Transform "
+        "create_node name=${name} primitive=Cube parent=/Markers\n"
+        "set_component_property path=/Markers/${name} component=Transform "
         "prop=m_LocalPosition value=${position}"
     ),
 )

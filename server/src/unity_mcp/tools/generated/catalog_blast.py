@@ -1,16 +1,16 @@
 # Generated from dsl/tools.biome
-# source-sha256=6de6b4caaca35bf930d6987f5702fc0a1ea4bfa2cd356e4abf9a93271f817036
+# source-sha256=9b7d54ea571406853b2abb51f21d7271956bf66a8beeaba7c994aaab4b0d1f7c
 # Edit the source, then run biome generate.
 
 BLAST_RADIUS: dict[str, int] = {
-    'batch': 3,
-    'create_object': 2,
-    'delete_object': 4,
+    'execute_batch': 3,
+    'create_node': 2,
+    'delete_node': 4,
     'execute_code': 5,
-    'find_objects': 0,
+    'find_nodes': 0,
     'get_component': 0,
-    'get_hierarchy': 0,
-    'get_object_detail': 0,
+    'get_scene_tree': 0,
+    'describe_node': 0,
     'inspect': 0,
     'manage_component': 2,
     'query_state': 0,
@@ -18,6 +18,6 @@ BLAST_RADIUS: dict[str, int] = {
     'screenshot': 0,
     'set_active': 1,
     'set_material': 1,
-    'set_property': 1,
+    'set_component_property': 1,
     'wire_event': 2,
 }

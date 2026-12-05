@@ -18,11 +18,21 @@ MCP-compatible AI clients.
 3. Enter:
 
    ```text
-   https://github.com/german-krasnikov/unity-biome-mcp.git?path=unity-plugin
+   https://github.com/german-krasnikov/unity-biome-mcp.git?path=unity-plugin#master
    ```
 
 4. Wait for Unity to finish importing and compiling the package.
 5. Open **MCP > Setup Wizard** and configure the intended client.
+
+For this development branch, use the same Git ref for the Python server. If
+your client configuration launches the server with `uvx --from`, set the
+package source to
+`git+https://github.com/german-krasnikov/unity-biome-mcp.git@master#subdirectory=server`.
+Unity's generated configuration normally selects a release tag by package version.
+
+For In-Unity Chat on this branch, clone the branch and choose **Add package
+from disk** in Package Manager. Select `unity-plugin/package.json` in the
+checkout so Chat can launch the relay from the adjacent `server/` directory.
 
 The package starts the Unity-side server automatically. The default MCP port is
 `9500`; another available port is selected when necessary.
@@ -31,7 +41,7 @@ The package starts the Unity-side server automatically. The default MCP port is
 
 1. Keep the Unity project open and compile-clean, and exit Prefab Mode.
 2. Restart the configured external client.
-3. Ask it to call `get_hierarchy(depth=2)` for the loaded scenes.
+3. Ask it to call `get_scene_tree(depth=2)` for the loaded scenes.
 
 A successful response contains a GameObject tree for the loaded scenes,
 including additive scenes. If the connection

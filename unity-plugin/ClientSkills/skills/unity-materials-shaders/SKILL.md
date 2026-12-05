@@ -23,7 +23,7 @@ diagnostics required by the task.
 ## Examples
 
 ```text
-batch(
+execute_batch(
   commands="""
 material action=create path=Assets/Materials/Marker.mat shader="Universal Render Pipeline/Lit"
 material action=set path=Assets/Materials/Marker.mat prop=_BaseColor value=#39E6A3

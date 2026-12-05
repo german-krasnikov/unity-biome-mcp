@@ -1,4 +1,6 @@
 """uitk_file tool unit tests — command forwarding."""
+
+from helpers import registered_tools
 from unittest.mock import AsyncMock
 
 
@@ -55,6 +57,6 @@ def test_uitk_file_read_doc_promises_verbatim_utf8():
     hand docstring no longer repeats the per-action enumeration ToolSet._describe() now generates."""
     import unity_mcp.server as server
 
-    doc = server.mcp._tool_manager._tools["uitk_file"].description or ""
+    doc = registered_tools(server.mcp)["uitk_file"].description or ""
     assert "UTF-8 text verbatim" in doc
     assert "no normalization" in doc

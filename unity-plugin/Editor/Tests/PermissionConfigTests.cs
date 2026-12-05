@@ -54,6 +54,22 @@ namespace UnityMCP.Editor.Tests
         }
 
         [Test]
+        public void ExistingDenialAppliesToCanonicalCatalogAndExportsCanonicalIds()
+        {
+            var prefix = "UnityMCP_Test_" + System.Guid.NewGuid().ToString("N") + "_";
+            SetEditorPrefBool(prefix + "rename_object", false);
+            ProtectEditorPrefBool(prefix + "get_hierarchy");
+            var catalog = new Dictionary<string, string[]> {
+                { "SCENE", new[] { "rename_node", "get_hierarchy" } },
+            };
+            var config = new PermissionConfig(prefix, () => catalog);
+            Assert.IsFalse(config.IsToolAllowed("rename_node"));
+            CollectionAssert.AreEqual(new[] { "get_scene_tree" }, config.GetAllowedToolIds());
+            config.AllowAll();
+            Assert.IsTrue(config.IsToolAllowed("rename_node"));
+        }
+
+        [Test]
         public void SetToolAllowed_False_PersistsAcrossNewInstance()
         {
             var prefix = "UnityMCP_Test_" + System.Guid.NewGuid().ToString("N") + "_";

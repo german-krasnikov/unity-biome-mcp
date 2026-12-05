@@ -37,7 +37,7 @@ class NegativeControlsConfig:
 @dataclass
 class NegativeControlsSeams:
     call: CallFn
-    sync_unity: Callable[[int, str], Awaitable[str]]  # (port, project_path) -> verdict string
+    sync_compilation: Callable[[int, str], Awaitable[str]]  # (port, project_path) -> verdict string
     mutate_nonce_b: Callable[[], Awaitable[None]]   # writes a new, distinct nonce into B's fixture on disk
     restore_nonce_b: Callable[[], Awaitable[None]]  # writes a third, distinct nonce into B's fixture on disk
 
@@ -63,7 +63,7 @@ async def run_negative_controls(
     nonce_b_before = await read_nonce(seams.call, config.port_b)
 
     await seams.mutate_nonce_b()
-    mutate_verdict = await seams.sync_unity(config.port_b, config.project_b)
+    mutate_verdict = await seams.sync_compilation(config.port_b, config.project_b)
     nonce_b_mutated = await read_nonce(seams.call, config.port_b)
     try:
         check_sentinel_unchanged(nonce_b_before, nonce_b_mutated)
@@ -75,7 +75,7 @@ async def run_negative_controls(
         )
 
     await seams.restore_nonce_b()
-    restore_verdict = await seams.sync_unity(config.port_b, config.project_b)
+    restore_verdict = await seams.sync_compilation(config.port_b, config.project_b)
     nonce_b_restored = await read_nonce(seams.call, config.port_b)
     if nonce_b_restored in (nonce_b_before, nonce_b_mutated):
         raise ABReloadIdentityError(

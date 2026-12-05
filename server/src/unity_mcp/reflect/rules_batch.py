@@ -7,6 +7,7 @@ from . import Mismatch, register_rule
 from . import reflect as _reflect
 
 _SUB_RESP_HEADER = re.compile(r"^\[(\d+)\]")
+_SUMMARY = re.compile(r"ok:\d+(?: (?:err|skip|timeout):\d+)*")
 
 
 def _split_batch_response(response: str) -> list[str]:
@@ -14,10 +15,13 @@ def _split_batch_response(response: str) -> list[str]:
     blocks: list[str] = []
     current: list[str] = []
     for line in response.splitlines():
+        if _SUMMARY.fullmatch(line):
+            break
         if _SUB_RESP_HEADER.match(line):
             if current:
                 blocks.append("\n".join(current))
-            current = [line]
+            payload = re.sub(r"^\[\d+\] ok:[ ]?", "", line)
+            current = [payload]
         else:
             current.append(line)
     if current:
@@ -30,7 +34,7 @@ def _parse_batch_commands(commands: str) -> list[tuple[str, dict]]:
     result = []
     for line in commands.splitlines():
         line = line.strip()
-        if not line:
+        if not line or line.startswith("#"):
             continue
         cmd, args = parse_kv_line(line)
         if cmd:
@@ -38,7 +42,7 @@ def _parse_batch_commands(commands: str) -> list[tuple[str, dict]]:
     return result
 
 
-@register_rule("batch")
+@register_rule("execute_batch")
 async def _rule_batch(
     args: dict, response: str, send_fn: Callable[..., Awaitable[str]]
 ) -> Mismatch | None:

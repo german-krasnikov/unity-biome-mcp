@@ -1,4 +1,4 @@
-"""Gap tests for sync_unity: consecutive DomainReloadErrors, fast-path ConnectionError."""
+"""Gap tests for sync_compilation: consecutive DomainReloadErrors, fast-path ConnectionError."""
 import pytest
 from unittest.mock import AsyncMock, patch, MagicMock
 
@@ -94,7 +94,7 @@ async def test_sync_unity_two_consecutive_domain_reload_errors():
             "epoch=1|state=ready",
         ],
     )
-    result = await _sync.sync_unity(timeout=60.0)
+    result = await _sync.sync_compilation(timeout=60.0)
     assert "sync clean" in result
 
 
@@ -114,5 +114,5 @@ async def test_sync_unity_fast_path_connection_error_on_get_errors_returns_unrea
         status_seq=[],
     )
     # Must not raise — ConnectionError caught in _get_errors(), surfaced as the sentinel.
-    result = await _sync.sync_unity(timeout=60.0)
+    result = await _sync.sync_compilation(timeout=60.0)
     assert result == editor_log.UNITY_UNREACHABLE

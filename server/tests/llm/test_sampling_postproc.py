@@ -52,7 +52,7 @@ def test_normalize_verdict_first_line():
     assert refused is False
 
 def test_normalize_dsl_preserves_failed():
-    text, _ = normalize("```\nset_property /A x 1\nFAIL: invalid\n```", "dsl")
+    text, _ = normalize("```\nset_component_property /A x 1\nFAIL: invalid\n```", "dsl")
     assert "FAIL:" in text
 
 def test_normalize_combo_strip_fences_and_conversational():

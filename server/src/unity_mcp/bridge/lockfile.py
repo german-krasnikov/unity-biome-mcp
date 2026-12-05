@@ -1,4 +1,15 @@
-"""PID lockfile — per-session presence file, no SIGTERM."""
+"""PID lockfile — per-session presence file, no SIGTERM.
+
+P7-NOTE: _read_port_file_lines, _canonical_project_path, read_pid_from_port_file,
+read_port_for_pid share the same algorithm as biome_mcp.transport.port_file (which
+Godot now uses). Unity keeps a local copy because:
+1. Multi-dir scanning via _iter_port_files from unity_mcp.paths (legacy ~/.unity-mcp)
+2. Tight coupling with phantom_cleaner.py re-exports (bidirectional lazy import)
+3. read_reload_port() and read_project_path_from_port_file() are Unity-only
+4. flock-based acquire_lock() wrapping biome_mcp.lockfile primitives
+Migration path: replace _read_port_file_lines and _canonical_project_path with
+imports from biome_mcp.transport.port_file when phantom_cleaner coupling is resolved.
+"""
 import logging
 import os
 from pathlib import Path

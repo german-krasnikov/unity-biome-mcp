@@ -3,7 +3,7 @@ Mutation/transaction rollback isolation and read-only uniform enforcement.
 """
 import time
 import pytest
-from mcp.server.mcpserver.exceptions import ToolError
+from fastmcp.exceptions import ToolError
 import unity_mcp.tools.transaction as tr
 from unity_mcp.middleware import Middleware
 
@@ -14,9 +14,9 @@ _EDIT_MODE_STATE = "playing:False\npaused:False\ncompiling:False"
 async def _default_send(cmd, args, **kw):
     if cmd == "editor": return _EDIT_MODE_STATE
     if cmd == "get_compile_errors": return "compile clean"
-    if cmd == "get_console": return ""
+    if cmd == "get_console_logs": return ""
     if cmd == "checkpoint": return "cp_abc123"
-    if cmd == "batch": return "ok:1"
+    if cmd == "execute_batch": return "ok:1"
     if cmd == "validate_references": return "0 broken"
     if cmd == "scene": return "saved"
     if cmd == "get_status": return "dirty=False"
@@ -54,12 +54,12 @@ async def test_apply_scene_change_calls_rollback_on_batch_failure(monkeypatch):
         calls.append(cmd)
         if cmd == "editor":
             return _EDIT_MODE_STATE
-        if cmd == "batch":
+        if cmd == "execute_batch":
             raise ConnectionError("Unity disconnected mid-batch")
         raise AssertionError(f"unexpected call after batch failure: {cmd}")
 
     monkeypatch.setattr(tr, "_send", failing_batch_send)
-    result = await tr.apply_scene_change(plan_id, "create_object name=A")
+    result = await tr.apply_scene_change(plan_id, "create_node name=A")
 
     assert result.startswith("state=FAILED"), f"Expected FAILED, got: {result}"
     assert "ConnectionError" in result or "disconnected" in result
@@ -77,7 +77,7 @@ async def test_apply_scene_change_rollback_not_called_on_success(monkeypatch):
         return await _default_send(cmd, args, **kw)
 
     monkeypatch.setattr(tr, "_send", tracking_send)
-    result = await tr.apply_scene_change(plan_id, "create_object name=A")
+    result = await tr.apply_scene_change(plan_id, "create_node name=A")
 
     assert result.startswith("state=APPLIED"), f"Expected APPLIED, got: {result}"
     assert "mutations=ok" in result
@@ -90,7 +90,7 @@ async def test_dry_run_postcondition_truth_sends_no_mutations(monkeypatch):
     """scene_change_plan(dry_run=True) must send zero mutation commands."""
     calls: list[str] = []
     mutation_cmds = {
-        "batch", "set_property", "create_object", "delete_object",
+        "execute_batch", "set_component_property", "create_node", "delete_node",
         "manage_component", "checkpoint",
     }
 
@@ -140,29 +140,29 @@ def test_readonly_blocks_manage_component():
 
 
 async def test_readonly_blocks_all_mutation_tools_not_just_set_property(monkeypatch):
-    """is_read_only=True: create_object, delete_object, manage_component all blocked,
+    """is_read_only=True: create_node, delete_node, manage_component all blocked,
     and apply_scene_change surfaces READ_ONLY_BLOCKED from a readonly batch call."""
     mw = Middleware()
     mw.is_read_only = True
 
-    for cmd in ("create_object", "delete_object", "manage_component"):
+    for cmd in ("create_node", "delete_node", "manage_component"):
         result = mw.check_read_only(cmd, {})
         assert result is not None and "READ_ONLY_BLOCKED" in result, (
             f"{cmd} not blocked by read-only middleware"
         )
 
-    # apply_scene_change: _send("batch") raises ToolError (simulating readonly wrap_send)
+    # apply_scene_change: _send("execute_batch") raises ToolError (simulating readonly wrap_send)
     plan_id = _insert_plan()
 
     async def readonly_send(cmd, args, **kw):
         if cmd == "editor":
             return _EDIT_MODE_STATE
-        if cmd == "batch":
+        if cmd == "execute_batch":
             raise ToolError("READ_ONLY_BLOCKED: batch is a write command")
         return ""
 
     monkeypatch.setattr(tr, "_send", readonly_send)
-    result = await tr.apply_scene_change(plan_id, "create_object name=A")
+    result = await tr.apply_scene_change(plan_id, "create_node name=A")
 
     assert result.startswith("state=FAILED"), f"Expected FAILED, got: {result}"
     assert "READ_ONLY_BLOCKED" in result
@@ -180,7 +180,7 @@ async def test_apply_scene_change_detects_preexisting_dirty_in_receipt(monkeypat
         return await _default_send(cmd, args, **kw)
 
     monkeypatch.setattr(tr, "_send", dirty_send)
-    result = await tr.apply_scene_change(plan_id, "create_object name=A")
+    result = await tr.apply_scene_change(plan_id, "create_node name=A")
 
     assert "foreign_dirty:true" in result, f"Expected foreign_dirty:true in result, got:\n{result}"
 
@@ -195,7 +195,7 @@ async def test_apply_scene_change_clean_scene_no_foreign_dirty_flag(monkeypatch)
         return await _default_send(cmd, args, **kw)
 
     monkeypatch.setattr(tr, "_send", clean_send)
-    result = await tr.apply_scene_change(plan_id, "create_object name=A")
+    result = await tr.apply_scene_change(plan_id, "create_node name=A")
 
     assert "foreign_dirty" not in result, f"Expected no foreign_dirty in result, got:\n{result}"
 
@@ -212,10 +212,10 @@ async def test_apply_scene_change_dirty_check_happens_before_batch(monkeypatch):
         return await _default_send(cmd, args, **kw)
 
     monkeypatch.setattr(tr, "_send", ordered_send)
-    await tr.apply_scene_change(plan_id, "create_object name=A")
+    await tr.apply_scene_change(plan_id, "create_node name=A")
 
     editor_idx = next(i for i, c in enumerate(call_order) if c == "editor")
-    batch_idx = next(i for i, c in enumerate(call_order) if c == "batch")
+    batch_idx = next(i for i, c in enumerate(call_order) if c == "execute_batch")
     assert editor_idx < batch_idx, (
         f"editor check (idx={editor_idx}) must precede batch (idx={batch_idx}): {call_order}"
     )

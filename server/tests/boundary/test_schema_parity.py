@@ -28,7 +28,7 @@ _CS_PROTOCOL_ONLY = {
     "clear_console",       # not exposed as a named MCP tool
     "console_clear_buffer",  # internal (resets dropped-problem count without clearing ring buffer)
     "compile_status",      # internal (await_compile polls this)
-    "sync",                # internal (Python sync_unity → this)
+    "sync",                # internal (Python sync_compilation → this)
     "sync_status",         # internal polling
     "force_refresh",       # T5 recovery — not an MCP tool
     "get_capabilities",    # internal capability query
@@ -39,8 +39,8 @@ _CS_PROTOCOL_ONLY = {
     "watch_clear",         # sub-action of "watch" MCP tool
     "watch_reset",         # sub-action of "watch" MCP tool
     "search_context",      # internal (resources refresh_dynamic polls this)
-    "set_runtime_property",  # C# handler stays: middleware reroutes set_property here in Play Mode
-    "warm_type_cache",     # internal (sync_unity warms TypeCache after domain reload)
+    "set_runtime_property",  # C# handler stays: middleware reroutes set_component_property here in Play Mode
+    "warm_type_cache",     # internal (sync_compilation warms TypeCache after domain reload)
     "checkpoint_undo_restore",  # T19: internal C# command called by checkpoint_restore tool
     "get_profile_context",     # T22: TCP command for profiler data, not an MCP tool
 }
@@ -54,9 +54,9 @@ _PYTHON_ONLY = {
     # Local state / meta
     "budget_status", "permission_prompt",
     # Console helpers (Python-side)
-    "console_mark", "get_console_since",
+    "mark_console", "get_console_logs_since",
     # Compile / sync orchestration (poll C# commands internally)
-    "await_compile", "sync_unity", "run_tests_wait",
+    "await_compile", "sync_compilation", "run_tests_wait",
     # Playtest orchestration (reads files, delegates to run_playtest C#)
     "run_playtest_suite", "lint_playtest_suite",
     # Screenshot comparison (uses screenshot C# internally, adds Python logic)
@@ -72,7 +72,7 @@ _PYTHON_ONLY = {
     "setup_objects", "set_properties", "configure_objects",
     # Intent tools (LLM orchestration over existing C# commands)
     "animator_intent", "vfx_intent", "ui_intent", "uitk_intent",
-    # Code helpers (delegate to execute_code / get_console C# internally)
+    # Code helpers (delegate to execute_code / get_console_logs C# internally)
     "smart_build", "auto_fix",
     # Watch: Python orchestrator dispatches to watch_add/watch_remove/etc. sub-commands
     "watch",
@@ -115,7 +115,9 @@ def _extract_cs_commands() -> set[str]:
             if stripped.startswith("//") or stripped.startswith("*"):
                 continue
             result |= set(_REGISTER_CALL.findall(line))
-    return result
+    from unity_mcp.tool_names import public_name
+
+    return {public_name(name) for name in result}
 
 
 def _handler_generated_commands() -> set[str]:
@@ -125,7 +127,9 @@ def _handler_generated_commands() -> set[str]:
     file: parity between _SPECS and this registration is guaranteed by the shared generator run,
     not by a human keeping both sides in sync.
     """
-    return set(_REGISTER_CALL.findall(_GENERATED_BINDINGS.read_text(encoding="utf-8")))
+    from unity_mcp.tool_names import public_name
+
+    return {public_name(name) for name in _REGISTER_CALL.findall(_GENERATED_BINDINGS.read_text(encoding="utf-8"))}
 
 
 def _specs() -> dict:
@@ -246,12 +250,12 @@ def test_discover_tools_categories_match_specs():
 def test_tool_surface_line_includes_mutability_read():
     """P-419: _tool_surface_line must include mutability=read for read tools."""
     from unity_mcp.tools.gating import _tool_surface_line
-    line = _tool_surface_line("get_hierarchy")
+    line = _tool_surface_line("get_scene_tree")
     assert "mutability=read" in line
 
 
 def test_tool_surface_line_includes_mutability_write():
     """P-419: _tool_surface_line must include mutability=write for write tools."""
     from unity_mcp.tools.gating import _tool_surface_line
-    line = _tool_surface_line("set_property")
+    line = _tool_surface_line("set_component_property")
     assert "mutability=write" in line

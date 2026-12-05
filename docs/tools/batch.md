@@ -1,14 +1,14 @@
 # Batch operations
 
-Use `batch` when two or more compatible Unity commands can share one call. The
+Use `execute_batch` when two or more compatible Unity commands can share one call. The
 commands still run in order on Unity's main thread, but the caller pays for only
 one MCP round trip.
 
 ```python
-result = await batch(commands="""
-create_object name=Enemy primitive=Capsule
+result = await execute_batch(commands="""
+create_node name=Enemy primitive=Capsule
 manage_component path=/Enemy type=Rigidbody action=add
-set_property path=/Enemy component=Rigidbody prop=mass value=4
+set_component_property path=/Enemy component=Rigidbody prop=mass value=4
 get_component path=/Enemy type=Rigidbody
 """)
 ```
@@ -16,7 +16,7 @@ get_component path=/Enemy type=Rigidbody
 Use a typed MCP call for a single operation, for a direct-only tool, or when the
 next call depends on parsing the previous result.
 
-<span id="batch"></span>
+<span id="execute_batch"></span>
 <span id="batch-behavior"></span>
 
 ## Check whether a tool is batchable
@@ -41,10 +41,10 @@ Put one command on each line using `name key=value` syntax. Blank lines and
 lines beginning with `#` are ignored.
 
 ```python
-result = await batch(commands="""
+result = await execute_batch(commands="""
 # Values containing spaces may be quoted.
-create_object name="Boss Arena" primitive=Cube
-set_property path="/Boss Arena" component=Transform \
+create_node name="Boss Arena" primitive=Cube
+set_component_property path="/Boss Arena" component=Transform \
 prop=m_LocalPosition value=(0, 1.5, 6)
 inspect paths="/Boss Arena" components=Transform
 """)
@@ -53,7 +53,7 @@ inspect paths="/Boss Arena" components=Transform
 Quoted values support escaped quotes, backslashes, and `\n`, `\r`, or `\t`.
 Parenthesized values may contain spaces but must close on the same line. Use the
 parameter names from the typed tool's generated schema; for example,
-`set_property` uses `prop`, while `manage_component` uses `type`.
+`set_component_property` uses `prop`, while `manage_component` uses `type`.
 
 Commands can address an object created earlier in the same batch by its known
 path. Batch text cannot capture an earlier command's returned value and inject
@@ -67,10 +67,10 @@ returns a mixed result. Use `on_error="stop"` when later commands would be
 misleading after the first error:
 
 ```python
-result = await batch(
+result = await execute_batch(
     commands="""
-create_object name=Checkpoint primitive=Sphere
-set_property path=/Checkpoint component=Transform prop=m_LocalPosition value=(2,0,4)
+create_node name=Checkpoint primitive=Sphere
+set_component_property path=/Checkpoint component=Transform prop=m_LocalPosition value=(2,0,4)
 get_component path=/Checkpoint type=Transform
 """,
     on_error="stop",
@@ -81,10 +81,10 @@ Stopping does not undo commands that already succeeded. Use `atomic=True` when
 the supported Unity mutations must be reverted together:
 
 ```python
-result = await batch(
+result = await execute_batch(
     commands="""
-create_object name=EnemyA primitive=Capsule
-create_object name=EnemyB primitive=Capsule
+create_node name=EnemyA primitive=Capsule
+create_node name=EnemyB primitive=Capsule
 manage_component path=/EnemyB type=MissingComponent action=add
 """,
     atomic=True,
@@ -102,9 +102,9 @@ external side effects are not guaranteed to roll back.
 Use `validate_aliases=True` to check unresolved `$aliases` before mutation:
 
 ```python
-check = await batch(
+check = await execute_batch(
     commands="""
-set_property path=$player component=Health prop=hp value=100
+set_component_property path=$player component=Health prop=hp value=100
 set_active path=$hud active=true
 """,
     validate_aliases=True,
@@ -119,7 +119,7 @@ a full schema, object-existence, or component-existence dry run.
 Every subcommand keeps its Unity MCP Settings toggle, read-only, compile-state,
 and Play Mode guards. A disabled Unity handler remains disabled. Deferred
 categories control which typed tools appear in the advertised MCP list; they are
-not an authorization boundary inside `batch`. A write may be blocked while a
+not an authorization boundary inside `execute_batch`. A write may be blocked while a
 read in the same `continue` batch still runs. Runtime-only commands require Play
 Mode, while ordinary Editor mutations are generally blocked there.
 
@@ -152,5 +152,5 @@ For a non-atomic bulk change:
 For a guarded scene transaction that owns preflight, atomic apply, verification,
 and save gating, use
 [`scene_change_plan` and `apply_scene_change`](scene.md#apply-a-guarded-scene-change).
-For exact `batch` parameters and installed tool signatures, use the
+For exact `execute_batch` parameters and installed tool signatures, use the
 [generated schema](../tools-schema/index.md).

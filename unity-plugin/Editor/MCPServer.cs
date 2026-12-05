@@ -215,6 +215,8 @@ namespace UnityMCP.Editor
             PlaytestRunner.UIReadValue = UIElementHelper.ReadValue;
             PlaytestRunner.GetConsoleErrorsSince = ConsoleCapture.GetErrorsSince;
             PlaytestMcpPolicy.IsRuntimeCommand = CommandRegistry.IsRuntime;
+            PlaytestMcpPolicy.ResolveWireCommand = ToolWireNames.Resolve;
+            PlaytestMcpPolicy.ResolvePublicCommand = ToolWireNames.Public;
             PlaytestMcpPolicy.PlaytestDenied = ToolUi.PlaytestDenied;
             PlaytestMcpPolicy.GetEditorAction = EditorArgs.Action;
             PlaytestAliasWindow.LoadStyleSheet = MCPEditorUtils.LoadStyleSheet;

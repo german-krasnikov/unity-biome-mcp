@@ -64,7 +64,7 @@ namespace UnityMCP.Editor
             try
             {
                 var root = GetStatusBarRoot();
-                if (root == null) { EditorApplication.delayCall += TryInject; return; }
+                if (root == null) return; // SelfHeal retries when the editor layout becomes available.
                 root.Q("mcp-status-pill")?.RemoveFromHierarchy();
                 _pillContainer = BuildPill();
                 root.Add(_pillContainer);

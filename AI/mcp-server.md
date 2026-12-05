@@ -31,11 +31,11 @@ server/src/unity_mcp/
 │   ├── tool_specs.py   # merges the ToolSpec metadata (categories, tiers, timeouts, mutability, surfaces) that dsl/tools.biome generates
 │   ├── gating.py       # Capability gating: CORE, TIER1, category-based filtering, catalog
 │   ├── schema_registry.py  # Tool schema lazy-loading
-│   ├── objects.py      # get_component/inspect/find/set_property/create/delete/manage_component/set_active/rename_object/wire_event/unwire_event/set_material/set_parent/set_property_delta/transfer_object/object_diff
-│   ├── scene.py        # get_hierarchy, scene, search_scene, fingerprint, scene_diff, scene_environment, save/load_session, screenshot_baseline/compare, get_changes
-│   ├── console.py      # get_console, get_compile_errors (B2: split from scene.py)
+│   ├── objects.py      # get_component/inspect/find/set_component_property/create/delete/manage_component/set_active/rename_node/wire_event/unwire_event/set_material/reparent_node/set_property_delta/transfer_object/object_diff
+│   ├── scene.py        # get_scene_tree, scene, search_scene, fingerprint, scene_diff, scene_environment, save/load_session, screenshot_baseline/compare, get_changes
+│   ├── console.py      # get_console_logs, get_compile_errors (B2: split from scene.py)
 │   ├── screenshot.py   # screenshot + optional configured sampling description
-│   ├── editor_control.py  # editor (play/pause/stop/select), ping_object, undo_last, checkpoint, get_capabilities (B2: split from scene.py)
+│   ├── editor_control.py  # editor (play/pause/stop/select), ping_object, undo, checkpoint, get_capabilities (B2: split from scene.py)
 │   ├── testing.py      # run_tests, get_test_results, get_test_count, get_test_progress (B2: split from scene.py)
 │   ├── code_intel.py   # compile_preflight, await_compile
 │   ├── runtime.py      # invocation, waits, state queries, movement and playtest execution
@@ -67,7 +67,7 @@ server/src/unity_mcp/
 │   ├── profiling.py    # get_frame_stats, profile sessions, get_memory
 │   ├── rendering.py    # render_analyze — dispatches to RenderAnalyzer.cs
 │   ├── scene_health.py # Scene hierarchy/health audit
-│   ├── sync.py         # sync_unity — unified Unity reload API
+│   ├── sync.py         # sync_compilation — unified Unity reload API
 │   ├── watch.py        # Watch system — path-based field polling in Play Mode
 │   ├── reload_ladder.py     # T0-T5 reload-recovery ladder
 │   ├── transaction.py       # scene_change_plan + apply_scene_change (transactional scene edits)
@@ -221,16 +221,16 @@ reloading|compiling      # domain reload in progress, compile still running
 `|reload=` suffix is appended by `SyncHelper` when a domain reload is tracked.
 Use `compile_status` polling instead of a sleep loop to detect reload completion.
 
-**console mark_id format (v0.89.x):** `console_mark()` accepts any non-empty string as
-label. `get_console_since(mark)` uses tolerant parsing — leading `mark:`, timestamps,
+**console mark_id format (v0.89.x):** `mark_console()` accepts any non-empty string as
+label. `get_console_logs_since(mark)` uses tolerant parsing — leading `mark:`, timestamps,
 and label suffixes are all handled. `keyword` and `count_only` params are forwarded
-to the underlying `get_console` call.
+to the underlying `get_console_logs` call.
 
 ```python
 # All equivalent:
-mark = await console_mark()                      # → "mark:1720000000.0"
-mark = await console_mark(label="before_spawn")  # → "mark:1720000000.0:before_spawn"
-errors = await get_console_since(mark, keyword="NullRef", count_only=True)
+mark = await mark_console()                      # → "mark:1720000000.0"
+mark = await mark_console(label="before_spawn")  # → "mark:1720000000.0:before_spawn"
+errors = await get_console_logs_since(mark, keyword="NullRef", count_only=True)
 # → "3"  (count of matching errors since mark)
 ```
 
@@ -239,7 +239,7 @@ errors = await get_console_since(mark, keyword="NullRef", count_only=True)
 - `setup_objects(specs)` — create+configure multiple objects (one per line DSL)
 - `set_properties(path, props)` — set multiple properties (component.prop=value)
 - `configure_objects(config)` — configure multiple objects (/Path component.prop=value)
-- All expand internally to `batch` commands
+- All expand internally to `execute_batch` commands
 
 ### Intent Meta-Tools
 
@@ -303,7 +303,7 @@ Each plugin implements `register(mcp, send_fn, args_fn)`. Plugin API facade (`pl
 
 **await_compile:** Read-only observation of an already-triggered compile/reload.
 It returns compile errors as plain text, retries the expected domain-reload
-disconnect, and supports `timeout=0` for one immediate check. Use `sync_unity`
+disconnect, and supports `timeout=0` for one immediate check. Use `sync_compilation`
 after an external code or package edit because observation alone does not trigger
 the refresh/compile handshake.
 
@@ -351,7 +351,7 @@ post-mutation evidence. Do not maintain a numeric layer count here.
 Two hooks wired into `wrap_send()` (middleware_pipeline.py):
 - **Hook 1 (pre-call):** resolve `$name` in arg values using `_alias_cache` before the call reaches Unity. Whole-value only: `"$hp"` resolves, `"/prefix/$hp"` does NOT (define a VAL alias for the full path instead). Per-key extraction from pipe format: `path`/`paths` → `segment[0]`, `component` → `segment[1]`, `field`/`prop` → `segment[2]`, all others → full pipe value. Comma-separated keys (`paths`, `queries`, `checks_before`, `checks_after`) are split, each token resolved, rejoined.
 - **Hook 2 (post-call):** `get_aliases` populates `_alias_cache` from bare
-  `name=value` lines. The `get_hierarchy` alias-block parser/stripper is a
+  `name=value` lines. The `get_scene_tree` alias-block parser/stripper is a
   compatibility safety net; current Unity hierarchy responses do not emit that
   block.
 - Cache format: `{name: "path|comp|field"}` — keys WITHOUT `$` prefix.
@@ -388,7 +388,7 @@ against `ToolSpec`; do not duplicate their roster in documentation.
 | `UNITY_MCP_LESSONS` | off | LessonStore/LessonRecorder — learns from usage patterns |
 | `UNITY_MCP_WATCHDOG` | off | ProactiveWatchdog — background validate_references + console scan |
 | `UNITY_MCP_INFERENCE` | off | SessionContext/Inferrer — argument inference from session |
-| `UNITY_MCP_DISTILL` | `1` (on) | ResponseDistiller — heuristic response compression (set in server.py via setdefault); strip_defaults now always applies to {get_component, inspect, get_object_detail} regardless of this flag (use `_no_strip=1` arg to opt-out) |
+| `UNITY_MCP_DISTILL` | `1` (on) | ResponseDistiller — heuristic response compression (set in server.py via setdefault); strip_defaults now always applies to {get_component, inspect, describe_node} regardless of this flag (use `_no_strip=1` arg to opt-out) |
 | `UNITY_MCP_FULL_SCHEMAS` | off | Deferred Schema Loading — set `=1` to disable schema stripping (return full inputSchema for all tools instead of stubs) |
 
 ## Implementation Notes (for Developer)

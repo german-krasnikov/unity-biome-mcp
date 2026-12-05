@@ -1,6 +1,8 @@
+
+from helpers import registered_tools
 import pytest
 from unittest.mock import AsyncMock
-from mcp.server.mcpserver.exceptions import ToolError
+from fastmcp.exceptions import ToolError
 
 from unity_mcp.server import create_ui, set_rect, set_material
 
@@ -119,6 +121,6 @@ async def test_set_material_error_raises_tool_error(mock_bridge):
 def test_editor_tool_annotation_is_rw():
     """Fix 23: editor() must be a plain write (the tool catalog states it as RW), not an idempotent one (it mutates editor state)."""
     from unity_mcp.server import mcp
-    annotations = mcp._tool_manager._tools["editor"].annotations
+    annotations = registered_tools(mcp)["editor"].annotations
     assert annotations.read_only_hint is False
     assert not annotations.idempotent_hint, "editor must use RW not RW_IDEM"

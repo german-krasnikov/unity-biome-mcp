@@ -89,7 +89,7 @@ async def test_ask_mode_blocks_write_tool_via_broker(monkeypatch):
     monkeypatch.setattr(mod, "_broker", PermissionBroker(mode="ask"))
     monkeypatch.setattr(mod, "_send", AsyncMock())
     result = await mod.permission_prompt(
-        "mcp__unity-biome-mcp__set_property", {}, "tu-x"
+        "mcp__unity-biome-mcp__set_component_property", {}, "tu-x"
     )
     data = json.loads(result)
     assert data["behavior"] == "deny"
@@ -101,7 +101,7 @@ async def test_agent_mode_allows_write_tool_via_broker(monkeypatch):
     monkeypatch.setattr(mod, "_broker", PermissionBroker(mode="agent"))
     monkeypatch.setattr(mod, "_send", AsyncMock())
     result = await mod.permission_prompt(
-        "mcp__unity-biome-mcp__set_property", {}, "tu-y"
+        "mcp__unity-biome-mcp__set_component_property", {}, "tu-y"
     )
     data = json.loads(result)
     assert data["behavior"] == "allow"

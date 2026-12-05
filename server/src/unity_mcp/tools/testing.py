@@ -4,20 +4,12 @@ import asyncio
 import contextlib
 import json
 import math
-import re
-import uuid
 from pathlib import Path  # noqa: TC003 — get_type_hints() requires runtime (test_python314_compat)
-from typing import Any
 
-from mcp.server.mcpserver.exceptions import ToolError
+from fastmcp.exceptions import ToolError
 
 from ..compile_state import CompileStateProbe
-from ..decisions.generated.terminalerror_logic import (
-    TerminalErrorInput,
-    TerminalErrorValues,
-    terminal_error,
-)
-from ..generated.testrun_enums import Lifecycle, RunOutcome
+from ..generated.testrun_enums import Lifecycle
 from . import run_disk_fallback
 from ._common import bind
 
@@ -35,29 +27,52 @@ from .generated.catalog_tools import (  # noqa: F401
     tools,
 )
 from .run_handle import TestRunRegistry
+from .testing_parse import (  # P22: extracted pure parsing functions
+    _HEALTH_STREAK_TIMEOUT_THRESHOLD,
+    _REQUEST_STATUS,  # noqa: F401 — re-export for tests
+    _START_UNKNOWN,  # noqa: F401 — re-export for tests
+    _STARTED,  # noqa: F401 — re-export for tests
+    _TERMINAL_ERROR_REASONS,  # noqa: F401 — re-export for tests
+)
+from .testing_parse import (
+    _TERMINAL_OUTCOMES as _TERMINAL_OUTCOMES,
+)
+from .testing_parse import (
+    compact_snapshot as _compact_snapshot,
+)
+from .testing_parse import (
+    decode_snapshot as _decode_snapshot,
+)
+from .testing_parse import (
+    filter_has_regex_metachar as _filter_has_regex_metachar,
+)
+from .testing_parse import (
+    is_recoverable_prepared as _is_recoverable_prepared,
+)
+from .testing_parse import (
+    new_request_id as _new_request_id,
+)
+from .testing_parse import (
+    parse_correlated_start as _parse_correlated_start,
+)
+from .testing_parse import (
+    parse_fields as _parse_fields,  # noqa: F401 — re-export for tests
+)
+from .testing_parse import (
+    snapshot_matches_intent as _snapshot_matches_intent,
+)
+from .testing_parse import (
+    terminal_snapshot_error as _terminal_snapshot_error,
+)
+from .testing_parse import (
+    unknown_start as _unknown_start,
+)
+from .testing_parse import (
+    valid_identity as _valid_identity,
+)
 
 _send = None
 _args = None
-_get_slot = None
-_registry = TestRunRegistry()
-
-# STALE-DOMAIN: defensive -- unreachable with expected_compile=False, guards
-# future callers that change diagnose semantics.
-_BLOCK_STARTS = (
-    "FAIL:", "BUILD-FAILED-WEDGE", "STALE-CACHE",
-    "STALE-DOMAIN", "STALE-TRANSIENT", "WEDGE-ENGINE", "WEDGE-STATE",
-    "REBUILDING", "TESTS-INVISIBLE",
-)
-_STARTED = "tests-started"
-_REQUEST_STATUS = "test-request"
-_START_UNKNOWN = "START-UNKNOWN"
-# PT-9: generated from dsl/data/testrun.data-contract -- the single source for these two word sets.
-_RUN_STATES = frozenset(Lifecycle)
-_TERMINAL_OUTCOMES = frozenset(RunOutcome)
-_IDENTITY_RE = re.compile(r"^[A-Za-z0-9._-]{1,200}$")
-# Mirrors bridge_heartbeat.py's _ping_failures threshold (3): gates a
-# diagnostic TIMEOUT suffix only, never control flow.
-_HEALTH_STREAK_TIMEOUT_THRESHOLD = 3
 
 
 def _try_update_handle_from_result(run_id: str, result: str) -> None:
@@ -76,291 +91,15 @@ def _try_update_handle_from_result(run_id: str, result: str) -> None:
     outcome = snapshot.get("outcome", "")
     state = "passed" if outcome == "passed" else "failed" if outcome in ("failed", "dispatch_failed") else "cancelled" if outcome == "cancelled" else "completed"
     handle.update(state, result=result, expected_count=ec)
+_get_slot = None
+_registry = TestRunRegistry()
 
-
-def _new_request_id() -> str:
-    return uuid.uuid4().hex
-
-
-def _valid_identity(value: str) -> bool:
-    return isinstance(value, str) and _IDENTITY_RE.fullmatch(value) is not None
-
-
-def _parse_fields(value: str, prefix: str) -> dict[str, str] | None:
-    """Parse a pipe-delimited protocol record and reject malformed fields."""
-    if not isinstance(value, str):
-        return None
-    parts = value.split("|")
-    if not parts or parts[0] != prefix:
-        return None
-    fields: dict[str, str] = {}
-    for part in parts[1:]:
-        if "=" not in part:
-            return None
-        key, field_value = part.split("=", 1)
-        if not key or key in fields:
-            return None
-        fields[key] = field_value
-    return fields
-
-
-def _parse_ack(value: str, expected_request_id: str) -> dict[str, str] | None:
-    fields = _parse_fields(value, _STARTED)
-    if fields is None:
-        return None
-    if fields.get("request_id") != expected_request_id:
-        return None
-    if not fields.get("run_id") or not fields.get("utf_guid"):
-        return None
-    if fields.get("state") != "dispatched":
-        return None
-    return fields
-
-
-def _parse_request_status(
-    value: str,
-    expected_request_id: str,
-) -> dict[str, str] | None:
-    """Parse a correlated non-ACK status returned before/after dispatch.
-
-    Unity can reject dispatch after it has durably allocated ``run_id`` or can
-    resolve a lost ACK while that run is finalizing. Both are authoritative and
-    must be polled by exact run identity instead of being downgraded to an
-    ambiguous transport failure.
-    """
-    fields = _parse_fields(value, _REQUEST_STATUS)
-    if fields is None or fields.get("request_id") != expected_request_id:
-        return None
-    if not fields.get("run_id") or fields.get("state") not in _RUN_STATES:
-        return None
-    outcome = fields.get("outcome", "")
-    if fields["state"] == "terminal" and outcome not in _TERMINAL_OUTCOMES:
-        return None
-    if outcome and outcome not in _TERMINAL_OUTCOMES:
-        return None
-    return fields
-
-
-def _parse_correlated_start(
-    value: str,
-    expected_request_id: str,
-) -> dict[str, str] | None:
-    return (
-        _parse_ack(value, expected_request_id)
-        or _parse_request_status(value, expected_request_id)
-    )
-
-
-def _is_recoverable_prepared(value: str, fields: dict[str, str] | None) -> bool:
-    return (
-        fields is not None
-        and value.startswith(f"{_REQUEST_STATUS}|")
-        and fields.get("state") == "prepared"
-        and not fields.get("outcome")
-    )
-
-
-def _unknown_start(request_id: str, reason: str) -> str:
-    return f"{_START_UNKNOWN}|request_id={request_id}|reason={reason}"
-
-
-def _compact_snapshot(value: str) -> str:
-    """Keep timeout diagnostics precise without pretty-printed JSON noise."""
-    try:
-        return json.dumps(
-            json.loads(value), separators=(",", ":"), sort_keys=True, ensure_ascii=False
-        )
-    except (TypeError, ValueError, json.JSONDecodeError):
-        return value or "none"
-
-
-def _decode_snapshot(
-    value: str,
-    *,
-    expected_request_id: str,
-    expected_run_id: str,
-) -> tuple[dict[str, Any] | None, str | None]:
-    """Return (snapshot, protocol_error), validating correlation fields."""
-    try:
-        snapshot = json.loads(value)
-    except (TypeError, ValueError, json.JSONDecodeError):
-        return None, None
-    if not isinstance(snapshot, dict):
-        return None, None
-
-    run_id = snapshot.get("run_id")
-    if run_id is None:
-        return None, "run-id-missing"
-    if run_id != expected_run_id:
-        return None, "run-id-mismatch"
-    request_id = snapshot.get("request_id")
-    if request_id is None:
-        return None, "request-id-missing"
-    if request_id != expected_request_id:
-        return None, "request-id-mismatch"
-    return snapshot, None
-
-
-def _snapshot_matches_intent(
-    snapshot: dict[str, Any], *, mode: str, filter_name: str
-) -> bool:
-    return (
-        snapshot.get("source") == "mcp"
-        and snapshot.get("mode") == mode
-        and str(snapshot.get("filter") or "") == filter_name
-    )
-
-
-# UTF's TestRunService feeds the raw filter into Filter.groupNames,
-# regex-matched. A nested-class filter like "Foo+Bar" ('+' is .NET's nested
-# -class separator) is reinterpreted as a quantifier -- usually zero matches.
-# '.' is excluded: it's the universal namespace/method separator, flagging it
-# would make every filter look suspicious. '|' is excluded too: it's UTF's
-# legal separator for multi-group filters ("TestA|TestB"), never
-# misinterpreted by the matching engine -- an "escape it" hint would mislead.
-_REGEX_METACHARS = frozenset("+*?()[]{}^$\\")
-
-
-def _filter_has_regex_metachar(filter_name: str) -> bool:
-    return any(ch in _REGEX_METACHARS for ch in filter_name)
-
-
-# The reason string each terminalError DECISION outcome prints on the wire (unchanged by
-# the extraction -- callers and tests match these exact kebab-case strings). `ok` has no
-# entry: `.get()` returns None for it, which is the "no error" contract of this function.
-_TERMINAL_ERROR_REASONS = {
-    TerminalErrorValues.LIFECYCLE_MISMATCH: "lifecycle-mismatch",
-    TerminalErrorValues.REQUEST_INTENT_MISMATCH: "request-intent-mismatch",
-    TerminalErrorValues.HEALTH_NO_PROGRESS: "run-health-no-test-progress",
-    TerminalErrorValues.HEALTH_UNRESPONSIVE: "run-health-editor-unresponsive",
-    TerminalErrorValues.TERMINAL_FLAG_MISSING: "terminal-flag-missing",
-    TerminalErrorValues.EXECUTION_BOUNDARY_MISSING: "execution-boundary-missing",
-    TerminalErrorValues.CLEANUP_BOUNDARY_MISSING: "cleanup-boundary-missing",
-    TerminalErrorValues.RUN_START_BOUNDARY_MISSING: "run-start-boundary-missing",
-    TerminalErrorValues.MANIFEST_BOUNDARY_MISSING: "manifest-boundary-missing",
-    TerminalErrorValues.RUN_FINISH_BOUNDARY_MISSING: "run-finish-boundary-missing",
-    TerminalErrorValues.BUILD_INCOHERENT: "build-incoherent",
-    TerminalErrorValues.INVALID_TERMINAL_OUTCOME: "invalid-terminal-outcome",
-    TerminalErrorValues.UTF_GUID_MISSING: "utf-guid-missing",
-    TerminalErrorValues.UTF_XML_SCOPE_MISSING: "utf-xml-scope-missing",
-    TerminalErrorValues.EXPECTED_COUNT_INVALID: "expected-count-invalid",
-    TerminalErrorValues.RUN_ZERO_MATCH_METACHAR: "run-zero-match-metachar",
-    TerminalErrorValues.RUN_ZERO_MATCH_FILTER: "run-zero-match-filter",
-    TerminalErrorValues.TERMINAL_COUNT_INVARIANT: "terminal-count-invariant",
-    TerminalErrorValues.TERMINAL_STATUS_COUNT_INVALID: "terminal-status-count-invalid",
-    TerminalErrorValues.TERMINAL_STATUS_TOTAL_MISMATCH: "terminal-status-total-mismatch",
-    TerminalErrorValues.ISSUES_EVIDENCE_INVALID: "issues-evidence-invalid",
-    TerminalErrorValues.INFRASTRUCTURE_ERRORS: "infrastructure-errors",
-}
-
-
-def _expected_count_facts(
-    snapshot: dict[str, Any], expected: int | None
-) -> tuple[bool, str, int]:
-    """(hasExpected, expectedCountCase, expectedCountValue) for the terminalError DECISION.
-
-    ARC-17 X1 (DEV-16 review): an old plugin's terminal snapshot may omit
-    `expected_count` entirely -- absence must be inert, not fail-closed (ARC-17 §4).
-    Only a *present but corrupted* value (bool, non-int, negative, or an honest zero)
-    still produces a non-"ok" case.
-    """
-    if expected is None:
-        return False, "ok", 0
-    if isinstance(expected, bool) or not isinstance(expected, int):
-        return True, "invalidType", 0
-    if expected == 0:
-        return True, "zero", 0
-    if expected < 0:
-        return True, "negative", 0
-
-    invariant_fields = (
-        "declared_expected_count", "readable_manifest_count",
-        "completed_expected_count", "unique_terminal_count",
-    )
-    zero_fields = (
-        "unmaterialized_expected_count", "missing_count",
-        "unexpected_count", "conflict_count",
-    )
-    broken = any(
-        isinstance(snapshot.get(f), bool) or not isinstance(snapshot.get(f), int)
-        or snapshot.get(f) != expected
-        for f in invariant_fields
-    ) or any(
-        isinstance(snapshot.get(f), bool) or not isinstance(snapshot.get(f), int)
-        or snapshot.get(f) != 0
-        for f in zero_fields
-    )
-    return True, "invariantBroken" if broken else "ok", expected
-
-
-def _status_total_facts(snapshot: dict[str, Any]) -> tuple[bool, int]:
-    """(statusCountsValid, statusTotal) for the terminalError DECISION."""
-    total = 0
-    for field in ("passed", "failed", "skipped", "inconclusive", "cancelled", "invalid"):
-        value = snapshot.get(field)
-        if isinstance(value, bool) or not isinstance(value, int) or value < 0:
-            return False, 0
-        total += value
-    return True, total
-
-
-def _gather_terminal_facts(
-    snapshot: dict[str, Any], *, mode: str, filter_name: str
-) -> TerminalErrorInput:
-    """Facts for the terminalError DECISION, read from the same fields the original
-    if-ladder read (no new I/O; these are all cheap dict reads)."""
-    health = snapshot.get("health")
-    has_expected, expected_count_case, expected_count_value = _expected_count_facts(
-        snapshot, snapshot.get("expected_count")
-    )
-    status_counts_valid, status_total = _status_total_facts(snapshot)
-    issues = snapshot.get("issues")
-    issues_valid = isinstance(issues, list) and all(
-        isinstance(issue, dict) for issue in issues
-    )
-
-    return TerminalErrorInput(
-        terminal_lifecycle_ok=snapshot.get("state") == "terminal"
-        and snapshot.get("lifecycle") == "terminal",
-        terminal_intent_matches=_snapshot_matches_intent(
-            snapshot, mode=mode, filter_name=filter_name
-        ),
-        terminal_health_no_progress=health == "no_test_progress",
-        terminal_health_unresponsive=health == "editor_unresponsive",
-        terminal_is_terminal_flag=snapshot.get("is_terminal") is True,
-        terminal_execution_finished=snapshot.get("execution_finished") is True,
-        terminal_cleanup_complete=snapshot.get("cleanup_complete") is True,
-        terminal_run_started_observed=snapshot.get("run_started_observed") is True,
-        terminal_manifest_complete=snapshot.get("manifest_complete") is True,
-        terminal_run_finished_observed=snapshot.get("run_finished_observed") is True,
-        terminal_build_coherent=snapshot.get("build_coherent") is True,
-        terminal_outcome_valid=snapshot.get("outcome") in _TERMINAL_OUTCOMES,
-        terminal_utf_guid_present=bool(snapshot.get("utf_guid")),
-        terminal_utf_xml_scope_valid=snapshot.get("utf_xml_scope") in {"complete", "partial"},
-        terminal_has_expected=has_expected,
-        terminal_expected_count_case=expected_count_case,
-        terminal_filter_has_metachar=_filter_has_regex_metachar(filter_name),
-        terminal_status_counts_valid=status_counts_valid,
-        terminal_status_total=status_total,
-        terminal_expected_count_value=expected_count_value,
-        terminal_issues_valid=issues_valid,
-        terminal_has_infrastructure_error=issues_valid
-        and any(issue.get("severity") == "error" for issue in issues),
-    )
-
-
-def _terminal_snapshot_error(
-    snapshot: dict[str, Any], *, mode: str, filter_name: str
-) -> str | None:
-    """Return a stable fail-closed protocol reason for terminal evidence.
-
-    The branch order is the DECISION terminalError of dsl/decisions/terminalerror.logic
-    (generated into decisions/generated/terminalerror_logic.py), extracted because this
-    first-match-wins ladder is exactly the shape that breaks silently when a branch is
-    inserted, reordered, or merged by hand (see busySignal/retryGate).
-    """
-    facts = _gather_terminal_facts(snapshot, mode=mode, filter_name=filter_name)
-    return _TERMINAL_ERROR_REASONS.get(terminal_error(facts))
+_BLOCK_STARTS = (
+    "FAIL:", "BUILD-FAILED-WEDGE", "STALE-CACHE",
+    "STALE-DOMAIN", "STALE-TRANSIENT", "WEDGE-ENGINE", "WEDGE-STATE",
+    "REBUILDING", "TESTS-INVISIBLE",
+)
+_RUN_STATES = frozenset(Lifecycle)
 
 
 async def _preflight() -> str | None:

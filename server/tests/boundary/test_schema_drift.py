@@ -3,6 +3,8 @@
 Prevents description rot where tools lose their cross-references and
 disambiguation cues, causing LLMs to pick the wrong tool.
 """
+
+from helpers import registered_tools
 import importlib
 import pkgutil
 import pytest
@@ -47,32 +49,32 @@ def test_core_tool_has_description(tool_name):
 
     fn = _TOOL_FN.get(tool_name)
     assert fn is not None, f"No function found for CORE tool '{tool_name}'"
-    live = _server.mcp._tool_manager._tools.get(tool_name)
+    live = registered_tools(_server.mcp).get(tool_name)
     doc = (live.description if live is not None else None) or fn.__doc__ or ""
     assert len(doc) > 30, f"'{tool_name}' description too short ({len(doc)} chars): {doc!r}"
 
 
 def test_get_console_cross_refs_compile_errors():
-    """get_console docstring must mention compile_errors to avoid confusion with get_compile_errors."""
-    from unity_mcp.tools.console import get_console
-    assert "compile_error" in (get_console.__doc__ or "").lower(), (
-        "get_console docstring must cross-ref 'compile_errors' (use get_compile_errors for that)"
+    """get_console_logs docstring must mention compile_errors to avoid confusion with get_compile_errors."""
+    from unity_mcp.tools.console import get_console_logs
+    assert "compile_error" in (get_console_logs.__doc__ or "").lower(), (
+        "get_console_logs docstring must cross-ref 'compile_errors' (use get_compile_errors for that)"
     )
 
 
 def test_get_hierarchy_cross_refs_search_scene():
-    """get_hierarchy docstring must mention search_scene to guide filtering use-case."""
-    from unity_mcp.tools.scene import get_hierarchy
-    assert "search_scene" in (get_hierarchy.__doc__ or "").lower(), (
-        "get_hierarchy docstring must cross-ref 'search_scene' for filtered lookups"
+    """get_scene_tree docstring must mention search_scene to guide filtering use-case."""
+    from unity_mcp.tools.scene import get_scene_tree
+    assert "search_scene" in (get_scene_tree.__doc__ or "").lower(), (
+        "get_scene_tree docstring must cross-ref 'search_scene' for filtered lookups"
     )
 
 
 def test_do_cross_refs_batch():
     """do docstring must mention batch to clarify its implementation strategy."""
     from unity_mcp.tools.do_tool import do
-    assert "batch" in (do.__doc__ or "").lower(), (
-        "do docstring must mention 'batch' to distinguish from direct tool calls"
+    assert "execute_batch" in (do.__doc__ or "").lower(), (
+        "do docstring must mention 'execute_batch' to distinguish from direct tool calls"
     )
 
 

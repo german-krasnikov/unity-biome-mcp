@@ -4,7 +4,7 @@ Unity writes ~/.unity-biome-mcp/state/port-{port}.state with:
   line 0: state name (ready/compiling/reloading/compile_failed)
   line 1: unix timestamp when state changed
   line 2: Unity process PID
-  line 3: epoch (NEW — sync_unity epoch; absent in pre-0.21 state files)
+  line 3: epoch (NEW — sync_compilation epoch; absent in pre-0.21 state files)
 """
 import time
 from dataclasses import dataclass

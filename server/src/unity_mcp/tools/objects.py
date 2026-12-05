@@ -7,22 +7,22 @@ from ._common import bind
 # The tool catalog (dsl/tools.biome) generates the wrappers named here (server.py and the tests import them from this module);
 # `tools` registers the others.
 from .generated.catalog_tools import (  # noqa: F401
-    create_object,
-    delete_object,
-    find_objects,
+    create_node,
+    delete_node,
+    describe_node,
+    find_nodes,
     get_component,
-    get_components_list,
-    get_object_detail,
     get_unity_events,
     inspect,
+    list_components,
     list_events,
     manage_component,
     object_diff,
-    rename_object,
+    rename_node,
+    reparent_node,
     set_active,
+    set_component_property,
     set_material,
-    set_parent,
-    set_property,
     set_property_delta,
     set_sibling_index,
     tools,
@@ -40,7 +40,7 @@ async def _get_component_body(path: str, type: str = "", fields: str | None = No
     """Component properties as key-value. For MULTIPLE objects, use inspect(paths='a,b,c') instead — 1 call vs N.
     fields: comma-separated field names to keep (e.g. 'mass,position') — projects the result to save tokens; shows requested fields even at default values. Aliases: position, rotation, scale, mass, enabled, active, name.
     full=True: bypass distillation, return raw response. compress=True: strip default values before transfer.
-    component: alias for type= (backward-compat with set_property naming). type= wins when both provided."""
+    component: alias for type= (backward-compat with set_component_property naming). type= wins when both provided."""
     effective_type = type or component or ""
     if not effective_type:
         return "error: type= or component= required"
@@ -75,12 +75,12 @@ async def _inspect_body(paths: str | None = None, components: str | None = None,
     return await _send("inspect", _args(paths=paths, find_type=find_type, components=components, **extra))
 
 
-async def _set_property_body(path: str | None = None, component: str = "", prop: str = "", value=None,
+async def _set_component_property_body(path: str | None = None, component: str = "", prop: str = "", value=None,
                        dry_run: bool = False, find_type: str | None = None,
                        ref_component_type: str | None = None) -> str:
     """Set component property (Edit Mode, SerializedObject — for Play Mode use `invoke_method` or `execute_code`).
     find_type: component type — bulk-sets prop on all matching objects without specifying paths.
-    For GO rename use rename_object(). ObjectReference: scene path (/Player), asset path (Assets/X.mat), sub-asset (Assets/X.fbx::ClipName), &ref (e.g. &1) or $hexId (legacy), #instanceID (legacy), or 'null'. dry_run=True shows what would change without applying.
+    For GO rename use rename_node(). ObjectReference: scene path (/Player), asset path (Assets/X.mat), sub-asset (Assets/X.fbx::ClipName), &ref (e.g. &1) or $hexId (legacy), #instanceID (legacy), or 'null'. dry_run=True shows what would change without applying.
     ref_component_type: when value is a plain scene path and the field expects a specific Component type (e.g. 'BoxCollider'), appends '::TypeName' to the value so C# resolves the correct component. Ignored when value already contains '::'.
     effects: mutates scene via SerializedObject, creates an undo entry. Verify with get_component after."""
     if value is not None:
@@ -91,15 +91,15 @@ async def _set_property_body(path: str | None = None, component: str = "", prop:
                  prop=prop or None, value=value)
     if dry_run:
         args["dry_run"] = "true"
-    return await _send("set_property", args)
+    return await _send("set_component_property", args)
 
 
-async def _get_object_detail_body(id: int, full: bool = False) -> str:
+async def _describe_node_body(id: int, full: bool = False) -> str:
     """Get ALL components with ALL values. Heavy. Use get_component for single component. full=True: bypass distillation."""
     args: dict = {"id": id}
     if full:
         args["_no_distill"] = True
-    return await _send("get_object_detail", args)
+    return await _send("describe_node", args)
 
 
 def register(mcp, send, args):

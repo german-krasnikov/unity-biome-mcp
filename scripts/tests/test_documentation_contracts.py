@@ -23,7 +23,7 @@ LEGACY_PUBLIC_ANCHORS = {
     "docs/tools/batch.md": {"batch-behavior"},
     "docs/features/intent-tools.md": {"common-workflow"},
     "docs/features/prefab-edit.md": {
-        "when-to-use-prefab-edit-vs-set_property",
+        "when-to-use-prefab-edit-vs-set_component_property",
         "verification",
     },
 }

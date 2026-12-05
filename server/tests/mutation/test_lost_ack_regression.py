@@ -1,4 +1,4 @@
-"""S8: lost-ACK regression -- production sync_unity() through a real TCP proxy
+"""S8: lost-ACK regression -- production sync_compilation() through a real TCP proxy
 that drops the first sync's reply. See Plans/MUTATION-REGRESSION-MODULE.md
 matrix row S8 and Plans/Reviews/build-readiness-implementation-2026-09-06/
 LIVE-QUALIFICATION.md ("Lost ACK": one real sync_ack delivered to Unity and
@@ -10,7 +10,7 @@ import time
 from pathlib import Path
 
 import pytest
-from mcp.server.mcpserver.exceptions import ToolError
+from fastmcp.exceptions import ToolError
 
 from tests.mutation._canary import build_mutation_sdk, make_bridge, make_raw_send, sdk_args
 from tests.mutation._proxy import LostAckProxy
@@ -43,7 +43,7 @@ async def _wait_stable(direct_send, timeout: float = 120.0) -> None:
 
 
 async def test_lost_ack_live(monkeypatch, mutation_bridge):
-    """One real sync forwarded and its ACK dropped -> sync_unity() raises the
+    """One real sync forwarded and its ACK dropped -> sync_compilation() raises the
     typed uncertainty exactly once, no resend reaches the proxy (checked both
     by rejected commands and by connection/command counts), and Unity still
     advanced its epoch by exactly one (the single sync it did execute)."""
@@ -67,7 +67,7 @@ async def test_lost_ack_live(monkeypatch, mutation_bridge):
 
         started = time.monotonic()
         with pytest.raises(ToolError) as error:
-            await sdk.sync_unity(timeout=60)
+            await sdk.sync_compilation(timeout=60)
         elapsed = time.monotonic() - started
 
         barrier = recovery_barrier(error.value)

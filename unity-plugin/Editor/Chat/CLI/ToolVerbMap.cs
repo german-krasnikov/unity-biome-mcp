@@ -32,7 +32,7 @@ namespace UnityMCP.Editor.Chat
             if (name.StartsWith("mcp__") && secondDunder > 0)
                 name = name.Substring(secondDunder + 2);
 
-            if (_verbLookup.TryGetValue(name, out var catalogVerb)) return catalogVerb;
+            if (_verbLookup.TryGetValue(ToolWireNames.Resolve(name), out var catalogVerb)) return catalogVerb;
 
             return name.Replace('_', ' ');
         }

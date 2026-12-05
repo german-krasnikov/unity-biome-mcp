@@ -70,8 +70,8 @@ def test_guard_defers_to_read_only_when_both_block_conditions_hold():
 def test_py_guard_facts_mutating_true_only_when_read_only_and_write():
     mw = _make_mw()
     mw.is_read_only = True
-    assert mw._py_guard_facts("set_property", {}) == {"read_only": True, "mutating": True}
-    assert mw._py_guard_facts("get_hierarchy", {}) == {"read_only": True, "mutating": False}
+    assert mw._py_guard_facts("set_component_property", {}) == {"read_only": True, "mutating": True}
+    assert mw._py_guard_facts("get_scene_tree", {}) == {"read_only": True, "mutating": False}
 
 
 def test_py_guard_facts_mutating_always_false_when_writable():
@@ -79,7 +79,7 @@ def test_py_guard_facts_mutating_always_false_when_writable():
     so a command nobody knows (fail-closed default) still reports mutating=False here."""
     mw = _make_mw()
     mw.is_read_only = False
-    assert mw._py_guard_facts("set_property", {}) == {"read_only": False, "mutating": False}
+    assert mw._py_guard_facts("set_component_property", {}) == {"read_only": False, "mutating": False}
     assert mw._py_guard_facts("totally_unregistered_xyz", {}) == {"read_only": False, "mutating": False}
 
 
@@ -218,7 +218,7 @@ def test_editor_always_updates_regardless_of_ttl():
 def test_non_editor_without_playing_field_ignored():
     """V6: response without playing: field leaves state unchanged."""
     mw = _make_mw(play_state_known=False)
-    mw.track_editor_state("get_hierarchy", "Root\n  Child")
+    mw.track_editor_state("get_scene_tree", "Root\n  Child")
     assert mw._play_state_known is False
 
 

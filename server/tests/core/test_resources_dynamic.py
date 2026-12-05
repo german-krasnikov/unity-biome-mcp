@@ -19,12 +19,9 @@ async def test_refresh_resources_populates_catalog():
     import asyncio
     from unity_mcp import resources
 
-    class _FRM:
-        def __init__(self): self._resources = {}
-    class _FMCP:
-        def __init__(self): self._resource_manager = _FRM()
+    from fastmcp import FastMCP
 
-    resources._mcp = _FMCP()
+    resources._mcp = FastMCP("test_dynamic_resources")
     resources._dynamic_uris = set()
     resources._send = AsyncMock(return_value="go\t/Root/Player\tPlayer")
     if resources._refresh_lock is None:
@@ -32,4 +29,4 @@ async def test_refresh_resources_populates_catalog():
 
     from unity_mcp.server import _refresh_resources
     await _refresh_resources(None)
-    assert "biome://go/Root/Player" in resources._mcp._resource_manager._resources
+    assert "biome://go/Root/Player" in {str(resource.uri) for resource in await resources._mcp.list_resources()}

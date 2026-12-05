@@ -1,4 +1,6 @@
 """Registration parity: every spec has a tool, every tool has a spec."""
+
+from helpers import registered_tools
 from unity_mcp.tools.tool_specs import _SPECS
 
 _SPEC_MCP_NAMES = frozenset(n for n, s in _SPECS.items()
@@ -7,13 +9,13 @@ _SPEC_MCP_NAMES = frozenset(n for n, s in _SPECS.items()
 
 def _get_registered() -> frozenset[str]:
     from unity_mcp.server import mcp
-    return frozenset(t.name for t in mcp._tool_manager.list_tools())
+    return frozenset(t.name for t in registered_tools(mcp).values())
 
 
 def _get_first_party_registered() -> frozenset[str]:
     """Registered tools from unity_mcp.* modules (excludes external plugins)."""
     from unity_mcp.server import mcp
-    tools = mcp._tool_manager._tools
+    tools = registered_tools(mcp)
     return frozenset(
         name for name, tool in tools.items()
         if hasattr(tool, 'fn') and tool.fn.__module__.startswith("unity_mcp.")

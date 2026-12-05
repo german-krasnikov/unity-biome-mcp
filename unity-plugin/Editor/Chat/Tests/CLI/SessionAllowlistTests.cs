@@ -52,6 +52,16 @@ namespace UnityMCP.Editor.Chat.Tests
         }
 
         [Test]
+        public void ExistingAlwaysApprovalFollowsTheCanonicalName()
+        {
+            var prefix = PermissionConfig.MCP_TOOL_PREFIX;
+            SetEditorPrefBool("MCPChat.AlwaysAllow." + prefix + "rename_object", true);
+            Assert.IsTrue(_list.IsAutoApproved(prefix + "rename_node"));
+            _list.RemoveAlways(prefix + "rename_node");
+            Assert.IsFalse(new SessionAllowlist().IsAutoApproved(prefix + "rename_node"));
+        }
+
+        [Test]
         public void RemoveAlways_ThenIsAutoApproved_ReturnsFalse()
         {
             _list.AddAlways(TestTool);

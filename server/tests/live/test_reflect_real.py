@@ -17,14 +17,14 @@ def _str_send(bridge_send):
 
 
 async def test_set_property_no_false_positive_on_real_response(bridge, sandbox):
-    """set_property to real object must NOT produce a spurious [REFLECT: mismatch."""
+    """set_component_property to real object must NOT produce a spurious [REFLECT: mismatch."""
     resp = await bridge.send(
-        "set_property",
+        "set_component_property",
         {"path": sandbox, "component": "Transform", "prop": "localPosition", "value": "1,2,3"},
     )
     text = resp.get("data", "") if isinstance(resp, dict) else str(resp)
     assert "[REFLECT:" not in text or "ok" in text.lower(), (
-        f"Spurious [REFLECT: in real set_property response: {text[:300]}"
+        f"Spurious [REFLECT: in real set_component_property response: {text[:300]}"
     )
 
 
@@ -39,14 +39,14 @@ async def test_manage_component_no_false_positive(bridge, sandbox):
 
 
 async def test_delete_object_no_false_positive(bridge):
-    """delete_object on freshly created object — rule must not false-positive."""
+    """delete_node on freshly created object — rule must not false-positive."""
     name = f"LiveDel_{uuid.uuid4().hex[:6]}"
-    await bridge.send("create_object", {"name": name})
+    await bridge.send("create_node", {"name": name})
     try:
-        resp = await bridge.send("delete_object", {"path": f"/{name}"})
+        resp = await bridge.send("delete_node", {"path": f"/{name}"})
         text = resp.get("data", "") if isinstance(resp, dict) else str(resp)
         assert "[REFLECT:" not in text or "ok" in text.lower(), (
-            f"Spurious [REFLECT: in real delete_object response: {text[:300]}"
+            f"Spurious [REFLECT: in real delete_node response: {text[:300]}"
         )
     except Exception:
         from tests.live.conftest import _destroy
@@ -63,7 +63,7 @@ async def test_reflect_run_against_real_get_component(bridge, sandbox):
     real_text = resp.get("data", "") if isinstance(resp, dict) else str(resp)
 
     mismatch = await reflect(
-        "set_property",
+        "set_component_property",
         {"path": sandbox, "component": "Transform", "prop": "localPosition", "value": "1,2,3"},
         real_text,
         _str_send(bridge.send),
@@ -96,14 +96,14 @@ async def test_reflect_run_against_real_manage_component(bridge, sandbox):
 
 
 async def test_reflect_run_against_real_delete_object(bridge):
-    """Feed real delete_object response to reflect() — must not crash.
+    """Feed real delete_node response to reflect() — must not crash.
 
     no-assert: crash guard — assert fires only when mismatch is returned (non-None).
     """
     name = f"LiveDel_{uuid.uuid4().hex[:6]}"
-    await bridge.send("create_object", {"name": name})
+    await bridge.send("create_node", {"name": name})
     try:
-        resp = await bridge.send("delete_object", {"path": f"/{name}"})
+        resp = await bridge.send("delete_node", {"path": f"/{name}"})
         real_text = resp.get("data", "") if isinstance(resp, dict) else str(resp)
     except Exception:
         from tests.live.conftest import _destroy
@@ -111,7 +111,7 @@ async def test_reflect_run_against_real_delete_object(bridge):
         raise
 
     mismatch = await reflect(
-        "delete_object",
+        "delete_node",
         {"path": f"/{name}"},
         real_text,
         _str_send(bridge.send),
@@ -132,7 +132,7 @@ async def test_get_component_transform_has_position(bridge, sandbox):
 async def test_set_then_read_position_roundtrip(bridge, sandbox):
     """Write localPosition → read it back — value must reflect the write."""
     await bridge.send(
-        "set_property",
+        "set_component_property",
         {"path": sandbox, "component": "Transform", "prop": "localPosition", "value": "5,6,7"},
     )
     resp = await bridge.send("get_component", {"path": sandbox, "type": "Transform"})

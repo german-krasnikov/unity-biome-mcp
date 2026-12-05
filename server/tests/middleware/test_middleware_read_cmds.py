@@ -16,7 +16,7 @@ def test_compress_hierarchy_not_in_read_cmds():
 
 
 def test_rename_object_in_write_cmds():
-    assert "rename_object" in WRITE_CMDS
+    assert "rename_node" in WRITE_CMDS
 
 
 def test_set_sibling_index_in_write_cmds():
@@ -111,7 +111,7 @@ def test_batch_mixed_reads_readonly():
 
 
 def test_batch_read_plus_write_not_readonly():
-    cmds = "get_component path=/X type=T\nset_property path=/X component=T prop=v value=1"
+    cmds = "get_component path=/X type=T\nset_component_property path=/X component=T prop=v value=1"
     assert _is_batch_readonly(cmds) is False
 
 
@@ -139,7 +139,7 @@ def test_blast_radius_skipped_for_readonly_editor_state_batch(tmp_path):
     mw._RETRY_MAX = 128
 
     args = {"commands": "editor action=state\nalias_status"}
-    result = mw.check_blast_radius("batch", args)
+    result = mw.check_blast_radius("execute_batch", args)
     assert result is None
 
 
@@ -151,18 +151,18 @@ from unity_mcp.middleware_types import is_write, ACTION_READS  # noqa: E402
 # ── is_write: pure write cmds ─────────────────────────────────────────────────
 
 def test_is_write_set_property():
-    assert is_write("set_property", {}) is True
+    assert is_write("set_component_property", {}) is True
 
 def test_is_write_delete_object():
-    assert is_write("delete_object", {}) is True
+    assert is_write("delete_node", {}) is True
 
 def test_is_write_create_object():
-    assert is_write("create_object", {}) is True
+    assert is_write("create_node", {}) is True
 
 # ── is_write: pure read cmds ──────────────────────────────────────────────────
 
 def test_is_write_get_hierarchy():
-    assert is_write("get_hierarchy", {}) is False
+    assert is_write("get_scene_tree", {}) is False
 
 def test_is_write_get_component():
     assert is_write("get_component", {"path": "/X", "type": "T"}) is False
@@ -417,11 +417,11 @@ def test_batch_asset_delete_not_readonly():
     assert _is_batch_readonly("asset action=delete path=Assets/Old.mat") is False
 
 def test_batch_mixed_animation_get_and_hierarchy_is_readonly():
-    cmds = "get_hierarchy depth=2\nanimation action=get path=/Player"
+    cmds = "get_scene_tree depth=2\nanimation action=get path=/Player"
     assert _is_batch_readonly(cmds) is True
 
 def test_batch_mixed_animation_get_and_set_not_readonly():
-    cmds = "animation action=get path=/Player\nset_property path=/P component=T prop=x value=1"
+    cmds = "animation action=get path=/Player\nset_component_property path=/P component=T prop=x value=1"
     assert _is_batch_readonly(cmds) is False
 
 # ── integration: check_verification_needed respects is_write ─────────────────

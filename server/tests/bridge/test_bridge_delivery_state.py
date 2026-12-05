@@ -76,7 +76,7 @@ async def test_delivery_state_tracks_accepted():
         bridge._is_retry_safe = lambda cmd: False  # no retry
 
         try:
-            await bridge.send("create_object", {"name": "Cube"})
+            await bridge.send("create_node", {"name": "Cube"})
         except Exception:
             pass  # expected — connection error after write
 
@@ -104,7 +104,7 @@ async def test_delivery_state_tracks_completed():
 
     bridge._send_with_retry = _intercept
 
-    await bridge.send("get_hierarchy", {})
+    await bridge.send("get_scene_tree", {})
 
     # get_command_status with the captured op_id should return COMPLETED
     assert captured_payload, "No send intercepted"
@@ -139,7 +139,7 @@ async def test_delivery_state_after_disconnect():
     bridge._send_with_retry = _intercept
 
     # Send a command — it succeeds and is recorded as COMPLETED
-    await bridge.send("get_hierarchy", {})
+    await bridge.send("get_scene_tree", {})
     op_id = captured_payload[0]
     assert op_id
 

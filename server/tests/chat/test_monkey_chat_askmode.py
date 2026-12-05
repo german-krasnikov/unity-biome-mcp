@@ -233,18 +233,18 @@ async def test_ask_mode_per_backend(backend: str, scenario: int) -> None:
 
 TOOL_LINES = [
     # (tool_name, sample line)
-    ("create_object", json.dumps({"type": "tool_use", "name": "mcp__unity__create_object",
+    ("create_node", json.dumps({"type": "tool_use", "name": "mcp__unity__create_object",
                                   "input": {"name": "Cube", "primitive": "Cube"}})),
-    ("set_property",  json.dumps({"type": "tool_use", "name": "mcp__unity__set_property",
+    ("set_component_property",  json.dumps({"type": "tool_use", "name": "mcp__unity__set_component_property",
                                   "input": {"path": "/Cube", "component": "Transform",
                                             "property": "position", "value": [1, 2, 3]}})),
-    ("get_hierarchy", json.dumps({"type": "tool_result", "content": "Cube\\n  Child"})),
-    ("batch",         json.dumps({"type": "tool_use", "name": "mcp__unity__batch",
-                                  "input": {"ops": [{"cmd": "create_object",
+    ("get_scene_tree", json.dumps({"type": "tool_result", "content": "Cube\\n  Child"})),
+    ("execute_batch",         json.dumps({"type": "tool_use", "name": "mcp__unity__execute_batch",
+                                  "input": {"ops": [{"cmd": "create_node",
                                                      "args": {"name": f"O{i}"}}
                                                     for i in range(5)]}})),
     ("screenshot",    json.dumps({"type": "tool_result", "content": "data:image/png;base64,iVBOR"})),
-    ("drag",          json.dumps({"type": "tool_use", "name": "mcp__unity__set_property",
+    ("drag",          json.dumps({"type": "tool_use", "name": "mcp__unity__set_component_property",
                                   "input": {"path": "/Obj", "component": "Transform",
                                             "property": "position", "value": [3.5, 0, -2.0]}})),
     ("polygon",       json.dumps({"type": "tool_use", "name": "mcp__unity__execute_code",
@@ -351,7 +351,7 @@ async def test_multiturn_10turn_with_3_tool_calls() -> None:
     tool_turns = {2, 5, 8}
     for turn in range(10):
         if turn in tool_turns:
-            line = json.dumps({"type": "tool_use", "name": "mcp__unity__get_hierarchy",
+            line = json.dumps({"type": "tool_use", "name": "mcp__unity__get_scene_tree",
                                "input": {}})
         else:
             line = json.dumps({"type": "user", "content": f"msg {turn}"})

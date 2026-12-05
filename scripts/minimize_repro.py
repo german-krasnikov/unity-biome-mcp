@@ -6,7 +6,7 @@ Finds the smallest subset of steps that still contains the failure pattern.
 
 Usage:
     python scripts/minimize_repro.py trace.jsonl --output minimal.jsonl
-    python scripts/minimize_repro.py trace.jsonl --output minimal.jsonl --fail-on-cmd get_hierarchy
+    python scripts/minimize_repro.py trace.jsonl --output minimal.jsonl --fail-on-cmd get_scene_tree
     python scripts/minimize_repro.py trace.jsonl --output minimal.jsonl --fail-fn my_check.py
 """
 

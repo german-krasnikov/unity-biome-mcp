@@ -9,6 +9,8 @@ import os
 import weakref
 from pathlib import Path  # noqa: F401  # re-exported; tests mock unity_mcp.server_filtering.Path
 
+from fastmcp.server.middleware import Middleware
+
 from .bridge.phantom_cleaner import _tcp_probe  # noqa: F401  # re-exported; tests mock server_filtering._tcp_probe
 from .constants import DEFAULT_PORT
 from .lockfile import is_pid_alive as _is_pid_alive  # noqa: F401  # re-exported for phantom_cleaner compat
@@ -47,23 +49,16 @@ def _apply_gating(tools: list) -> list:
 
 
 def _strip_deferred_schemas(tools: list) -> list:
-    """Replace inputSchema + shorten description of non-core tools, unless
-    UNITY_MCP_FULL_SCHEMAS=1.
-
-    Safe: these are ListTools *response* objects, separate from mcp._tool_manager._tools
-    which holds the callable fn. MCPServer dispatches tool calls via _tool_manager
-    (validate_input=False path), so stripping inputSchema here cannot block tool execution.
-
-    Full description is captured into _schema_registry BEFORE this runs (see
-    install_list_tools_filter), so resolve_tool_schema still serves the untruncated text.
-    """
+    """Return a list with shortened copies of deferred FastMCP tools."""
     if os.environ.get("UNITY_MCP_FULL_SCHEMAS", "0") == "1":
         return tools
-    for t in tools:
-        if t.name not in _SCHEMA_KEEP_FULL:
-            t.input_schema = STUB_SCHEMA
-            t.description = _short_description(t.description)
-    return tools
+    return [
+        tool if tool.name in _SCHEMA_KEEP_FULL else tool.model_copy(update={
+            "parameters": STUB_SCHEMA,
+            "description": _short_description(tool.description),
+        })
+        for tool in tools
+    ]
 
 
 _push_catalog_lock: asyncio.Lock | None = None
@@ -76,6 +71,8 @@ async def push_catalog(bridge_) -> None:
     Skip-if-locked: prevents parallel invocations from piling up.
     """
     import asyncio
+
+    from .tool_names import roster_name
     global _push_catalog_lock
     if _push_catalog_lock is None:
         _push_catalog_lock = asyncio.Lock()
@@ -87,7 +84,7 @@ async def push_catalog(bridge_) -> None:
         try:
             categories = get_catalog()["categories"]
             catalog_str = "\n".join(
-                f"{cat}:{','.join(tools)}"
+                f"{cat}:{','.join(roster_name(tool) for tool in tools)}"
                 for cat, tools in categories.items()
                 if tools
             )
@@ -103,8 +100,7 @@ def filter_tools(tools: list, disabled: set | None) -> list:
     result = _apply_gating(tools)
     if disabled is not None:
         result = [t for t in result if t.name not in disabled or t.name in _CORE_TOOLS]
-    _strip_deferred_schemas(result)
-    return result
+    return _strip_deferred_schemas(result)
 
 
 def _resolve_project_path() -> str:
@@ -126,7 +122,7 @@ def read_unity_port(skip_probe: bool = False) -> int | None:
 
     Returns None when skip_probe=True and no live candidates found (no silent 9500 drift).
     Returns 9500 when skip_probe=False and no candidates (cold-start backward compat).
-    Priority: env var → CWD project match (longest prefix) → first alphabetical → 9500.
+    Priority: env var → CWD project match (longest prefix) → newest live port file → 9500.
     skip_probe: if True, skip TCP connectivity check (useful during reconnect
                 when port may be transiently down due to domain reload).
     """
@@ -185,28 +181,30 @@ def get_active_session():
     return _active_session
 
 
-def install_list_tools_filter(mcp_server, get_disabled_cache_fn, get_slot=None):
-    """Patch mcp._lowlevel_server's tools/list handler to inject filtering + schema capture."""
-    entry = mcp_server._lowlevel_server.get_request_handler("tools/list")
-    original_handler, params_type = entry.handler, entry.params_type
+class _ToolListMiddleware(Middleware):
+    def __init__(self, get_disabled, get_slot):
+        self._get_disabled = get_disabled
+        self._get_slot = get_slot
 
-    async def _filtered_tools_handler(ctx, params):
+    async def on_list_tools(self, context, call_next):
         global _active_session
-        session = ctx.session
-        _active_session = session
-        if session is not None:
-            _schedule_client_label(session, get_slot)
-        result = await original_handler(ctx, params)
-        # Capture full schemas into registry BEFORE stripping
-        for t in result.tools:
-            schema = getattr(t, "input_schema", None) or {}
-            desc = getattr(t, "description", "") or ""
-            ann = getattr(t, "annotations", None)
-            _schema_registry.capture(t.name, schema, desc, annotations=ann)
-        result.tools = filter_tools(result.tools, get_disabled_cache_fn())
-        return result
+        ctx = context.fastmcp_context
+        if ctx is not None and ctx.request_context is not None:
+            session = ctx.session
+            _active_session = session
+            _schedule_client_label(session, self._get_slot)
 
-    mcp_server._lowlevel_server.add_request_handler("tools/list", params_type, _filtered_tools_handler)
+        tools = await call_next(context)
+        for tool in tools:
+            _schema_registry.capture(
+                tool.name, tool.parameters, tool.description or "", annotations=tool.annotations,
+            )
+        return filter_tools(tools, self._get_disabled())
+
+
+def install_list_tools_filter(mcp_server, get_disabled_cache_fn, get_slot=None):
+    """Filter MCP discovery while keeping full schemas for calls and CLI."""
+    mcp_server.add_middleware(_ToolListMiddleware(get_disabled_cache_fn, get_slot))
 
 
 _DEFAULT_CLIENT_LABEL = "Claude Code"
@@ -214,7 +212,12 @@ _DEFAULT_CLIENT_LABEL = "Claude Code"
 
 def _schedule_client_label(session, get_slot) -> None:
     """Send the client label once from a request carrying valid session context."""
-    if get_slot is None or session in _labeled_sessions:
+    if get_slot is None:
+        return
+    # The MCP SDK constructs each ServerSession per request. The underlying
+    # connection persists throughout a legacy MCP session.
+    connection = getattr(session, "_connection", session)
+    if connection in _labeled_sessions:
         return
     client_params = session.client_params
     name = client_params.client_info.name if client_params else None
@@ -227,13 +230,13 @@ def _schedule_client_label(session, get_slot) -> None:
     import asyncio
 
     logger = logging.getLogger("unity_mcp")
-    _labeled_sessions.add(session)
+    _labeled_sessions.add(connection)
 
     async def _send() -> None:
         try:
             await bridge.send("set_client_label", {"label": name}, timeout=3.0)
         except Exception as e:
-            _labeled_sessions.discard(session)
+            _labeled_sessions.discard(connection)
             logger.debug("set_client_label failed for %r: %s", name, e)
 
     task = asyncio.create_task(_send())

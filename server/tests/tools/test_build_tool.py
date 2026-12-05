@@ -1,4 +1,6 @@
 """TDD tests for build MCP tool (RED phase)."""
+
+from helpers import registered_tools
 import pytest
 from unittest.mock import AsyncMock, MagicMock
 
@@ -65,4 +67,4 @@ def test_build_in_tool_specs():
 
 def test_build_registered_with_mcp():
     from unity_mcp.server import mcp
-    assert "build" in mcp._tool_manager._tools
+    assert "build" in registered_tools(mcp)

@@ -28,7 +28,7 @@ Use `verb_noun` snake case for a new standalone tool. Action-based tools may use
 a Unity-domain noun (`asset`, `scene`, `shader`) when `action` is the verb.
 
 ```text
-Good: get_hierarchy, set_property, create_object, manage_component
+Good: get_scene_tree, set_component_property, create_node, manage_component
 Avoid: hierarchy_get, setProperty, CreateObject, object_manager
 ```
 
@@ -209,10 +209,9 @@ input path; do not conflate them.
 | `get_compile_errors` | Current corroborated compile-error view |
 | `compile_preflight` | Check proposed C# content before applying it |
 | `await_compile` | Observe compilation/reload reconciliation that another action started |
-| `verify_after_change` | Additive compile, error, console, NUnit, and playtest gates |
+| `verify_after_change` | Compile, compiler diagnostics and active-scene reference checks, plus optional console, NUnit and playtest gates |
 
-Do not describe `verify_after_change` as running reference, scene-scan, or
-screenshot gates: those are not part of its current implementation.
+Use `report_format=json` for the observed compilation state, reference scope and error counts. The reference check covers visible active-scene roots and their descendants through depth 3, including the first 100 elements per array.
 
 ### Component reads
 
@@ -244,8 +243,8 @@ distillation.
 Run the focused policy checks from `server/`:
 
 ```bash
-uv run pytest tests/test_api_standards.py tests/test_toolspec_v2_parity.py \
-  tests/test_schema_parity.py tests/test_registration_parity.py -q
+uv run pytest tests/boundary/test_api_standards.py tests/boundary/test_toolspec_v2_parity.py \
+  tests/boundary/test_schema_parity.py tests/boundary/test_registration_parity.py -q
 ```
 
 Follow the repository-wide evidence requirements in `AI/testing.md`.

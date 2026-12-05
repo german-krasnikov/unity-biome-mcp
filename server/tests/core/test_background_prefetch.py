@@ -31,9 +31,9 @@ async def test_background_prefetch_caches_string_result():
     m = _make_mixin()
     send_fn = AsyncMock(return_value="hierarchy text")
 
-    await m._background_prefetch("get_hierarchy", {"summary": "true"}, send_fn)
+    await m._background_prefetch("get_scene_tree", {"summary": "true"}, send_fn)
 
-    cached = m._prefetch_cache.get("get_hierarchy", {"summary": "true"})
+    cached = m._prefetch_cache.get("get_scene_tree", {"summary": "true"})
     assert cached == "hierarchy text"
 
 
@@ -64,7 +64,7 @@ async def test_background_prefetch_cache_none_no_crash():
     send_fn = AsyncMock(return_value="data")
 
     # Must not raise
-    await m._background_prefetch("get_hierarchy", {}, send_fn)
+    await m._background_prefetch("get_scene_tree", {}, send_fn)
     send_fn.assert_awaited_once()
 
 
@@ -77,7 +77,7 @@ async def test_background_prefetch_send_raises_increments_metric():
     m = _make_mixin()
     send_fn = AsyncMock(side_effect=ConnectionError("gone"))
 
-    await m._background_prefetch("get_hierarchy", {}, send_fn)
+    await m._background_prefetch("get_scene_tree", {}, send_fn)
 
     snap = METRICS.snapshot()["counters"]
     assert snap.get("prefetch.error", 0) == 1
@@ -90,7 +90,7 @@ async def test_background_prefetch_send_raises_no_crash():
     send_fn = AsyncMock(side_effect=RuntimeError("boom"))
 
     # Exception swallowed — background task must not propagate
-    await m._background_prefetch("get_hierarchy", {}, send_fn)
+    await m._background_prefetch("get_scene_tree", {}, send_fn)
     send_fn.assert_awaited_once()
 
 
@@ -118,7 +118,7 @@ async def test_background_prefetch_dropped_when_scene_generation_advanced():
     release_send = asyncio.Event()
     send_fn = _gated_send_fn(send_started, release_send, "stale hierarchy")
 
-    task = asyncio.create_task(mw._background_prefetch("get_hierarchy", {}, send_fn))
+    task = asyncio.create_task(mw._background_prefetch("get_scene_tree", {}, send_fn))
     await send_started.wait()  # task is now provably awaiting inside send_fn
 
     mw.invalidate_scene_caches()  # bumps _scene_generation mid-flight
@@ -126,7 +126,7 @@ async def test_background_prefetch_dropped_when_scene_generation_advanced():
     release_send.set()
     await task
 
-    assert mw._prefetch_cache.get("get_hierarchy", {}) is None
+    assert mw._prefetch_cache.get("get_scene_tree", {}) is None
 
 
 async def test_background_prefetch_still_caches_when_no_invalidation_happens():
@@ -141,12 +141,12 @@ async def test_background_prefetch_still_caches_when_no_invalidation_happens():
     release_send = asyncio.Event()
     send_fn = _gated_send_fn(send_started, release_send, "hierarchy text")
 
-    task = asyncio.create_task(mw._background_prefetch("get_hierarchy", {}, send_fn))
+    task = asyncio.create_task(mw._background_prefetch("get_scene_tree", {}, send_fn))
     await send_started.wait()
     release_send.set()
     await task
 
-    assert mw._prefetch_cache.get("get_hierarchy", {}) == "hierarchy text"
+    assert mw._prefetch_cache.get("get_scene_tree", {}) == "hierarchy text"
 
 
 async def test_background_prefetch_dropped_when_reset_session_runs_mid_flight():
@@ -161,7 +161,7 @@ async def test_background_prefetch_dropped_when_reset_session_runs_mid_flight():
     release_send = asyncio.Event()
     send_fn = _gated_send_fn(send_started, release_send, "stale hierarchy")
 
-    task = asyncio.create_task(mw._background_prefetch("get_hierarchy", {}, send_fn))
+    task = asyncio.create_task(mw._background_prefetch("get_scene_tree", {}, send_fn))
     await send_started.wait()
 
     mw.reset_session()
@@ -169,4 +169,4 @@ async def test_background_prefetch_dropped_when_reset_session_runs_mid_flight():
     release_send.set()
     await task
 
-    assert mw._prefetch_cache.get("get_hierarchy", {}) is None
+    assert mw._prefetch_cache.get("get_scene_tree", {}) is None

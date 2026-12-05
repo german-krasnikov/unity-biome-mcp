@@ -6,7 +6,7 @@ from typing import Any, NamedTuple
 
 from biome_mcp.hooks import register_post, run_post_hooks
 from biome_mcp.models.result import CommandResult, CommandStatus
-from mcp.server.mcpserver.exceptions import ToolError
+from fastmcp.exceptions import ToolError
 
 from . import middleware_alias as _alias_hooks  # noqa: F401 — trigger hook registration
 from .compressor import strip_defaults
@@ -38,7 +38,7 @@ from .middleware_types import (
 from .prefetch_cache import GATE_PRIORS
 
 
-@register_post("get_hierarchy")
+@register_post("get_scene_tree")
 def _hook_track_hierarchy_call(cmd: str, args: dict, result: str, mw) -> str:
     mw._last_hierarchy_call = mw.call_count
     return result
@@ -84,9 +84,9 @@ def _serve_cached_prefetch(pre_cached: str, mw: Any) -> str:
 
 
 def _check_find_objects_cache(cmd: str, args: dict, mw: Any) -> str | None:
-    """Return cached result for find_objects when tag/layer/component absent."""
+    """Return cached result for find_nodes when tag/layer/component absent."""
     if (
-        cmd == "find_objects"
+        cmd == "find_nodes"
         and not args.get("tag")
         and not args.get("layer")
         and not args.get("component")
@@ -132,7 +132,7 @@ def _build_ctx(cmd: str, args: dict, mw: Any, flags: dict) -> _PipelineCtx:
         blast_warn=mw.check_blast_radius(cmd, args),
         verif_warn=mw.check_verification_needed(cmd, args),
         batch_warn=(
-            mw.scan_batch_conflicts(args.get("commands", "")) if cmd == "batch" else None
+            mw.scan_batch_conflicts(args.get("commands", "")) if cmd == "execute_batch" else None
         ),
         lessons_hint=mw.lessons.hint_for(cmd, args) if mw.lessons else None,
         inferred_tags=[],
@@ -163,7 +163,7 @@ async def _resolve_path_and_validate(
             METRICS.inc("validate.blocked")
             return block
 
-    if cmd == "set_property" and "component" in args:
+    if cmd == "set_component_property" and "component" in args:
         comp_warn = mw.check_component_exists(args.get("path", ""), args["component"])
         if comp_warn:
             return comp_warn
@@ -205,7 +205,7 @@ async def _pre_tcp_guards(
     if mw.inferrer is not None and mw.session is not None:
         args, inferred_tags = mw.inferrer.infer(cmd, args, mw.session)
 
-    # find_objects cache bypass
+    # find_nodes cache bypass
     cached = _check_find_objects_cache(cmd, args, mw)
     if cached is not None:
         return cached
@@ -366,7 +366,7 @@ def _reflect_gate_decision(cmd: str, args: dict, result: str, *, no_reflect: boo
         reflect_result_degraded=result.startswith("[DEGRADED:"),
         reflect_no_reflect_flag=no_reflect,
         reflect_cmd_is_write=cmd in WRITE_CMDS,
-        reflect_cmd_is_set_property=cmd == "set_property",
+        reflect_cmd_is_set_property=cmd == "set_component_property",
         reflect_has_prop_and_value=bool(args.get("prop")) and bool(args.get("value")),
     ))
 
@@ -375,7 +375,7 @@ def _apply_state_tracking(
     cmd: str, args: dict, result: str, mw: Any, flags: dict,
 ) -> str:
     """HierarchyDiff, preimage seed, editor state, verify snapshot."""
-    if cmd == "get_hierarchy" and not flags["_no_distill"]:
+    if cmd == "get_scene_tree" and not flags["_no_distill"]:
         result = mw._maybe_diff_hierarchy(result)
     mw._seed_preimage(cmd, args, result)
     mw.track_editor_state(cmd, result, args=args)

@@ -2,7 +2,7 @@
 from unittest.mock import AsyncMock, patch
 
 import pytest
-from mcp.server.mcpserver.exceptions import ToolError
+from fastmcp.exceptions import ToolError
 
 
 # ---------------------------------------------------------------------------
@@ -224,7 +224,7 @@ async def test_animator_intent_e2e_executes_batch():
             result = await animator_intent(target="/Player", intent="basic walk cycle")
             mock_send.assert_called_once()
             call_args = mock_send.call_args
-            assert call_args[0][0] == "batch"
+            assert call_args[0][0] == "execute_batch"
             assert "ok: 4 ops" in result  # mock response echoed in output
 
 

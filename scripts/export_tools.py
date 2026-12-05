@@ -6,6 +6,7 @@ Usage:
     python scripts/export_tools.py --format toolsmith --out tools.json
 """
 
+import asyncio
 import json
 import pathlib
 import sys
@@ -21,17 +22,14 @@ def _load_tools() -> list[dict]:
     from unity_mcp.server import mcp  # noqa: PLC0415
     from unity_mcp.tools.tool_specs import _SPECS  # noqa: PLC0415
 
-    if not hasattr(mcp, "_tool_manager"):
-        raise RuntimeError("FastMCP._tool_manager missing — check FastMCP version")
-
     internal = {name for name, spec in _SPECS.items() if spec.category == "_INTERNAL"}
-    tools_map: dict = mcp._tool_manager._tools
+    tools = asyncio.run(mcp.list_registered_tools())
 
     result = []
-    for name in sorted(tools_map):
+    for tool in sorted(tools, key=lambda tool: tool.name):
+        name = tool.name
         if name in internal:
             continue
-        tool = tools_map[name]
         entry = {
             "name": name,
             "title": tool.title,
@@ -40,9 +38,7 @@ def _load_tools() -> list[dict]:
         }
         ann = getattr(tool, "annotations", None)
         if ann is not None:
-            entry["annotations"] = {
-                k: v for k, v in ann.model_dump().items() if v is not None
-            }
+            entry["annotations"] = ann.model_dump(by_alias=True, exclude_none=True)
         result.append(entry)
     return result
 

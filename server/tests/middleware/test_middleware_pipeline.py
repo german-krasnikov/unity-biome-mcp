@@ -112,8 +112,8 @@ class TestServeCachedPrefetch:
         mw = MagicMock()
         mw.circuit.state = object()
         mw.circuit.HALF_OPEN = object()  # different sentinel → not half_open
-        result = _serve_cached_prefetch("[CACHED: get_hierarchy]data", mw)
-        assert result == "[CACHED: get_hierarchy]data"
+        result = _serve_cached_prefetch("[CACHED: get_scene_tree]data", mw)
+        assert result == "[CACHED: get_scene_tree]data"
         mw.circuit.record_success.assert_not_called()
 
     def test_wraps_without_prefix(self):
@@ -149,39 +149,39 @@ class TestServeCachedPrefetch:
 
 class TestFindObjectsCache:
     def test_returns_none_for_non_find_objects_cmd(self):
-        """Non-find_objects cmd → None immediately, no cache call."""
+        """Non-find_nodes cmd → None immediately, no cache call."""
         from unity_mcp.middleware_pipeline import _check_find_objects_cache
         mw = MagicMock()
-        assert _check_find_objects_cache("get_hierarchy", {}, mw) is None
+        assert _check_find_objects_cache("get_scene_tree", {}, mw) is None
         mw.find_from_cache.assert_not_called()
 
     def test_returns_none_when_tag_set(self):
-        """find_objects with tag filter → None (bypass disabled)."""
+        """find_nodes with tag filter → None (bypass disabled)."""
         from unity_mcp.middleware_pipeline import _check_find_objects_cache
         mw = MagicMock()
-        assert _check_find_objects_cache("find_objects", {"tag": "Enemy"}, mw) is None
+        assert _check_find_objects_cache("find_nodes", {"tag": "Enemy"}, mw) is None
         mw.find_from_cache.assert_not_called()
 
     def test_returns_none_when_layer_set(self):
-        """find_objects with layer filter → None."""
+        """find_nodes with layer filter → None."""
         from unity_mcp.middleware_pipeline import _check_find_objects_cache
         mw = MagicMock()
-        assert _check_find_objects_cache("find_objects", {"layer": "Default"}, mw) is None
+        assert _check_find_objects_cache("find_nodes", {"layer": "Default"}, mw) is None
 
     def test_returns_cached_when_cache_hit(self):
-        """find_objects, no filters, cache hit → returns cached string."""
+        """find_nodes, no filters, cache hit → returns cached string."""
         from unity_mcp.middleware_pipeline import _check_find_objects_cache
         mw = MagicMock()
         mw.find_from_cache.return_value = "/Player"
-        result = _check_find_objects_cache("find_objects", {"name": "Player"}, mw)
+        result = _check_find_objects_cache("find_nodes", {"name": "Player"}, mw)
         assert result == "/Player"
 
     def test_returns_none_when_cache_miss(self):
-        """find_objects, no filters, cache miss → None."""
+        """find_nodes, no filters, cache miss → None."""
         from unity_mcp.middleware_pipeline import _check_find_objects_cache
         mw = MagicMock()
         mw.find_from_cache.return_value = None
-        assert _check_find_objects_cache("find_objects", {}, mw) is None
+        assert _check_find_objects_cache("find_nodes", {}, mw) is None
 
 
 # ── Item 2: guards see ORIGINAL cmd, speculation sees REROUTED cmd ────────────
@@ -189,8 +189,8 @@ class TestFindObjectsCache:
 async def test_guards_see_original_cmd_before_reroute(monkeypatch):
     """check_blast_radius must receive the original cmd, NOT the rerouted one.
 
-    Scenario: reroute_cmd renames 'set_property' → 'set_runtime_property' in play mode.
-    Guards must still evaluate 'set_property' (the original intent), not the rerouted name.
+    Scenario: reroute_cmd renames 'set_component_property' → 'set_runtime_property' in play mode.
+    Guards must still evaluate 'set_component_property' (the original intent), not the rerouted name.
     """
     monkeypatch.setenv("UNITY_MCP_VALIDATE", "0")
     monkeypatch.setenv("UNITY_MCP_REFLECT", "0")
@@ -200,7 +200,7 @@ async def test_guards_see_original_cmd_before_reroute(monkeypatch):
 
     mw = Middleware()
     mw.known_paths.add("/P")
-    mw.is_playing = True  # triggers reroute set_property → set_runtime_property
+    mw.is_playing = True  # triggers reroute set_component_property → set_runtime_property
 
     blast_received = []
     original_blast = mw.check_blast_radius
@@ -215,11 +215,11 @@ async def test_guards_see_original_cmd_before_reroute(monkeypatch):
         return "ok"
 
     wrapped = mw_wrap_send(fake_send, mw)
-    await wrapped("set_property", {"path": "/P", "prop": "x", "value": "1"})
+    await wrapped("set_component_property", {"path": "/P", "prop": "x", "value": "1"})
 
     assert blast_received, "check_blast_radius was never called"
-    assert blast_received[0] == "set_property", (
-        f"Guards must see original 'set_property', got '{blast_received[0]}'"
+    assert blast_received[0] == "set_component_property", (
+        f"Guards must see original 'set_component_property', got '{blast_received[0]}'"
     )
 
 
@@ -237,7 +237,7 @@ async def test_speculation_sees_rerouted_cmd(monkeypatch):
 
     mw = Middleware()
     mw.known_paths.add("/P")
-    mw.is_playing = True  # triggers reroute set_property → set_runtime_property
+    mw.is_playing = True  # triggers reroute set_component_property → set_runtime_property
 
     recorded = []
     spec = MagicMock()
@@ -249,7 +249,7 @@ async def test_speculation_sees_rerouted_cmd(monkeypatch):
         return "ok"
 
     wrapped = mw_wrap_send(fake_send, mw)
-    await wrapped("set_property", {"path": "/P", "prop": "x", "value": "1"})
+    await wrapped("set_component_property", {"path": "/P", "prop": "x", "value": "1"})
 
     assert recorded, "record_actual_next was never called"
     assert recorded[0] == "set_runtime_property", (
@@ -304,7 +304,7 @@ async def test_wrapped_send_unwraps_raw_dict_result_not_ok():
         return {"ok": False, "err": "boom"}
 
     wrapped = wrap_send(fake_send)
-    result = await wrapped("get_console", {})
+    result = await wrapped("get_console_logs", {})
     assert result == "boom"
 
 
@@ -326,7 +326,7 @@ async def test_reflect_lines_preserved_when_distill_strips(monkeypatch):
     mw._distiller_enabled = True
 
     async def fake_send(cmd, args, timeout=30.0):
-        return "set_property result: ok"
+        return "set_component_property result: ok"
 
     # Distiller that strips everything
     async def stripping_distill(cmd, args, result, no_distill=False):
@@ -340,7 +340,7 @@ async def test_reflect_lines_preserved_when_distill_strips(monkeypatch):
         Mismatch = namedtuple("Mismatch", ["msg"])
         return Mismatch(msg="expected 5 got 3")
 
-    monkeypatch.setattr("unity_mcp.middleware_pipeline.WRITE_CMDS", {"set_property"})
+    monkeypatch.setattr("unity_mcp.middleware_pipeline.WRITE_CMDS", {"set_component_property"})
 
     import unity_mcp.middleware_pipeline as _pl
     _orig_reflect_module = None
@@ -353,7 +353,7 @@ async def test_reflect_lines_preserved_when_distill_strips(monkeypatch):
 
     try:
         wrapped = mw_wrap_send(fake_send, mw)
-        result = await wrapped("set_property", {"path": "/A", "prop": "x", "value": "1",
+        result = await wrapped("set_component_property", {"path": "/A", "prop": "x", "value": "1",
                                                  "_no_validate": True})
         assert "[REFLECT:" in result, (
             f"[REFLECT:] line was stripped by distiller. Got: {result!r}"
@@ -390,7 +390,7 @@ async def test_circuit_halfopen_pretcp_guard_no_false_success(monkeypatch):
         return "ok"
 
     wrapped = mw_wrap_send(fake_send, mw)
-    result = await wrapped("get_hierarchy", {})
+    result = await wrapped("get_scene_tree", {})
 
     assert len(success_calls) == 0, (
         f"circuit.record_success must NOT be called on pre-TCP guard early exit; "
@@ -423,7 +423,7 @@ async def test_circuit_halfopen_tcp_success_closes_circuit(monkeypatch):
         return {"ok": True, "data": "ok"}
 
     wrapped = mw_wrap_send(fake_send, mw)
-    await wrapped("get_hierarchy", {})
+    await wrapped("get_scene_tree", {})
 
     assert len(success_calls) >= 1, (
         "circuit.record_success must be called after successful TCP dispatch"
@@ -443,7 +443,7 @@ async def test_readonly_guard_runs_before_retry_cache(monkeypatch):
     monkeypatch.setenv("UNITY_MCP_REFLECT", "0")
     monkeypatch.setenv("UNITY_MCP_PREFETCH_CACHE", "0")
 
-    from mcp.server.mcpserver.exceptions import ToolError
+    from fastmcp.exceptions import ToolError
     from unity_mcp.middleware import Middleware, wrap_send as mw_wrap_send
 
     mw = Middleware()
@@ -460,7 +460,7 @@ async def test_readonly_guard_runs_before_retry_cache(monkeypatch):
 
     wrapped = mw_wrap_send(fake_send, mw)
     with pytest.raises(ToolError):
-        await wrapped("set_property", {"path": "/A", "prop": "x", "value": "1",
+        await wrapped("set_component_property", {"path": "/A", "prop": "x", "value": "1",
                                        "_no_validate": True})
 
     assert len(retry_calls) == 0, (

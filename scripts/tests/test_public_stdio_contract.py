@@ -81,11 +81,13 @@ async def _public_session(
             async with stdio_client(parameters, errlog=error_stream) as (read, write), ClientSession(
                 read,
                 write,
-                read_timeout_seconds=10.0,
+                # Initialization includes loading FastMCP and the tool catalog.
+                read_timeout_seconds=20.0,
                 client_info=types.Implementation(name="contract-gauntlet", version="1"),
             ) as session:
                 initialized = await session.initialize()
-                yield session, initialized
+                async with asyncio.timeout(10.0):
+                    yield session, initialized
     finally:
         await _wait_for_peer_disconnect(peer)
         locks = list((isolated_home / ".unity-biome-mcp").glob("server-*.lock"))
@@ -123,8 +125,8 @@ async def test_public_stdio_identity_schema_and_read_round_trip(
     async with _public_session(tmp_path, scripted_peer) as (session, initialized):
         tools = await session.list_tools()
         names = [tool.name for tool in tools.tools]
-        hierarchy = next(tool for tool in tools.tools if tool.name == "get_hierarchy")
-        result = await session.call_tool("get_hierarchy", {"depth": 1})
+        hierarchy = next(tool for tool in tools.tools if tool.name == "get_scene_tree")
+        result = await session.call_tool("get_scene_tree", {"depth": 1})
 
         assert initialized.server_info.version == __version__
         assert len(names) == len(set(names))
@@ -139,11 +141,11 @@ async def test_public_stdio_unknown_argument_is_rejected_before_tcp_dispatch(
     scripted_peer: ScriptedUnityPeer,
 ) -> None:
     async with _public_session(tmp_path, scripted_peer) as (session, _):
-        before = scripted_peer.count("get_hierarchy")
-        result = await session.call_tool("get_hierarchy", {"bogus": 1})
+        before = scripted_peer.count("get_scene_tree")
+        result = await session.call_tool("get_scene_tree", {"bogus": 1})
 
         assert result.is_error is True
-        assert scripted_peer.count("get_hierarchy") == before
+        assert scripted_peer.count("get_scene_tree") == before
 
 
 async def test_public_stdio_missing_required_argument_is_rejected_before_tcp(
@@ -168,7 +170,7 @@ async def test_public_stdio_preserves_unity_error_envelope(
         error="synthetic hierarchy failure",
     )
     async with _public_session(tmp_path, scripted_peer) as (session, _):
-        result = await session.call_tool("get_hierarchy", {"depth": 1})
+        result = await session.call_tool("get_scene_tree", {"depth": 1})
 
         assert result.is_error is True
         assert "synthetic hierarchy failure" in result.content[0].text
@@ -183,11 +185,11 @@ async def test_public_stdio_rejects_foreign_project_identity(
     scripted_peer.reported_project_path = foreign_project
 
     async with _public_session(tmp_path, scripted_peer) as (session, _):
-        result = await session.call_tool("get_hierarchy", {"depth": 1})
+        result = await session.call_tool("get_scene_tree", {"depth": 1})
 
         assert result.is_error is True
         assert "unity_unavailable" in result.content[0].text.lower()
-    assert scripted_peer.count("get_hierarchy") == 0
+    assert scripted_peer.count("get_scene_tree") == 0
 
 
 async def test_public_stdio_propagates_client_label_after_tool_discovery(

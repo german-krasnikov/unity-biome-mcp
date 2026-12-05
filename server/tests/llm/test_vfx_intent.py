@@ -2,7 +2,7 @@
 from unittest.mock import AsyncMock, patch
 
 import pytest
-from mcp.server.mcpserver.exceptions import ToolError
+from fastmcp.exceptions import ToolError
 
 
 # ---------------------------------------------------------------------------
@@ -201,4 +201,4 @@ async def test_vfx_intent_e2e_executes_batch():
             mock_svc.generate = AsyncMock(return_value=dsl)
             result = await vfx_intent(target="/Fx", intent="fire effect")
             mock_send.assert_called_once()
-            assert mock_send.call_args[0][0] == "batch"
+            assert mock_send.call_args[0][0] == "execute_batch"

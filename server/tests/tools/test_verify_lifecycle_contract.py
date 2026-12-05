@@ -3,13 +3,16 @@
 Guards the conditional gate ordering: compile → errors → console → tests → playtests.
 Each test verifies that a specific gate is skipped or triggered at the right point.
 """
+import pytest
 from unittest.mock import AsyncMock, patch
 
 import unity_mcp.tools.verify as _v
 
+pytestmark = pytest.mark.usefixtures("native_change_observations")
+
 _AWAIT_COMPILE = "unity_mcp.tools.code_intel.await_compile"
 _GET_ERRORS = "unity_mcp.tools.console.get_compile_errors"
-_GET_CONSOLE_SINCE = "unity_mcp.tools.console.get_console_since"
+_GET_CONSOLE_SINCE = "unity_mcp.tools.console.get_console_logs_since"
 _RUN_TESTS_WAIT = "unity_mcp.tools.testing.run_tests_wait"
 _RUN_SUITE = "unity_mcp.tools.runtime.run_playtest_suite"
 
@@ -66,7 +69,7 @@ async def test_verify_fails_fast_on_compile_error():
 
 
 async def test_verify_console_overflow_sentinel_causes_fail():
-    """get_console_since returning 'err: overflow:…' → FAIL: console_overflow; tests skipped."""
+    """get_console_logs_since returning 'err: overflow:…' → FAIL: console_overflow; tests skipped."""
     tests_mock = AsyncMock()
     with (
         patch(_AWAIT_COMPILE, AsyncMock(return_value="compile clean (1s)")),

@@ -75,7 +75,7 @@ def _retry_for(effects: list[str]) -> str:
 
 
 def _sanitize_id(raw_id: str) -> str:
-    """'create_object→hierarchy' → 'rt.create-object.hierarchy'"""
+    """'create_node→hierarchy' → 'rt.create-node.hierarchy'"""
     s = raw_id.replace("→", ".").replace("_", "-")
     # Ensure only valid chars
     s = re.sub(r"[^a-z0-9._-]", "-", s.lower())
@@ -187,7 +187,8 @@ def main(argv: list[str] | None = None) -> int:
     # Sort by id
     all_contracts.sort(key=lambda c: c["id"])
 
-    new_version = _bump_version(header.get("catalog_version", "1.0.0"))
+    version = header.get("catalog_version", "1.0.0")
+    new_version = version if args.diff else _bump_version(version)
 
     output_data = {
         "schema_version": header.get("schema_version", 2),

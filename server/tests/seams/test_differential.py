@@ -16,18 +16,18 @@ async def test_batch_vs_sequential_create_identical_hierarchy(seam_bridge, seam_
 
     # Sequential path
     for n in seq_names:
-        resp = await seam_bridge.send("create_object", {"name": n})
+        resp = await seam_bridge.send("create_node", {"name": n})
         assert resp.get("ok"), f"sequential create {n} failed: {resp}"
 
     # Batch path
-    batch_cmds = "\n".join(f"create_object name={n}" for n in bat_names)
-    resp = await seam_bridge.send("batch", {"commands": batch_cmds})
+    batch_cmds = "\n".join(f"create_node name={n}" for n in bat_names)
+    resp = await seam_bridge.send("execute_batch", {"commands": batch_cmds})
     assert resp.get("ok"), f"batch create failed: {resp.get('err', resp)}"
     text = resp.get("data", "") or resp.get("err", "")
     assert "err:" not in text, f"batch create had errors: {text[:200]}"
 
     # Both sets of objects must be present in hierarchy
-    hier = (await seam_bridge.send("get_hierarchy", {"depth": 1})).get("data", "")
+    hier = (await seam_bridge.send("get_scene_tree", {"depth": 1})).get("data", "")
     for n in seq_names + bat_names:
         assert n in hier, f"object {n} missing from hierarchy after create"
 
@@ -42,15 +42,15 @@ async def test_batch_vs_sequential_create_identical_hierarchy(seam_bridge, seam_
 
 
 async def test_batch_vs_sequential_set_property_identical_values(seam_bridge, seam_worker):
-    """set_property via batch vs direct: Transform position values identical."""
+    """set_component_property via batch vs direct: Transform position values identical."""
     seq_name = seam_worker.name("dseq")
     bat_name = seam_worker.name("dbat")
 
     for n in [seq_name, bat_name]:
-        await seam_bridge.send("create_object", {"name": n})
+        await seam_bridge.send("create_node", {"name": n})
 
     # Sequential
-    await seam_bridge.send("set_property", {
+    await seam_bridge.send("set_component_property", {
         "path": f"/{seq_name}",
         "component": "Transform",
         "prop": "m_LocalPosition",
@@ -58,8 +58,8 @@ async def test_batch_vs_sequential_set_property_identical_values(seam_bridge, se
     })
 
     # Batch
-    await seam_bridge.send("batch", {"commands": (
-        f"set_property path=/{bat_name} component=Transform "
+    await seam_bridge.send("execute_batch", {"commands": (
+        f"set_component_property path=/{bat_name} component=Transform "
         f"prop=m_LocalPosition value=1,2,3"
     )})
 
@@ -67,8 +67,8 @@ async def test_batch_vs_sequential_set_property_identical_values(seam_bridge, se
     bat_resp = await seam_bridge.send("get_component", {"path": f"/{bat_name}", "type": "Transform"})
 
     for v in ["1", "2", "3"]:
-        assert v in seq_resp.get("data", ""), f"sequential set_property: {v} missing in Transform"
-        assert v in bat_resp.get("data", ""), f"batch set_property: {v} missing in Transform"
+        assert v in seq_resp.get("data", ""), f"sequential set_component_property: {v} missing in Transform"
+        assert v in bat_resp.get("data", ""), f"batch set_component_property: {v} missing in Transform"
 
 
 async def test_batch_vs_sequential_set_active_identical_hierarchy(seam_bridge, seam_worker):
@@ -77,12 +77,12 @@ async def test_batch_vs_sequential_set_active_identical_hierarchy(seam_bridge, s
     bat_name = seam_worker.name("abat")
 
     for n in [seq_name, bat_name]:
-        await seam_bridge.send("create_object", {"name": n})
+        await seam_bridge.send("create_node", {"name": n})
 
     await seam_bridge.send("set_active", {"path": f"/{seq_name}", "active": "false"})
-    await seam_bridge.send("batch", {"commands": f"set_active path=/{bat_name} active=false"})
+    await seam_bridge.send("execute_batch", {"commands": f"set_active path=/{bat_name} active=false"})
 
-    hier = (await seam_bridge.send("get_hierarchy", {"depth": 1})).get("data", "")
+    hier = (await seam_bridge.send("get_scene_tree", {"depth": 1})).get("data", "")
     lines = hier.splitlines()
 
     seq_inactive = any(seq_name in ln and ln.rstrip().endswith("!") for ln in lines)

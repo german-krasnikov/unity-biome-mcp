@@ -23,7 +23,7 @@ def test_track_state_stopped_from_editor_response(mw):
 
 def test_track_state_updates_from_non_editor_with_playing_field(mw):
     """V6: non-editor cmd with playing: field updates is_playing (TTL-gated)."""
-    mw.track_editor_state("get_hierarchy", "playing:True\npaused:False\n")
+    mw.track_editor_state("get_scene_tree", "playing:True\npaused:False\n")
     assert mw.is_playing is True  # V6: playing: field updates state even from non-editor cmd
 
 
@@ -36,7 +36,7 @@ def test_track_state_paused_counts_as_playing(mw):
 
 def test_reroute_set_property_to_runtime_in_play_mode(mw):
     mw.is_playing = True
-    cmd, args = mw.reroute_cmd("set_property", {"path": "/P", "component": "T", "prop": "speed", "value": "5"})
+    cmd, args = mw.reroute_cmd("set_component_property", {"path": "/P", "component": "T", "prop": "speed", "value": "5"})
     assert cmd == "set_runtime_property"
     assert args["field"] == "speed"
     assert "prop" not in args
@@ -58,14 +58,14 @@ def test_reroute_noop_when_already_correct_play_mode(mw):
 
 def test_reroute_noop_when_already_correct_edit_mode(mw):
     mw.is_playing = False
-    cmd, args = mw.reroute_cmd("set_property", {"path": "/P", "component": "T", "prop": "speed", "value": "5"})
-    assert cmd == "set_property"
+    cmd, args = mw.reroute_cmd("set_component_property", {"path": "/P", "component": "T", "prop": "speed", "value": "5"})
+    assert cmd == "set_component_property"
 
 
 def test_reroute_other_cmds_unchanged(mw):
     mw.is_playing = True
-    cmd, args = mw.reroute_cmd("get_hierarchy", {})
-    assert cmd == "get_hierarchy"
+    cmd, args = mw.reroute_cmd("get_scene_tree", {})
+    assert cmd == "get_scene_tree"
 
 
 # ─── wrap_send integration ────────────────────────────────────────────────────
@@ -81,7 +81,7 @@ async def test_wrap_send_reroutes_set_property_during_play():
         return "ok"
 
     wrapped = wrap_send(fake_send, mw)
-    await wrapped("set_property", {"path": "/P", "component": "T", "prop": "speed", "value": "5"})
+    await wrapped("set_component_property", {"path": "/P", "component": "T", "prop": "speed", "value": "5"})
     assert captured["cmd"] == "set_runtime_property"
     assert captured["args"]["field"] == "speed"
 

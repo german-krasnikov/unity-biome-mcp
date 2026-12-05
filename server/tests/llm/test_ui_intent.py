@@ -2,7 +2,7 @@
 from unittest.mock import AsyncMock, patch
 
 import pytest
-from mcp.server.mcpserver.exceptions import ToolError
+from fastmcp.exceptions import ToolError
 
 
 # ---------------------------------------------------------------------------
@@ -157,7 +157,7 @@ async def test_ui_intent_e2e_executes_batch():
             mock_svc.generate = AsyncMock(return_value=dsl)
             result = await ui_intent(intent="health bar HUD")
             mock_send.assert_called_once()
-            assert mock_send.call_args[0][0] == "batch"
+            assert mock_send.call_args[0][0] == "execute_batch"
 
 
 # ---------------------------------------------------------------------------
@@ -241,34 +241,34 @@ def test_ui_builder_manage_component_uses_type_key():
 
 
 # ---------------------------------------------------------------------------
-# 8. FIX-17: spacing emits set_property, not manage_component arg
+# 8. FIX-17: spacing emits set_component_property, not manage_component arg
 # ---------------------------------------------------------------------------
 
 def test_build_ui_batch_spacing_emits_set_property():
-    """spacing=10 must produce a separate set_property line, not a manage_component arg."""
+    """spacing=10 must produce a separate set_component_property line, not a manage_component arg."""
     from unity_mcp.tools.ui_intent_tool import parse_ui_dsl, build_ui_batch
     dsl = "canvas Canvas\n  layout Menu dir=vertical spacing=10"
     nodes = parse_ui_dsl(dsl)
     lines = build_ui_batch(nodes, parent=None)
     mc_lines = [l for l in lines if "manage_component" in l]
-    sp_lines = [l for l in lines if "set_property" in l and "spacing" in l]
+    sp_lines = [l for l in lines if "set_component_property" in l and "spacing" in l]
     # manage_component must NOT contain spacing
     assert not any("spacing" in l for l in mc_lines), f"spacing leaked into manage_component: {mc_lines}"
-    # set_property must contain spacing=10
-    assert sp_lines, f"Expected set_property for spacing, got lines: {lines}"
+    # set_component_property must contain spacing=10
+    assert sp_lines, f"Expected set_component_property for spacing, got lines: {lines}"
     assert "prop=spacing" in sp_lines[0], sp_lines[0]
     assert "value=10" in sp_lines[0], sp_lines[0]
     assert "component=VerticalLayoutGroup" in sp_lines[0], sp_lines[0]
 
 
 def test_build_ui_batch_no_spacing_no_extra_line():
-    """Layout without spacing must NOT emit set_property."""
+    """Layout without spacing must NOT emit set_component_property."""
     from unity_mcp.tools.ui_intent_tool import parse_ui_dsl, build_ui_batch
     dsl = "canvas Canvas\n  layout Menu dir=vertical"
     nodes = parse_ui_dsl(dsl)
     lines = build_ui_batch(nodes, parent=None)
-    sp_lines = [l for l in lines if "set_property" in l and "spacing" in l]
-    assert not sp_lines, f"Unexpected set_property for spacing: {sp_lines}"
+    sp_lines = [l for l in lines if "set_component_property" in l and "spacing" in l]
+    assert not sp_lines, f"Unexpected set_component_property for spacing: {sp_lines}"
 
 
 # ---------------------------------------------------------------------------
@@ -286,13 +286,13 @@ def test_fitter_emits_manage_component():
 
 
 def test_fitter_hfit_preferred_maps_to_2():
-    """G6: hfit=preferred emits set_property m_HorizontalFit value=2."""
+    """G6: hfit=preferred emits set_component_property m_HorizontalFit value=2."""
     from unity_mcp.tools.ui_intent_tool import parse_ui_dsl, build_ui_batch
     dsl = "canvas Canvas\n  fitter F hfit=preferred"
     nodes = parse_ui_dsl(dsl)
     lines = build_ui_batch(nodes, parent=None)
-    sp_lines = [l for l in lines if "set_property" in l and "m_HorizontalFit" in l]
-    assert sp_lines, f"Expected m_HorizontalFit set_property, got: {lines}"
+    sp_lines = [l for l in lines if "set_component_property" in l and "m_HorizontalFit" in l]
+    assert sp_lines, f"Expected m_HorizontalFit set_component_property, got: {lines}"
     assert "value=2" in sp_lines[0], sp_lines[0]
 
 
@@ -307,13 +307,13 @@ def test_element_emits_manage_component():
 
 
 def test_element_prefW_emits_set_property():
-    """G6: prefW=200 emits set_property m_PreferredWidth value=200."""
+    """G6: prefW=200 emits set_component_property m_PreferredWidth value=200."""
     from unity_mcp.tools.ui_intent_tool import parse_ui_dsl, build_ui_batch
     dsl = "canvas Canvas\n  element E prefW=200"
     nodes = parse_ui_dsl(dsl)
     lines = build_ui_batch(nodes, parent=None)
-    sp_lines = [l for l in lines if "set_property" in l and "m_PreferredWidth" in l]
-    assert sp_lines, f"Expected m_PreferredWidth set_property, got: {lines}"
+    sp_lines = [l for l in lines if "set_component_property" in l and "m_PreferredWidth" in l]
+    assert sp_lines, f"Expected m_PreferredWidth set_component_property, got: {lines}"
     assert "value=200" in sp_lines[0], sp_lines[0]
 
 
@@ -322,7 +322,7 @@ def test_element_prefW_emits_set_property():
 # ---------------------------------------------------------------------------
 
 def test_padding_emits_4_set_property_calls():
-    """G7: padding=L,R,T,B emits 4 set_property calls for m_Padding sub-props."""
+    """G7: padding=L,R,T,B emits 4 set_component_property calls for m_Padding sub-props."""
     from unity_mcp.tools.ui_intent_tool import parse_ui_dsl, build_ui_batch
     dsl = "canvas Canvas\n  layout L dir=vertical padding=10,10,20,20"
     nodes = parse_ui_dsl(dsl)
@@ -338,7 +338,7 @@ def test_align_middlecenter_maps_to_4():
     nodes = parse_ui_dsl(dsl)
     lines = build_ui_batch(nodes, parent=None)
     align_lines = [l for l in lines if "m_ChildAlignment" in l]
-    assert align_lines, f"Expected m_ChildAlignment set_property, got: {lines}"
+    assert align_lines, f"Expected m_ChildAlignment set_component_property, got: {lines}"
     assert "value=4" in align_lines[0], align_lines[0]
 
 
@@ -349,7 +349,7 @@ def test_align_shorthand_center_maps_to_4():
     nodes = parse_ui_dsl(dsl)
     lines = build_ui_batch(nodes, parent=None)
     align_lines = [l for l in lines if "m_ChildAlignment" in l]
-    assert align_lines, f"Expected m_ChildAlignment set_property, got: {lines}"
+    assert align_lines, f"Expected m_ChildAlignment set_component_property, got: {lines}"
     assert "value=4" in align_lines[0], align_lines[0]
 
 
@@ -360,7 +360,7 @@ def test_cellsize_emits_set_property():
     nodes = parse_ui_dsl(dsl)
     lines = build_ui_batch(nodes, parent=None)
     cs_lines = [l for l in lines if "m_CellSize" in l]
-    assert cs_lines, f"Expected m_CellSize set_property, got: {lines}"
+    assert cs_lines, f"Expected m_CellSize set_component_property, got: {lines}"
     assert "value=(80,80)" in cs_lines[0], cs_lines[0]
 
 
@@ -371,7 +371,7 @@ def test_startcorner_upperleft_maps_to_0():
     nodes = parse_ui_dsl(dsl)
     lines = build_ui_batch(nodes, parent=None)
     sc_lines = [l for l in lines if "m_StartCorner" in l]
-    assert sc_lines, f"Expected m_StartCorner set_property, got: {lines}"
+    assert sc_lines, f"Expected m_StartCorner set_component_property, got: {lines}"
     assert "value=0" in sc_lines[0], sc_lines[0]
 
 
@@ -386,7 +386,7 @@ def test_build_ui_batch_cellsize_single_value_no_crash():
     nodes = parse_ui_dsl(dsl)
     lines = build_ui_batch(nodes, parent=None)
     cs_lines = [l for l in lines if "m_CellSize" in l]
-    assert cs_lines, f"Expected m_CellSize set_property, got: {lines}"
+    assert cs_lines, f"Expected m_CellSize set_component_property, got: {lines}"
     assert "value=(80,80)" in cs_lines[0], cs_lines[0]
 
 

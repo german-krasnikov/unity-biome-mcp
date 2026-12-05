@@ -42,36 +42,25 @@ def qualify_receipt(data: dict, *, expect_failure: bool) -> None:
 @contextlib.asynccontextmanager
 async def sdk_session(send):
     """Memory transport still performs MCP initialization, schema and tool dispatch."""
-    from mcp import ClientSession
-    from mcp.server.mcpserver import MCPServer
-    from mcp.shared.memory import create_client_server_memory_streams
+    from fastmcp import Client, FastMCP
 
     from unity_mcp.tools import editor_control, objects, runtime
     from unity_mcp.tools.generated import catalog_tools
 
-    app = MCPServer("owned-readiness-dsl-qualification", log_level="ERROR")
+    app = FastMCP("owned-readiness-dsl-qualification")
     def args(**kwargs):
         return {key: value for key, value in kwargs.items() if value is not None}
     for module in (editor_control, objects, runtime):
         module.register(app, send, args)
-    # editor/get_object_detail/run_playtest moved to BODY (SV8): their MCP registration
+    # editor/describe_node/run_playtest moved to BODY (SV8): their MCP registration
     # now lives in the catalog's generated wrapper, not editor_control/objects/runtime's
     # own register(). tools.install(app) is not an option here (it demands every catalog
     # tool, including ones this limited harness never provides) -- add just the wrappers
     # this phase actually calls.
-    for wrapper in (catalog_tools.editor, catalog_tools.get_object_detail, catalog_tools.run_playtest):
-        app.add_tool(wrapper)
-    async with create_client_server_memory_streams() as (client, server):
-        task = asyncio.create_task(app._lowlevel_server.run(
-            *server, app._lowlevel_server.create_initialization_options()))
-        try:
-            async with ClientSession(*client) as session:
-                await session.initialize()
-                yield session
-        finally:
-            task.cancel()
-            with contextlib.suppress(asyncio.CancelledError):
-                await task
+    for wrapper in (catalog_tools.editor, catalog_tools.describe_node, catalog_tools.run_playtest):
+        app.tool(wrapper, output_schema=None)
+    async with Client(app) as session:
+        yield session
 
 
 def _stamp():
@@ -82,8 +71,8 @@ def decode_tool_response(name, response, *, expect_failure=False):
     text = "\n".join(block.text for block in response.content if block.type == "text")
     if response.is_error:
         prefix = "Error executing tool run_playtest: "
-        if name == "run_playtest" and expect_failure and text.startswith(prefix):
-            raw = text[len(prefix):]
+        if name == "run_playtest" and expect_failure:
+            raw = text.removeprefix(prefix)
             qualify_receipt(json.loads(raw), expect_failure=True)
             return raw
         raise ValueError(f"MCP tool error: {name}")
@@ -106,7 +95,7 @@ async def run_phase(session, project: Path, instance_id: int, owned_name: str,
         row = {"tool": name, "arguments": arguments, "started_at": _stamp()}
         record["calls"].append(row)
         persist()  # A timeout leaves durable evidence of the attempted effect.
-        response = await asyncio.wait_for(session.call_tool(name, arguments), timeout=35)
+        response = await asyncio.wait_for(session.call_tool_mcp(name, arguments), timeout=35)
         row.update(finished_at=_stamp(), response=response.model_dump(mode="json"))
         persist()
         return decode_tool_response(name, response, expect_failure=expect_failure)
@@ -122,7 +111,7 @@ async def run_phase(session, project: Path, instance_id: int, owned_name: str,
         if Path(actual.strip()).resolve() != project.resolve():
             raise ValueError("Project identity mismatch")
         require_edit_idle(await call("editor", {"action": "state"}))
-        owned = await call("get_object_detail", {"id": instance_id, "full": True})
+        owned = await call("describe_node", {"id": instance_id, "full": True})
         if (not owned.splitlines() or owned.splitlines()[0] != f"name: {owned_name}"
                 or "[BuildReadinessCanaryProbe]" not in owned.splitlines()):
             raise ValueError("Instance ID ownership/name/component mismatch")
@@ -141,7 +130,7 @@ async def run_phase(session, project: Path, instance_id: int, owned_name: str,
 
 async def main_async(options):
     from biome_mcp.models.result import CommandResult, CommandStatus
-    from mcp.server.mcpserver.exceptions import ToolError
+    from fastmcp.exceptions import ToolError
 
     from unity_mcp.bridge import UnityBridge
     from unity_mcp.compile_state import CompileStateProbe

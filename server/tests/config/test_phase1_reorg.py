@@ -3,17 +3,17 @@ import pytest
 from unity_mcp.tools.gating import _CORE_TOOLS, TIER1, is_visible, is_deferred, reset, enable_category
 
 _EXPECTED_CORE = frozenset({
-    "batch", "compile_preflight", "create_object", "editor",
-    "execute_code", "get_compile_errors", "get_component", "get_console", "get_hierarchy",
-    "inspect", "manage_component", "mcp_status", "set_property",
+    "execute_batch", "compile_preflight", "create_node", "editor",
+    "execute_code", "get_compile_errors", "get_component", "get_console_logs", "get_scene_tree",
+    "inspect", "manage_component", "mcp_status", "set_component_property",
 })
 
 _EXPECTED_TIER1_NONCORE = frozenset({
-    "apply_scene_change", "await_compile", "console_mark", "delete_object", "discover_tools",
-    "get_changeset", "get_console_since", "lint_scene_refs", "permission_prompt", "reconnect_unity",
+    "apply_scene_change", "await_compile", "mark_console", "delete_node", "discover_tools",
+    "get_changeset", "get_console_logs_since", "lint_scene_refs", "permission_prompt", "reconnect_unity",
     "resolve_tool_schema", "run_playtest", "run_playtest_suite", "run_tests", "run_tests_wait",
-    "scene", "scene_change_plan", "screenshot", "search_scene", "set_active", "set_parent",
-    "sync_unity", "validate_references", "verify_after_change",
+    "scene", "scene_change_plan", "screenshot", "search_scene", "set_active", "reparent_node",
+    "sync_compilation", "validate_references", "verify_after_change",
     # Step 1: intent tools promoted to tier1
     "ui_intent", "vfx_intent", "uitk_intent",
 })
@@ -21,7 +21,7 @@ _EXPECTED_TIER1_NONCORE = frozenset({
 _DEMOTED_TOOLS = frozenset({
     "alias_status", "ask", "ask_user", "configure_objects",
     "get_test_results", "get_test_run", "lint_playtest",
-    "release_smoke", "resolve_test_request", "setup_objects", "undo_last",
+    "release_smoke", "resolve_test_request", "setup_objects", "undo",
 })
 
 

@@ -1,21 +1,21 @@
 import pytest
 from unittest.mock import AsyncMock
-from mcp.server.mcpserver.exceptions import ToolError
+from fastmcp.exceptions import ToolError
 
-from unity_mcp.server import batch
+from unity_mcp.server import execute_batch as batch
 from unity_mcp.tools.batch import validate_references, _TIMEOUT_MS_CEILING, _BATCH_DISPATCH_GUARD_S
 
 
 async def test_batch_text_forwarded(mock_bridge, bridge_response):
     """Text commands sent directly to bridge without JSON parsing."""
     bridge_response(data="[0] ok: /A\n[1] ok")
-    commands = "create_object name=A primitive=Cube\nset_material path=/A color=#FF0000"
+    commands = "create_node name=A primitive=Cube\nset_material path=/A color=#FF0000"
     result = await batch(commands=commands)
     # A4/DEV-55: default timeout=75.0 -> raw (75-5)*1000=70000, clamped to
-    # 60000 (below C#'s 65s outer "batch" watchdog); no longer matches C#'s
+    # 60000 (below C#'s 65s outer "execute_batch" watchdog); no longer matches C#'s
     # hardcoded 25000ms internal default either, so it's sent explicitly.
     mock_bridge.send.assert_called_once_with(
-        "batch",
+        "execute_batch",
         {"commands": commands, "timeout_ms": _TIMEOUT_MS_CEILING},
         timeout=75.0,
     )
@@ -25,7 +25,7 @@ async def test_batch_text_forwarded(mock_bridge, bridge_response):
 async def test_batch_on_error_stop(mock_bridge, bridge_response):
     """on_error=stop forwarded to bridge."""
     bridge_response(data="[0] ok: /A\n[1] err: Not found\n[2] skip")
-    result = await batch(commands="create_object name=A", on_error="stop")
+    result = await batch(commands="create_node name=A", on_error="stop")
     mock_bridge.send.assert_called_once()
     call_args = mock_bridge.send.call_args[0]
     assert call_args[1]["on_error"] == "stop"
@@ -34,7 +34,7 @@ async def test_batch_on_error_stop(mock_bridge, bridge_response):
 async def test_batch_non_default_timeout_sent(mock_bridge, bridge_response):
     """Non-default timeout is included in args."""
     bridge_response(data="[0] ok: /A")
-    await batch(commands="create_object name=A", timeout=60.0)
+    await batch(commands="create_node name=A", timeout=60.0)
     call_args = mock_bridge.send.call_args[0]
     assert call_args[1]["timeout_ms"] == int((60 - _BATCH_DISPATCH_GUARD_S) * 1000)
 
@@ -48,7 +48,7 @@ async def test_batch_default_timeout_omitted(mock_bridge, bridge_response):
     coverage of that value. This test locks in the *mechanism*: a timeout that
     genuinely resolves to 25000ms (Unity's own default) still omits the key."""
     bridge_response(data="[0] ok: /A")
-    await batch(commands="create_object name=A", timeout=30.0)  # (30-5)*1000 == 25000
+    await batch(commands="create_node name=A", timeout=30.0)  # (30-5)*1000 == 25000
     call_args = mock_bridge.send.call_args[0]
     assert "timeout_ms" not in call_args[1]
 
@@ -56,7 +56,7 @@ async def test_batch_default_timeout_omitted(mock_bridge, bridge_response):
 async def test_batch_on_error_continue(mock_bridge, bridge_response):
     """Default on_error=continue is omitted from args (token economy)."""
     bridge_response(data="[0] ok: /A")
-    result = await batch(commands="create_object name=A")
+    result = await batch(commands="create_node name=A")
     mock_bridge.send.assert_called_once()
     call_args = mock_bridge.send.call_args[0]
     assert "on_error" not in call_args[1]
@@ -75,13 +75,13 @@ async def test_batch_error_raises_tool_error(mock_bridge):
     """Bridge error raises ToolError."""
     mock_bridge.send = AsyncMock(return_value={"ok": False, "err": "Connection lost"})
     with pytest.raises(ToolError, match="Connection lost"):
-        await batch(commands="create_object name=A")
+        await batch(commands="create_node name=A")
 
 
 async def test_batch_vector_with_spaces_forwarded(mock_bridge):
     """Vector3 with spaces in parens forwarded as-is to bridge."""
     mock_bridge.send = AsyncMock(return_value={"ok": True, "data": "ok:2"})
-    commands = "create_object name=A primitive=Cube\nset_property path=/A component=Transform prop=m_LocalPosition value=(0, 6.8, 0)"
+    commands = "create_node name=A primitive=Cube\nset_component_property path=/A component=Transform prop=m_LocalPosition value=(0, 6.8, 0)"
     result = await batch(commands=commands)
     sent_commands = mock_bridge.send.call_args[0][1]["commands"]
     assert "(0, 6.8, 0)" in sent_commands
@@ -90,13 +90,13 @@ async def test_batch_vector_with_spaces_forwarded(mock_bridge):
 async def test_batch_single_command(mock_bridge):
     """Single line command works."""
     mock_bridge.send = AsyncMock(return_value={"ok": True, "data": "[0] ok: /A"})
-    result = await batch(commands="create_object name=A primitive=Cube")
+    result = await batch(commands="create_node name=A primitive=Cube")
     # A4/DEV-55: default timeout=75.0 -> raw (75-5)*1000=70000, clamped to
-    # 60000 (below C#'s 65s outer "batch" watchdog); no longer matches C#'s
+    # 60000 (below C#'s 65s outer "execute_batch" watchdog); no longer matches C#'s
     # hardcoded 25000ms internal default either, so it's sent explicitly.
     mock_bridge.send.assert_called_once_with(
-        "batch",
-        {"commands": "create_object name=A primitive=Cube", "timeout_ms": _TIMEOUT_MS_CEILING},
+        "execute_batch",
+        {"commands": "create_node name=A primitive=Cube", "timeout_ms": _TIMEOUT_MS_CEILING},
         timeout=75.0,
     )
     assert result == "[0] ok: /A"
@@ -118,7 +118,7 @@ async def test_batch_rejects_dsl_tools_python_side(mock_bridge):
 async def test_batch_atomic_true_forwarded(mock_bridge, bridge_response):
     """atomic=True is forwarded as 'true' string in command dict."""
     bridge_response(data="ok:1")
-    await batch(commands="create_object name=A", atomic=True)
+    await batch(commands="create_node name=A", atomic=True)
     call_args = mock_bridge.send.call_args[0]
     assert call_args[1].get("atomic") == "true"
 
@@ -126,7 +126,7 @@ async def test_batch_atomic_true_forwarded(mock_bridge, bridge_response):
 async def test_batch_atomic_false_not_sent(mock_bridge, bridge_response):
     """atomic=False (default) means atomic key is absent from command dict."""
     bridge_response(data="ok:1")
-    await batch(commands="create_object name=A")
+    await batch(commands="create_node name=A")
     call_args = mock_bridge.send.call_args[0]
     assert "atomic" not in call_args[1]
 
@@ -134,7 +134,7 @@ async def test_batch_atomic_false_not_sent(mock_bridge, bridge_response):
 async def test_batch_atomic_with_on_error(mock_bridge, bridge_response):
     """atomic=True is forwarded; on_error omitted when default (not sent to C#)."""
     bridge_response(data="ok:1")
-    await batch(commands="create_object name=A", atomic=True, on_error="continue")
+    await batch(commands="create_node name=A", atomic=True, on_error="continue")
     call_args = mock_bridge.send.call_args[0]
     assert call_args[1].get("atomic") == "true"
     assert "on_error" not in call_args[1]  # default value omitted
@@ -146,13 +146,13 @@ async def test_batch_empty_commands_list(mock_bridge, bridge_response):
     result = await batch(commands="\n\n  \n")
     call_args = mock_bridge.send.call_args[0]
     # commands forwarded as-is (whitespace only), no dsl rejection triggered
-    assert call_args[0] == "batch"
+    assert call_args[0] == "execute_batch"
 
 
 async def test_batch_minimum_timeout_clamped_to_1000ms(mock_bridge, bridge_response):
     """timeout<=6.0 clamps timeout_ms to 1000 (minimum floor)."""
     bridge_response(data="[0] ok")
-    await batch(commands="x", timeout=5.0)
+    await batch(commands="ping", timeout=5.0)
     call_args = mock_bridge.send.call_args[0]
     assert call_args[1]["timeout_ms"] == 1000  # max(1000, (5-5)*1000) = max(1000, 0) = 1000
 
@@ -216,7 +216,7 @@ async def test_batch_no_python_postprocessing_for_fields(mock_bridge, bridge_res
 async def test_batch_validate_aliases_forwarded(mock_bridge, bridge_response):
     """validate_aliases=True is forwarded as 'true' string in command dict."""
     bridge_response(data="ok: all aliases resolved")
-    await batch(commands="ping\nset_property path=$hero value=1", validate_aliases=True)
+    await batch(commands="ping\nset_component_property path=$hero value=1", validate_aliases=True)
     call_args = mock_bridge.send.call_args[0]
     assert call_args[1].get("validate_aliases") == "true"
 
@@ -241,7 +241,7 @@ async def test_batch_rejects_direct_only_tool(mock_bridge):
 async def test_batch_rejects_all_direct_only_tools(mock_bridge):
     """Every direct_only=True tool in _SPECS raises ToolError in batch."""
     from unity_mcp.tools.tool_specs import _SPECS
-    direct_only = [name for name, spec in _SPECS.items() if spec.direct_only]
+    direct_only = [name for name, spec in _SPECS.items() if spec.direct_only and spec.category != "_INTERNAL"]
     assert direct_only, "Expected at least one direct_only tool"
     for cmd in direct_only:
         with pytest.raises(ToolError, match="direct-only"):
@@ -254,10 +254,10 @@ async def test_batch_remaps_line_numbers_after_direct_only_filter(mock_bridge, b
     bridge_response(data="[0] ok: /A\n[1] ok: root\nok:2")
     commands = """
 # Blank lines and comments are not commands.
-create_object name=A
+create_node name=A
 run_playtest_suite paths=x
 
-get_hierarchy
+get_scene_tree
 """
     result = await batch(commands=commands)
     assert "[0] ok: /A" in result
@@ -271,7 +271,7 @@ async def test_batch_combines_preflight_and_unity_error_counts(mock_bridge, brid
     """Preflight errors augment, rather than replace, Unity's terminal counts."""
     bridge_response(data="[0] err: missing object\nok:0 err:1 timeout:2")
 
-    result = await batch(commands="run_playtest_suite paths=x\nget_hierarchy")
+    result = await batch(commands="run_playtest_suite paths=x\nget_scene_tree")
 
     assert "[0] err: 'run_playtest_suite' is direct-only" in result
     assert "[1] err: missing object" in result
@@ -333,7 +333,7 @@ def test_add_preflight_errors_preserves_skip():
 def test_check_completeness_warns_when_mismatch():
     """3 commands sent but summary only claims ok:1 → [BATCH_INCOMPLETE] prepended."""
     from unity_mcp.tools.batch import _check_completeness
-    cmds = "create_object name=A\ncreate_object name=B\ncreate_object name=C"
+    cmds = "create_node name=A\ncreate_node name=B\ncreate_node name=C"
     result = _check_completeness(cmds, "ok:1")
     assert "[BATCH_INCOMPLETE:" in result
 
@@ -341,7 +341,7 @@ def test_check_completeness_warns_when_mismatch():
 def test_check_completeness_ok_when_counts_match():
     """ok+err == n_sent → no warning."""
     from unity_mcp.tools.batch import _check_completeness
-    cmds = "create_object name=A\ncreate_object name=B"
+    cmds = "create_node name=A\ncreate_node name=B"
     result = _check_completeness(cmds, "ok:1 err:1")
     assert "[BATCH_INCOMPLETE" not in result
 

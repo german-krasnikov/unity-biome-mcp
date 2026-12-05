@@ -1146,7 +1146,7 @@ async def _enter_play(b: UnityBridge) -> None:
     player_name = PLAYER.lstrip("/")
     for _ in range(10):
         try:
-            h = await b.send("get_hierarchy", {})
+            h = await b.send("get_scene_tree", {})
             if player_name in h.get("data", ""):
                 return
         except Exception:
@@ -1222,7 +1222,7 @@ async def _reload_scene(b: UnityBridge) -> None:
     await asyncio.sleep(0.5)
     for _ in range(10):
         try:
-            h = await b.send("get_hierarchy", {})
+            h = await b.send("get_scene_tree", {})
             if "GridPlayer" in h.get("data", ""):
                 return
         except Exception:
@@ -1318,7 +1318,7 @@ async def _destroy(bridge: UnityBridge, name: str) -> None:
 async def sandbox(bridge):
     """UUID-named GameObject, cleaned up in finally via DestroyImmediate."""
     name = f"Live_{uuid.uuid4().hex[:8]}"
-    await bridge.send("create_object", {"name": name})
+    await bridge.send("create_node", {"name": name})
     path = f"/{name}"
     try:
         yield path
@@ -1397,9 +1397,9 @@ async def sdk_tools(wrapped_bridge, monkeypatch):
 
     class SDKTools:
         get_component = staticmethod(objects.get_component)
-        set_property = staticmethod(objects.set_property)
-        create_object = staticmethod(objects.create_object)
-        get_hierarchy = staticmethod(scene.get_hierarchy)
+        set_component_property = staticmethod(objects.set_component_property)
+        create_node = staticmethod(objects.create_node)
+        get_scene_tree = staticmethod(scene.get_scene_tree)
         search_scene = staticmethod(scene.search_scene)
         bridge = wrapped_bridge
 
@@ -1421,7 +1421,7 @@ async def sdk_runtime(wrapped_bridge, monkeypatch):
     as they do live, exactly like `run_playtest`'s own non-pass gate (N0b).
     """
     from biome_mcp.models.result import CommandResult, CommandStatus
-    from mcp.server.mcpserver.exceptions import ToolError
+    from fastmcp.exceptions import ToolError
 
     from unity_mcp.middleware import Middleware, wrap_send
     from unity_mcp.tools import runtime

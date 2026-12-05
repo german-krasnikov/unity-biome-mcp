@@ -1,3 +1,12 @@
+# P7-NOTE: local RetryPolicy instead of biome_mcp.transport.retry because:
+# biome_mcp.transport.retry.RetryPolicy is a 10-line config dataclass.
+# Unity's RetryPolicy is a DSL-driven decision engine (retry_gate + retry_reason
+# from dsl/decisions/retry.logic) with Unity-specific error types
+# (DomainReloadError, CapacityBusyError, SessionIdentityMismatch),
+# CompileStateProbe and DomainReloadTracker integration, and exponential
+# backoff with probe-gated escalation. No shared code to extract — the
+# abstractions are fundamentally different. When Godot/UE adopt DSL-driven
+# retry decisions, the shared retry kernel can be promoted to biome_mcp.
 """Retry decision policy -- extracted from UnityBridge (C8 / SOLID finding S2).
 
 Owns transport retry timing and the Unity ``retry`` hint gate. Why a failed send retries or stops is the pair of DECISIONs retryGate

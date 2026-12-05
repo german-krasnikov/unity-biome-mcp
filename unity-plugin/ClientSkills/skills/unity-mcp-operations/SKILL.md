@@ -38,7 +38,7 @@ matches the current scene and schema.
 | Create several ordinary objects | `setup_objects(specs=...)` as a standalone call |
 | Set properties across several objects | `configure_objects(config=...)` as a standalone call |
 | Set several properties on one object | `set_properties(path=..., props=...)` |
-| Several compatible synchronous Unity commands | `batch(...)` |
+| Several compatible synchronous Unity commands | `execute_batch(...)` |
 | Consumer-project NUnit run | One correlated `run_tests_wait(...)` call |
 | Explicit nonblocking test dispatch or recovery | `run_tests(...)`, then only `get_test_run(run_id=...)` for that exact run |
 | Repeatable Play Mode scenario | `run_playtest(...)` or `run_playtest_suite(...)` |
@@ -103,7 +103,7 @@ Use one probe for the current question:
 | Connection, ports, mode, or version | `mcp_status` |
 | Reconnect after transport loss | `reconnect_unity` |
 | Tool enablement state | `get_enabled_tools` |
-| Trigger refresh and wait for the new domain | `sync_unity(timeout=60)` |
+| Trigger refresh and wait for the new domain | `sync_compilation(timeout=60)` |
 | Current full capability surface | `discover_tools(enable=False)` |
 | Several uncertain contracts | one `resolve_tool_schema(tools="...")` call |
 

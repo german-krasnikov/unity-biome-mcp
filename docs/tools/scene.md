@@ -11,17 +11,17 @@ see [System Tools](system.md).
 
 ## Inspect a scene
 
-### `get_hierarchy`
+### `get_scene_tree`
 
 Returns the loaded scene hierarchy as a compact text tree. Without a `scene`
 filter, it includes every loaded scene and adds scene headers when needed.
 
 ```python
 # Begin with a shallow overview.
-hierarchy = await get_hierarchy(depth=2)
+hierarchy = await get_scene_tree(depth=2)
 
 # Include component names only when they help answer the question.
-player = await get_hierarchy(root="/Player", depth=3, components=True)
+player = await get_scene_tree(root="/Player", depth=3, components=True)
 ```
 
 Useful parameters:
@@ -39,7 +39,7 @@ Useful parameters:
 
 Object references are shown as compact `&...` identifiers. They are
 process-local: never reuse them after an Editor restart, and call
-`get_hierarchy` again when one becomes stale after a connection lifecycle
+`get_scene_tree` again when one becomes stale after a connection lifecycle
 change. Prefer a stable scene path in calls that accept one, and use an
 identifier when duplicate names make the path ambiguous.
 
@@ -64,7 +64,7 @@ creates the snapshot.
 
 ```python
 await scene_diff()
-await create_object(name="SpawnPoint", parent="/Level")
+await create_node(name="SpawnPoint", parent="/Level")
 changes = await scene_diff()
 ```
 
@@ -131,8 +131,8 @@ plan_id = plan.splitlines()[0].removeprefix("plan_id=")
 result = await apply_scene_change(
     plan_id=plan_id,
     commands=(
-        "create_object name=SpawnPoint parent=/Level\n"
-        "set_property path=/Level/SpawnPoint component=Transform "
+        "create_node name=SpawnPoint parent=/Level\n"
+        "set_component_property path=/Level/SpawnPoint component=Transform "
         "prop=m_LocalPosition value=(0,0,5)"
     ),
     verify=True,

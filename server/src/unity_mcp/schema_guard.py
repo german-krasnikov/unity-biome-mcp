@@ -5,7 +5,7 @@ from .utils import _levenshtein
 
 
 class SchemaGuard:
-    """Validate set_property / manage_component add / wire_event before sending."""
+    """Validate set_component_property / manage_component add / wire_event before sending."""
 
     LEV_BLOCK = 2       # lev ≤ 2 → block
     LEV_WARN_MAX = 5    # lev ∈ [3,5] → pass silently (v1)
@@ -23,7 +23,7 @@ class SchemaGuard:
         from .metrics import METRICS
         METRICS.inc("validate.checked")
         try:
-            if cmd == "set_property":
+            if cmd == "set_component_property":
                 return await self._validate_set_property(args, send_fn)
             if cmd == "manage_component" and args.get("action") == "add":
                 return await self._validate_manage_add(args, send_fn)
@@ -34,7 +34,7 @@ class SchemaGuard:
             METRICS.inc("validate.error")
             return None
 
-    # ── set_property ─────────────────────────────────────────────────────────
+    # ── set_component_property ─────────────────────────────────────────────────────────
 
     async def _validate_set_property(self, args: dict, send_fn) -> str | None:
         path = args.get("path", "")

@@ -159,6 +159,9 @@ def test_run_all_dispatches_one_subprocess_per_file(tmp_path, monkeypatch):
     results = rpp.run_all(files, "/Player", 2, [], str(tmp_path), executor_cls=ThreadPoolExecutor)
 
     assert len(calls) == 3
+    for argv in calls:
+        for option in ("-unityMcpPlaytest", "-unityMcpPlaytestJson", "-unityMcpPlaytestJunit"):
+            assert Path(argv[argv.index(option) + 1]).is_absolute()
     assert len(results) == 3
     assert {r.file for r in results} == set(files)
 

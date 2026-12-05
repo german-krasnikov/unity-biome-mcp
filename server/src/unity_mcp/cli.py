@@ -119,12 +119,19 @@ def _build_cli(cli_port: int | None = None):
 
     import biome_mcp.transport.persistent as _persistent
     from biome_mcp.cli import BiomeCLI
+    from biome_mcp.cli._constants import BUILTIN_DESCS, BUILTIN_USAGE
     from biome_mcp.cli.follow_policy import FollowPolicy
+    from biome_mcp.cli.generic import make_batch_handler
     from biome_mcp.cli.provider import MCPToolProvider
     from biome_mcp.cli.resolver import ConnectionResolver
+    from biome_mcp.errors import BiomeError, ErrorCode
+    from biome_mcp.models.result import CommandStatus
 
     from unity_mcp import __version__
     from unity_mcp.server import mcp as server_mcp
+
+    from .tool_names import editor_payload, is_retired_name, public_tool_names
+    from .tools.batch import batch_name_error
 
     profile = _make_profile()
     spec = ConnectionResolver(profile).resolve(cli_port=cli_port)
@@ -143,41 +150,60 @@ def _build_cli(cli_port: int | None = None):
         _persistent.TcpSession = _TcpSessionWithHello
 
     class _UnityProvider(MCPToolProvider):
-        """MCPToolProvider that routes call/batch via persistent TCP to Unity.
+        """Route CLI commands over Unity’s local TCP connection.
 
         list_tools/get_tool use the MCP catalog (metadata only).
-        call_tool_sync/async use a persistent TcpSession with auto-reconnect
-        and client_hello handshake on each (re)connect (P4: transport = native).
+        Asynchronous follow calls share a TCP session. Each synchronous call
+        owns its event loop and closes its socket before that loop shuts down.
         """
         def __init__(self, mcp, spec):
             super().__init__(mcp)
             self._spec = spec
-            self._session: _persistent.TcpSession | None = None
 
-        async def _ensure_session(self) -> _persistent.TcpSession:
-            w = getattr(self._session, '_writer', None) if self._session else None
-            if w is None or w.is_closing():
-                if self._session:
-                    await self._session._close()
-                self._session = _persistent.TcpSession(
-                    self._spec.host, self._spec.port, on_connect=_on_connect,
-                )
-                await self._session._connect()
-            return self._session
+        @staticmethod
+        def _validate_batch(name, args):
+            commands = args.get("commands")
+            if name != "execute_batch" or not isinstance(commands, str):
+                return
+            for line in commands.splitlines():
+                tokens = line.strip().split(maxsplit=1)
+                if tokens and not tokens[0].startswith("#") and (error := batch_name_error(tokens[0])):
+                    raise BiomeError(ErrorCode.COMMAND_NOT_FOUND, error)
+
+        def call_tool_sync(self, name, args):
+            result = super().call_tool_sync(name, args)
+            if result.status is not CommandStatus.OK:
+                raise BiomeError(result.error_code or ErrorCode.INTERNAL_ERROR, result.text)
+            return result
 
         async def _call_async(self, name, args):
             import json
             import uuid
 
-            session = await self._ensure_session()
+            if is_retired_name(name) or await self._mcp.get_tool(name) is None:
+                raise BiomeError(ErrorCode.COMMAND_NOT_FOUND, f"Unknown tool '{name}'")
+            self._validate_batch(name, args)
+            public_command = name
+            name, args = editor_payload(name, args)
             msg_id = f"cli-{uuid.uuid4().hex[:8]}"
             payload = json.dumps({"id": msg_id, "cmd": name, "args": args},
                                  ensure_ascii=False).encode("utf-8")
-            raw = await session.call(payload, timeout=30.0)
+            session = _persistent.get_active_session()
+            if session is not None:
+                raw = await session.call(payload, timeout=30.0)
+            else:
+                async with _persistent.TcpSession(
+                    self._spec.host, self._spec.port, on_connect=_on_connect,
+                ) as session:
+                    raw = await session.call(payload, timeout=30.0)
             resp = json.loads(raw)
             if not resp.get("ok"):
                 raise RuntimeError(resp.get("err", "unknown error"))
-            return resp.get("data", "")
+            data = public_tool_names(public_command, resp.get("data", ""))
+            if "file" in resp:
+                file_msg = f"Data saved to: {resp['file']}"
+                return f"{data}\n{file_msg}" if data else file_msg
+            return data
 
     provider = _UnityProvider(server_mcp, spec)
 
@@ -199,6 +225,31 @@ def _build_cli(cli_port: int | None = None):
         ),
     )
 
+    cli.registry.pop("batch")
+    cli.add("execute_batch", make_batch_handler(cli.provider, prog="execute_batch"))
+    generic_help = cli.registry["help"]
+
+    def _help(argv):
+        if argv:
+            if argv[0] == "batch":
+                print("error: unknown subcommand 'batch'", file=sys.stderr)
+                return 1
+            if argv[0] == "execute_batch":
+                print(f"Usage: unity-biome-mcp {BUILTIN_USAGE['batch'].replace('batch', 'execute_batch', 1)}")
+                return 0
+            return generic_help(argv)
+
+        print("Usage: unity-biome-mcp <command|tool> [args]\n")
+        print("Commands:")
+        for name, description in BUILTIN_DESCS.items():
+            name = "execute_batch" if name == "batch" else name
+            print(f"  {name:<14} {description}")
+        print("\nApp commands:")
+        for name in _SUBCOMMANDS:
+            print(f"  {name}")
+        return 0
+
+    cli.add("help", _help)
     cli.add("configure", _cmd_configure)
     cli.add("doctor", _cmd_doctor)
     cli.add("version", _cmd_version)

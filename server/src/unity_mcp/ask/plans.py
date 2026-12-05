@@ -21,7 +21,7 @@ CANONICAL_PLANS: dict[str, ToolPlan | None] = {
         [
             ("scan_scene", {}),
             ("validate_references", {"path": "/", "depth": "3"}),
-            ("get_console", {"count": "10", "level": PROBLEM_LEVELS}),
+            ("get_console_logs", {"count": "10", "level": PROBLEM_LEVELS}),
             ("get_compile_errors", {}),
         ],
         "summarize top issues",
@@ -39,7 +39,7 @@ CANONICAL_PLANS: dict[str, ToolPlan | None] = {
         "COMPILE_ERRORS",
     ),
     "SCENE_QUERY": ToolPlan(
-        [("get_hierarchy", {"depth": "5"})],
+        [("get_scene_tree", {"depth": "5"})],
         "scene objects, positions, and transforms",
         "SCENE_QUERY",
     ),

@@ -13,7 +13,7 @@ import pytest
 from unittest.mock import AsyncMock
 from unity_mcp.middleware import Middleware, wrap_send
 
-_W = "set_property"   # shorthand for the most common scene-mutation command
+_W = "set_component_property"   # shorthand for the most common scene-mutation command
 
 
 def _mw() -> Middleware:
@@ -64,12 +64,12 @@ def test_guard_batch_write_counts_as_single_write():
     """A non-readonly batch counts as exactly 1 consecutive write, not N per mutation."""
     mw = _mw()
     two_mutations = (
-        "set_property path=/Cube component=Transform prop=localPositionX value=1\n"
-        "set_property path=/Cube component=Transform prop=localPositionY value=2"
+        "set_component_property path=/Cube component=Transform prop=localPositionX value=1\n"
+        "set_component_property path=/Cube component=Transform prop=localPositionY value=2"
     )
-    r1 = mw.transition("batch", {"commands": two_mutations})  # count=1
-    r2 = mw.transition("batch", {"commands": two_mutations})  # count=2
-    r3 = mw.transition("batch", {"commands": two_mutations})  # count=3 → fires
+    r1 = mw.transition("execute_batch", {"commands": two_mutations})  # count=1
+    r2 = mw.transition("execute_batch", {"commands": two_mutations})  # count=2
+    r3 = mw.transition("execute_batch", {"commands": two_mutations})  # count=3 → fires
     assert r1 is None, "1st batch: no warning"
     assert r2 is None, "2nd batch: no warning"
     assert r3 is not None, "guard fires at 3rd batch (not at 6th individual mutation)"
@@ -77,11 +77,11 @@ def test_guard_batch_write_counts_as_single_write():
 
 
 def test_guard_get_hierarchy_resets_counter_after_writes():
-    """get_hierarchy (read) resets counter; subsequent pair stays below threshold."""
+    """get_scene_tree (read) resets counter; subsequent pair stays below threshold."""
     mw = _mw()
     mw.transition(_W, {})               # count=1
     mw.transition(_W, {})               # count=2
-    mw.transition("get_hierarchy", {})  # count→0 (read)
+    mw.transition("get_scene_tree", {})  # count→0 (read)
     r3 = mw.transition(_W, {})          # count=1
     r4 = mw.transition(_W, {})          # count=2
     assert r3 is None, "1st post-hierarchy write: count=1, no warning"

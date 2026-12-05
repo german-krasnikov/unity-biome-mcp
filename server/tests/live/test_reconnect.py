@@ -83,8 +83,8 @@ async def test_reconnect_after_recompile_with_heartbeat(bridge, ensure_edit_mode
             "Bridge did not reconnect within timeout after recompile"
 
         # Verify real commands work (not just ping)
-        h = await bridge.send("get_hierarchy", {})
-        assert h.get("ok"), f"get_hierarchy failed after reconnect: {h}"
+        h = await bridge.send("get_scene_tree", {})
+        assert h.get("ok"), f"get_scene_tree failed after reconnect: {h}"
         assert h.get("data"), "Hierarchy should not be empty"
     finally:
         bridge.stop_heartbeat()

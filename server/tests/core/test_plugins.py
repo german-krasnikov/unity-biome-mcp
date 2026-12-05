@@ -1,6 +1,7 @@
 import pytest
 import types
 from unittest.mock import MagicMock, AsyncMock, patch
+from unity_mcp.mcp_server import UnityMCP
 from unity_mcp.plugins import load_plugins
 
 
@@ -8,26 +9,6 @@ def _make_tool(name: str):
     t = MagicMock()
     t.name = name
     return t
-
-
-class _DictToolManager:
-    def __init__(self):
-        self._tools = {}
-
-
-class _DictMcp:
-    """Minimal fake mirroring real FastMCP's mcp._tool_manager._tools registry
-    (dict-backed, unlike the name-list FakeMcp used elsewhere in this file) —
-    needed so _auto_gate_new_tools can diff before/after tool names."""
-
-    def __init__(self):
-        self._tool_manager = _DictToolManager()
-
-    def tool(self, **kwargs):
-        def decorator(fn):
-            self._tool_manager._tools[fn.__name__] = fn
-            return fn
-        return decorator
 
 
 def _clear_sys_modules(*substrings):
@@ -46,7 +27,7 @@ def test_load_plugins_calls_register():
 
     with patch("unity_mcp.plugins.pkgutil.iter_modules", return_value=[("finder", "test_plugin", False)]):
         with patch("unity_mcp.plugins.import_module", return_value=fake_mod):
-            load_plugins(MagicMock(), MagicMock(), MagicMock())
+            load_plugins(UnityMCP("test_loader"), MagicMock(), MagicMock())
 
     assert called == ["test"]
 
@@ -57,7 +38,7 @@ def test_load_plugins_bad_module_skipped():
     with patch("unity_mcp.plugins.import_module") as mock_import:
         mock_import.side_effect = ImportError("no module")
         try:
-            load_plugins(MagicMock(), MagicMock(), MagicMock())
+            load_plugins(UnityMCP("test_loader"), MagicMock(), MagicMock())
         except ImportError:
             pytest.fail("ImportError should be swallowed by load_plugins")
 
@@ -69,7 +50,7 @@ def test_plugin_without_register_skipped():
         no_reg = types.ModuleType("no_reg")
         mock_import.return_value = no_reg
         try:
-            load_plugins(MagicMock(), MagicMock(), MagicMock())
+            load_plugins(UnityMCP("test_loader"), MagicMock(), MagicMock())
         except AttributeError:
             pytest.fail("Missing register() should be silently skipped")
 
@@ -82,18 +63,12 @@ def test_skip_plugins_env(monkeypatch):
     monkeypatch.setenv("UNITY_MCP_SKIP_PLUGINS", "test_")
     importlib.reload(plugins_mod)
 
-    registered_names = []
+    from helpers import registered_tools
 
-    class FakeMcp:
-        def tool(self, **kwargs):
-            def decorator(fn):
-                registered_names.append(fn.__name__)
-                return fn
-            return decorator
+    mcp = UnityMCP("test_skip")
+    plugins_mod.load_plugins(mcp, MagicMock(), MagicMock())
 
-    plugins_mod.load_plugins(FakeMcp(), MagicMock(), MagicMock())
-
-    test_tools = [n for n in registered_names if n.startswith("test_")]
+    test_tools = [name for name in registered_tools(mcp) if name.startswith("test_")]
     assert test_tools == [], f"test_ tools registered despite skip: {test_tools}"
 
     monkeypatch.delenv("UNITY_MCP_SKIP_PLUGINS", raising=False)
@@ -108,16 +83,7 @@ def test_skip_plugins_empty_prefix_no_blanket_skip(monkeypatch):
     monkeypatch.setenv("UNITY_MCP_SKIP_PLUGINS", ",")
     importlib.reload(plugins_mod)
 
-    registered_names = []
-
-    class FakeMcp:
-        def tool(self, **kwargs):
-            def decorator(fn):
-                registered_names.append(fn.__name__)
-                return fn
-            return decorator
-
-    plugins_mod.load_plugins(FakeMcp(), MagicMock(), MagicMock())
+    plugins_mod.load_plugins(UnityMCP("test_skip"), MagicMock(), MagicMock())
 
     # Empty skip list must not blanket-skip all plugins
     assert not plugins_mod._should_skip("some_plugin")
@@ -265,7 +231,6 @@ def test_plugin_register_called_twice_no_crash():
 
     with patch("unity_mcp.plugins.pkgutil.iter_modules", return_value=[("finder", "dup_plugin", False)]):
         with patch("unity_mcp.plugins.import_module", return_value=mod):
-            from unity_mcp.plugins import load_plugins
             load_plugins(mcp, send, args)
             load_plugins(mcp, send, args)
 
@@ -338,7 +303,7 @@ def test_plugin_tool_without_register_tools_is_auto_gated_hidden(tmp_path, monke
     monkeypatch.setenv("UNITY_MCP_SKIP_PLUGINS", "")
     _clear_sys_modules("fake_untamed_plugin")
 
-    mcp = _DictMcp()
+    mcp = UnityMCP("test_plugin", on_duplicate="ignore")
     try:
         _load_plugin_dirs(mcp, MagicMock(), MagicMock())
 
@@ -374,7 +339,7 @@ async def test_plugin_tool_visible_after_discover_tools_plugins_category(tmp_pat
     monkeypatch.setenv("UNITY_MCP_SKIP_PLUGINS", "")
     _clear_sys_modules("fake_discoverable_plugin")
 
-    mcp = _DictMcp()
+    mcp = UnityMCP("test_plugin", on_duplicate="ignore")
     tool = _make_tool(name)
     try:
         _load_plugin_dirs(mcp, MagicMock(), MagicMock())
@@ -417,7 +382,7 @@ def test_well_behaved_plugin_calling_register_tools_is_unaffected_by_auto_gate(t
     monkeypatch.setenv("UNITY_MCP_SKIP_PLUGINS", "")
     _clear_sys_modules("fake_well_behaved_plugin")
 
-    mcp = _DictMcp()
+    mcp = UnityMCP("test_plugin", on_duplicate="ignore")
     try:
         _load_plugin_dirs(mcp, MagicMock(), MagicMock())
 
@@ -456,7 +421,7 @@ def test_auto_gate_diffs_per_plugin_not_across_all_plugins(tmp_path, monkeypatch
     monkeypatch.setenv("UNITY_MCP_SKIP_PLUGINS", "")
     _clear_sys_modules("fake_plugin_a", "fake_plugin_b")
 
-    mcp = _DictMcp()
+    mcp = UnityMCP("test_plugin", on_duplicate="ignore")
     try:
         _load_plugin_dirs(mcp, MagicMock(), MagicMock())
 

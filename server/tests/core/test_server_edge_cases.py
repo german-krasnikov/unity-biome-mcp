@@ -1,28 +1,28 @@
 """Edge cases tests for all 18 MCP tools."""
 import pytest
 from unittest.mock import AsyncMock, patch
-from mcp.server.mcpserver.exceptions import ToolError
+from fastmcp.exceptions import ToolError
 
 from unity_mcp.server import (
-    get_hierarchy, get_component, set_property, create_object, find_objects,
-    manage_component, get_console, screenshot, scene, animation, timeline,
+    get_scene_tree, get_component, set_component_property, create_node, find_nodes,
+    manage_component, get_console_logs, screenshot, scene, animation, timeline,
     _send, resolve_tool_schema,
 )
 
 
-# --- get_hierarchy edge cases ---
+# --- get_scene_tree edge cases ---
 async def test_get_hierarchy_default_params(mock_bridge):
-    """get_hierarchy uses depth=2, root=None by default."""
+    """get_scene_tree uses depth=2, root=None by default."""
     mock_bridge.send = AsyncMock(return_value={"ok": True, "data": "Scene"})
-    await get_hierarchy()
-    mock_bridge.send.assert_called_once_with("get_hierarchy", {"depth": 2}, timeout=15.0)
+    await get_scene_tree()
+    mock_bridge.send.assert_called_once_with("get_scene_tree", {"depth": 2}, timeout=15.0)
 
 
 async def test_get_hierarchy_filter_passed(mock_bridge):
     """filter parameter IS passed to bridge."""
     mock_bridge.send = AsyncMock(return_value={"ok": True, "data": "Scene"})
-    await get_hierarchy(depth=5, root="/Root", filter="active")
-    mock_bridge.send.assert_called_once_with("get_hierarchy", {"depth": 5, "root": "/Root", "filter": "active"}, timeout=15.0)
+    await get_scene_tree(depth=5, root="/Root", filter="active")
+    mock_bridge.send.assert_called_once_with("get_scene_tree", {"depth": 5, "root": "/Root", "filter": "active"}, timeout=15.0)
 
 
 # --- get_component edge cases ---
@@ -71,67 +71,67 @@ async def test_get_component_special_chars_in_path(mock_bridge):
     assert args["path"] == "/Объект (1)/Дочерний"
 
 
-# --- set_property edge cases ---
+# --- set_component_property edge cases ---
 async def test_set_property_value_types(mock_bridge):
-    """set_property passes value as string (all types)."""
+    """set_component_property passes value as string (all types)."""
     mock_bridge.send = AsyncMock(return_value={"ok": True, "data": "OK"})
-    await set_property(path="/Obj", component="Transform", prop="position", value="(1,2,3)")
+    await set_component_property(path="/Obj", component="Transform", prop="position", value="(1,2,3)")
     args = mock_bridge.send.call_args[0][1]
     assert args["value"] == "(1,2,3)"
 
 
 async def test_set_property_raises_on_error(mock_bridge):
-    """set_property raises ToolError on failure."""
+    """set_component_property raises ToolError on failure."""
     mock_bridge.send = AsyncMock(return_value={"ok": False, "err": "Invalid property"})
     with pytest.raises(ToolError, match="Invalid property"):
-        await set_property(path="/Obj", component="Transform", prop="bad", value="x")
+        await set_component_property(path="/Obj", component="Transform", prop="bad", value="x")
 
 
-# --- create_object edge cases ---
+# --- create_node edge cases ---
 async def test_create_object_minimal(mock_bridge):
-    """create_object with only name (no parent/components)."""
+    """create_node with only name (no parent/components)."""
     mock_bridge.send = AsyncMock(return_value={"ok": True, "data": "Created"})
-    await create_object(name="Empty")
+    await create_node(name="Empty")
     args = mock_bridge.send.call_args[0][1]
     assert args == {"name": "Empty"}
 
 
 async def test_create_object_with_parent(mock_bridge):
-    """create_object includes parent when provided."""
+    """create_node includes parent when provided."""
     mock_bridge.send = AsyncMock(return_value={"ok": True, "data": "Created"})
-    await create_object(name="Child", parent="/Scene")
+    await create_node(name="Child", parent="/Scene")
     args = mock_bridge.send.call_args[0][1]
     assert args["parent"] == "/Scene"
 
 
 async def test_create_object_with_components_string(mock_bridge):
-    """create_object passes components as comma-separated string."""
+    """create_node passes components as comma-separated string."""
     mock_bridge.send = AsyncMock(return_value={"ok": True, "data": "Created"})
-    await create_object(name="Rigidbody", components="BoxCollider,Rigidbody")
+    await create_node(name="Rigidbody", components="BoxCollider,Rigidbody")
     args = mock_bridge.send.call_args[0][1]
     assert args["components"] == "BoxCollider,Rigidbody"
 
 
 async def test_create_object_raises_on_error(mock_bridge):
-    """create_object raises ToolError on failure."""
+    """create_node raises ToolError on failure."""
     mock_bridge.send = AsyncMock(return_value={"ok": False, "err": "Parent not found"})
     with pytest.raises(ToolError, match="Parent not found"):
-        await create_object(name="Child", parent="/Invalid")
+        await create_node(name="Child", parent="/Invalid")
 
 
-# --- find_objects edge cases ---
+# --- find_nodes edge cases ---
 async def test_find_objects_no_filters(mock_bridge):
-    """find_objects with all None params sends empty args dict."""
+    """find_nodes with all None params sends empty args dict."""
     mock_bridge.send = AsyncMock(return_value={"ok": True, "data": "All objects"})
-    await find_objects()
+    await find_nodes()
     args = mock_bridge.send.call_args[0][1]
     assert args == {}
 
 
 async def test_find_objects_all_filters(mock_bridge):
-    """find_objects with all filters provided."""
+    """find_nodes with all filters provided."""
     mock_bridge.send = AsyncMock(return_value={"ok": True, "data": "Results"})
-    await find_objects(name="Player", tag="Enemy", layer="Default", component="Rigidbody")
+    await find_nodes(name="Player", tag="Enemy", layer="Default", component="Rigidbody")
     args = mock_bridge.send.call_args[0][1]
     assert len(args) == 4
     assert args["name"] == "Player"
@@ -141,33 +141,33 @@ async def test_find_objects_all_filters(mock_bridge):
 
 
 async def test_find_objects_single_filter_name(mock_bridge):
-    """find_objects with only name filter."""
+    """find_nodes with only name filter."""
     mock_bridge.send = AsyncMock(return_value={"ok": True, "data": "Found"})
-    await find_objects(name="Cube")
+    await find_nodes(name="Cube")
     args = mock_bridge.send.call_args[0][1]
     assert args == {"name": "Cube"}
 
 
 async def test_find_objects_single_filter_tag(mock_bridge):
-    """find_objects with only tag filter."""
+    """find_nodes with only tag filter."""
     mock_bridge.send = AsyncMock(return_value={"ok": True, "data": "Found"})
-    await find_objects(tag="Player")
+    await find_nodes(tag="Player")
     args = mock_bridge.send.call_args[0][1]
     assert args == {"tag": "Player"}
 
 
 async def test_find_objects_single_filter_layer(mock_bridge):
-    """find_objects with only layer filter."""
+    """find_nodes with only layer filter."""
     mock_bridge.send = AsyncMock(return_value={"ok": True, "data": "Found"})
-    await find_objects(layer="UI")
+    await find_nodes(layer="UI")
     args = mock_bridge.send.call_args[0][1]
     assert args == {"layer": "UI"}
 
 
 async def test_find_objects_single_filter_component(mock_bridge):
-    """find_objects with only component filter."""
+    """find_nodes with only component filter."""
     mock_bridge.send = AsyncMock(return_value={"ok": True, "data": "Found"})
-    await find_objects(component="Camera")
+    await find_nodes(component="Camera")
     args = mock_bridge.send.call_args[0][1]
     assert args == {"component": "Camera"}
 
@@ -196,44 +196,44 @@ async def test_manage_component_raises_on_error(mock_bridge):
         await manage_component(path="/Obj", type="Bad", action="remove")
 
 
-# --- get_console edge cases ---
+# --- get_console_logs edge cases ---
 async def test_get_console_defaults(mock_bridge):
-    """get_console defaults: count=10, level=None."""
+    """get_console_logs defaults: count=10, level=None."""
     mock_bridge.send = AsyncMock(return_value={"ok": True, "data": "Logs"})
-    await get_console()
+    await get_console_logs()
     args = mock_bridge.send.call_args[0][1]
     assert args == {"count": 10}
 
 
 async def test_get_console_with_level(mock_bridge):
-    """get_console includes level when provided."""
+    """get_console_logs includes level when provided."""
     mock_bridge.send = AsyncMock(return_value={"ok": True, "data": "Errors"})
-    await get_console(count=5, level="Error")
+    await get_console_logs(count=5, level="Error")
     args = mock_bridge.send.call_args[0][1]
     assert args["count"] == 5
     assert args["level"] == "Error"
 
 
 async def test_get_console_raises_on_error(mock_bridge):
-    """get_console raises ToolError on failure."""
+    """get_console_logs raises ToolError on failure."""
     mock_bridge.send = AsyncMock(return_value={"ok": False, "err": "Console capture failed"})
     with pytest.raises(ToolError, match="Console capture failed"):
-        await get_console()
+        await get_console_logs()
 
 
 async def test_get_console_passes_first_param(mock_bridge):
-    """get_console passes first param when provided."""
+    """get_console_logs passes first param when provided."""
     mock_bridge.send = AsyncMock(return_value={"ok": True, "data": "Logs"})
-    await get_console(count=20, first=10)
+    await get_console_logs(count=20, first=10)
     args = mock_bridge.send.call_args[0][1]
     assert args["first"] == 10
     assert args["count"] == 20
 
 
 async def test_get_console_default_first_zero(mock_bridge):
-    """get_console omits first from args when default (0)."""
+    """get_console_logs omits first from args when default (0)."""
     mock_bridge.send = AsyncMock(return_value={"ok": True, "data": "Logs"})
-    await get_console()
+    await get_console_logs()
     args = mock_bridge.send.call_args[0][1]
     assert "first" not in args
 
@@ -439,10 +439,10 @@ async def test_get_component_connection_error(mock_bridge):
 
 
 async def test_create_object_connection_error(mock_bridge):
-    """create_object raises ConnectionError on bridge failure."""
+    """create_node raises ConnectionError on bridge failure."""
     mock_bridge.send = AsyncMock(side_effect=ConnectionError("Unity disconnected"))
     with pytest.raises((ConnectionError, ToolError)):
-        await create_object(name="Obj")
+        await create_node(name="Obj")
 
 
 async def test_screenshot_connection_error(mock_bridge):
@@ -468,7 +468,7 @@ async def test_send_bridge_none_raises_tool_error():
     try:
         srv.slot = None
         with pytest.raises(ToolError, match="Server not initialized"):
-            await get_hierarchy()
+            await get_scene_tree()
     finally:
         srv.slot = original
 
@@ -509,33 +509,33 @@ async def test_send_raw_bridge_none_raises_tool_error(mock_bridge):
         srv.slot = original
 
 
-# --- get_console additional edge cases ---
+# --- get_console_logs additional edge cases ---
 
 async def test_get_console_empty_response_is_valid(mock_bridge):
-    """get_console with empty data string is valid (not ToolError)."""
+    """get_console_logs with empty data string is valid (not ToolError)."""
     mock_bridge.send = AsyncMock(return_value={"ok": True, "data": ""})
-    result = await get_console()
+    result = await get_console_logs()
     assert result == ""
 
 
 async def test_get_console_warning_level(mock_bridge):
-    """get_console passes level=Warning to bridge."""
+    """get_console_logs passes level=Warning to bridge."""
     mock_bridge.send = AsyncMock(return_value={"ok": True, "data": "warn"})
-    await get_console(level="Warning")
+    await get_console_logs(level="Warning")
     args = mock_bridge.send.call_args[0][1]
     assert args["level"] == "Warning"
 
 
 async def test_get_console_missing_data_key(mock_bridge):
-    """get_console returns empty string when data key absent."""
+    """get_console_logs returns empty string when data key absent."""
     mock_bridge.send = AsyncMock(return_value={"ok": True})
-    result = await get_console()
+    result = await get_console_logs()
     assert result == ""
 
 
 async def test_get_console_count_minus_one(mock_bridge):
-    """get_console passes count=-1 to bridge."""
+    """get_console_logs passes count=-1 to bridge."""
     mock_bridge.send = AsyncMock(return_value={"ok": True, "data": "all logs"})
-    await get_console(count=-1)
+    await get_console_logs(count=-1)
     args = mock_bridge.send.call_args[0][1]
     assert args["count"] == -1

@@ -2,7 +2,7 @@
 import asyncio
 import contextlib
 
-from mcp.server.mcpserver.exceptions import ToolError
+from fastmcp.exceptions import ToolError
 
 from ..bridge_reload_state import DOMAIN_RELOAD_EXPIRY_S
 from ..decisions import verdict_facts
@@ -164,8 +164,14 @@ async def _enter_fresh_play() -> None:
     tracker = PlayReadinessTracker()
 
     async def _poll() -> None:
-        s = await _send("editor", _args(action="state"), timeout=5.0)
-        tracker.update(s)
+        try:
+            s = await _send("editor", _args(action="state"), timeout=5.0)
+            tracker.update(s)
+        except ConnectionError:
+            # Domain reload or transient disconnect: drive reconnect via the
+            # retry-safe compile_status probe, same pattern as _transition_play_state().
+            with contextlib.suppress(TimeoutError):
+                await _await_reload_idle(timeout=_PLAY_STATE_POLL_INTERVAL)
 
     await tracker.wait_for_ready(
         timeout=_FRESH_READINESS_TIMEOUT,
@@ -349,7 +355,7 @@ async def _await_reload_idle(timeout: float = _RELOAD_WAIT_TIMEOUT_S) -> None:
 
     A read-only, retry-safe probe — never the unsafe 'editor' write. Raising
     TimeoutError on a bounded overrun lets the existing timeout-verdict paths
-    (run_playtest_suite's suite_timeout, sync_unity's STOP) handle it the same
+    (run_playtest_suite's suite_timeout, sync_compilation's STOP) handle it the same
     way they already handle any other stalled wait; it never hangs forever.
     """
     async def _poll() -> None:

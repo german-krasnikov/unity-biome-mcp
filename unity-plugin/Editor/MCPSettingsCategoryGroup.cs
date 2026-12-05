@@ -1,3 +1,4 @@
+using System.Linq;
 using UnityEditor;
 using UnityEngine.UIElements;
 
@@ -15,8 +16,8 @@ namespace UnityMCP.Editor
         {
             _group = new BiomeToggleGroup(
                 category,
-                tools,
-                MCPSettings.IsToolEnabled,
+                tools.Select(ToolWireNames.Public).ToArray(),
+                tool => MCPSettings.IsToolEnabled(ToolWireNames.PreferenceKey(tool)),
                 SetToolEnabled,
                 enabled =>
                 {
@@ -31,7 +32,7 @@ namespace UnityMCP.Editor
 
         private static void SetToolEnabled(string tool, bool enabled)
         {
-            EditorPrefs.SetBool(MCPSettings.KeyPrefix + tool, enabled);
+            EditorPrefs.SetBool(MCPSettings.KeyPrefix + ToolWireNames.PreferenceKey(tool), enabled);
             CommandRouter.InvalidateEnabledToolsCache();
         }
     }

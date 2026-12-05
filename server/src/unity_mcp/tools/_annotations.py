@@ -1,11 +1,11 @@
-from mcp.types import ToolAnnotations
+from mcp_types import ToolAnnotations
 
 from .tags import tagged
 
-RO = ToolAnnotations(readOnlyHint=True)
-RW = ToolAnnotations(readOnlyHint=False)
-RW_IDEM = ToolAnnotations(readOnlyHint=False, idempotentHint=True)
-DEL = ToolAnnotations(readOnlyHint=False, destructiveHint=True)
+RO = ToolAnnotations(read_only_hint=True)
+RW = ToolAnnotations(read_only_hint=False)
+RW_IDEM = ToolAnnotations(read_only_hint=False, idempotent_hint=True)
+DEL = ToolAnnotations(read_only_hint=False, destructive_hint=True)
 
 
 def derive(effect: str, session: bool = False) -> ToolAnnotations:
@@ -17,11 +17,11 @@ def derive(effect: str, session: bool = False) -> ToolAnnotations:
     idempotentHint/destructiveHint when True, never explicit False (ToolAnnotations' SDK
     default is None, not False — setting it unconditionally would change every tool's
     wire annotation, not just the ones that opt into SESSION)."""
-    kwargs: dict[str, bool] = {"readOnlyHint": effect == "RO" and not session}
+    kwargs: dict[str, bool] = {"read_only_hint": effect == "RO" and not session}
     if effect == "RW_IDEM" or session:
-        kwargs["idempotentHint"] = True
+        kwargs["idempotent_hint"] = True
     if effect == "DEL":
-        kwargs["destructiveHint"] = True
+        kwargs["destructive_hint"] = True
     return ToolAnnotations(**kwargs)
 
 # Internal wire commands with no MCP tool annotation (mcp.list_tools() never
@@ -55,7 +55,7 @@ async def retry_safe_cmds(mcp) -> frozenset[str]:
     inspection of their C# handler.
     """
     mcp_safe = frozenset(
-        t.name for t in await mcp.list_tools()
+        t.name for t in await mcp.list_registered_tools()
         if t.annotations is not None
         and (t.annotations.read_only_hint or t.annotations.idempotent_hint)
     )

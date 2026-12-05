@@ -6,9 +6,9 @@ pytestmark = [pytest.mark.live, pytest.mark.conformance, pytest.mark.asyncio(loo
 
 
 async def test_get_hierarchy_returns_nodes(conformance_worker):
-    """get_hierarchy returns non-empty hierarchy text."""
+    """get_scene_tree returns non-empty hierarchy text."""
     worker, bridge = conformance_worker
-    resp = await bridge.send("get_hierarchy", {"depth": 2})
+    resp = await bridge.send("get_scene_tree", {"depth": 2})
     data = resp.get("data", "")
     assert isinstance(data, str)
     assert len(data) > 0, "hierarchy is empty"
@@ -39,17 +39,17 @@ async def test_get_compile_errors_clean(conformance_worker):
 
 
 async def test_get_console_basic(conformance_worker):
-    """get_console returns without error."""
+    """get_console_logs returns without error."""
     worker, bridge = conformance_worker
-    resp = await bridge.send("get_console", {})
-    assert resp["ok"], f"get_console failed: {resp}"
+    resp = await bridge.send("get_console_logs", {})
+    assert resp["ok"], f"get_console_logs failed: {resp}"
 
 
 async def test_get_console_returns_data(conformance_worker):
-    """get_console returns structured console output."""
+    """get_console_logs returns structured console output."""
     worker, bridge = conformance_worker
-    resp = await bridge.send("get_console", {})
-    assert resp["ok"], f"get_console failed: {resp}"
+    resp = await bridge.send("get_console_logs", {})
+    assert resp["ok"], f"get_console_logs failed: {resp}"
     # data is always present (may be empty if no log entries)
     assert "data" in resp
 

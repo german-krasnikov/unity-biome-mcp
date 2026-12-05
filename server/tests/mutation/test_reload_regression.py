@@ -12,7 +12,7 @@ import re
 import pytest
 from gauntlet.readiness_canary import OwnedFileEdit, render_dsl, target_body
 from gauntlet.readiness_dsl_sdk import qualify_receipt
-from mcp.server.mcpserver.exceptions import ToolError
+from fastmcp.exceptions import ToolError
 
 from tests.mutation._canary import broken_target_body
 
@@ -50,11 +50,11 @@ async def test_byte_stale_same_metadata_detected(owned_canary, mutation_sdk, tmp
 
 
 async def test_byte_stale_auto_repair(owned_canary, mutation_sdk, tmp_path):
-    """S6: ordinary public sync_unity() self-heals the same defect via a targeted import."""
+    """S6: ordinary public sync_compilation() self-heals the same defect via a targeted import."""
     edit = OwnedFileEdit(owned_canary["target_path"], tmp_path)
     _apply_same_stamp_edit(edit, 202)
 
-    result = await mutation_sdk.sync_unity(timeout=120)
+    result = await mutation_sdk.sync_compilation(timeout=120)
     assert result == "sync clean", result  # not MANUAL-REQUIRED / REIMPORT-NEEDED
 
     raw_202 = await mutation_sdk.run_playtest(
@@ -84,11 +84,11 @@ async def test_compile_error_recovery(owned_canary, mutation_sdk, tmp_path):
     try:
         edit.replace(broken_target_body())
 
-        # sync_unity's own return is not guaranteed to carry the CS code -- it can
+        # sync_compilation's own return is not guaranteed to carry the CS code -- it can
         # fall back to a generic "compile failed: <status error>" when the
         # corroborated-error read races the compiler's own report. diagnose()
         # below is the exact-CS-code oracle; here only assert it is a failure.
-        broken_result = await mutation_sdk.sync_unity(timeout=120)
+        broken_result = await mutation_sdk.sync_compilation(timeout=120)
         assert broken_result != "sync clean", broken_result
         assert "compile failed" in broken_result or re.search(r"error CS\d+", broken_result), broken_result
 
@@ -99,7 +99,7 @@ async def test_compile_error_recovery(owned_canary, mutation_sdk, tmp_path):
         # would break every later test sharing this worker.
         edit.restore()
 
-    recovered = await mutation_sdk.sync_unity(timeout=120)
+    recovered = await mutation_sdk.sync_compilation(timeout=120)
     assert recovered == "sync clean", recovered
 
     after = await mutation_sdk.diagnose(expected_compile=False)

@@ -5,9 +5,9 @@ All tests mock bridge.send — no Unity required.
 """
 import pytest
 from unittest.mock import AsyncMock
-from mcp.server.mcpserver.exceptions import ToolError
+from fastmcp.exceptions import ToolError
 
-from unity_mcp.tools.batch import batch
+from unity_mcp.tools.batch import execute_batch as batch
 from unity_mcp.tools.runtime import run_playtest, wait_until
 from unity_mcp.tools.rendering import render_analyze
 
@@ -18,13 +18,13 @@ async def test_batch_errors_raise_tool_error(mock_bridge):
     """C# returns ok:false when batch summary has err:N — Python must raise ToolError."""
     mock_bridge.send = AsyncMock(return_value={"ok": False, "err": "[0] err: cmd failed\nok:0 err:1"})
     with pytest.raises(ToolError):
-        await batch(commands="set_property path=/ component=X prop=y value=z")
+        await batch(commands="set_component_property path=/ component=X prop=y value=z")
 
 
 async def test_batch_all_ok_returns_string(mock_bridge):
     """C# returns ok:true when batch has no errors — Python must return the data string."""
     mock_bridge.send = AsyncMock(return_value={"ok": True, "data": "ok:2"})
-    result = await batch(commands="get_hierarchy\nget_console")
+    result = await batch(commands="get_scene_tree\nget_console_logs")
     assert result == "ok:2"
 
 

@@ -35,7 +35,7 @@ def test_internal_commands_present_and_excluded_from_core_tier1():
 def test_core_tools_have_core_true_and_core_category():
     from unity_mcp.tools.tool_specs import _SPECS
     # 'do' demoted from CORE to SYSTEM direct_only (Wave 2)
-    for name in ("get_hierarchy", "batch", "set_property"):
+    for name in ("get_scene_tree", "execute_batch", "set_component_property"):
         spec = _SPECS[name]
         assert spec.core is True
         assert spec.category == "CORE"
@@ -74,7 +74,7 @@ def test_custom_timeout_preserved():
     assert _SPECS["run_tests_wait"].timeout_s == 1200.0
     assert _SPECS["get_test_run"].timeout_s == 10.0
     assert _SPECS["ping"].timeout_s == 5.0
-    assert _SPECS["get_console"].timeout_s == 10.0
+    assert _SPECS["get_console_logs"].timeout_s == 10.0
 
 
 def test_core_count_is_13():
@@ -223,12 +223,12 @@ def test_internal_mutating_wrappers_are_explicit_writes():
 # ── N1b (P7): sync module wire-command scope boundary ───────────────────────
 
 def test_sync_wire_commands_not_public_toolspecs():
-    """The wire commands SyncModule's sync_unity calls into Unity through
+    """The wire commands SyncModule's sync_compilation calls into Unity through
     ('sync', 'sync_status') plus the consumed 'force_refresh' recovery
     command are internal wire protocol, never public MCP tools/ToolSpecs
     (N1b P7; same scope limit as watch_add for WatchModule).
     Characterization of the boundary, not a bug: a direct MCP client only
-    ever sees sync_unity."""
+    ever sees sync_compilation."""
     from unity_mcp.tools.tool_specs import _SPECS
     for wire_cmd in ("sync", "sync_status", "force_refresh"):
         assert wire_cmd not in _SPECS

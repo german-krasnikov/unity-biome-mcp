@@ -51,21 +51,21 @@ _ORACLE: dict[str, frozenset[str]] = {
         # SV5: 10 write tools/commands that had no reflect decision (Q7/K-3);
         # explicit reflect_silent now, a rule can replace it later by touch.
         "attach_uitk", "checkpoint_create", "checkpoint_restore", "editor",
-        "profile", "screenshot", "sync_unity", "verify_after_change",
+        "profile", "screenshot", "sync_compilation", "verify_after_change",
         "source_patch_write",
     }),
     # SV5: write tools whose reflect decision is a hand-written Python rule
     # (reflect/rules_*.py), not a catalog TAG reflect_silent/noerror or an
     # EXPECT row — the tag only satisfies the catalog's own ENSURE.
     "reflect_custom": frozenset({
-        "batch", "create_object", "manage_component", "rename_object",
-        "set_active", "set_llm_config", "set_parent", "set_property",
+        "execute_batch", "create_node", "manage_component", "rename_node",
+        "set_active", "set_llm_config", "reparent_node", "set_component_property",
         "set_property_delta", "set_sibling_index",
     }),
     "atomic_scene": frozenset({
-        "attach_uitk", "auto_wire", "autofit_collider", "create_object", "create_ui",
-        "delete_object", "manage_component", "rename_object", "set_active", "set_parent",
-        "set_property", "set_property_delta", "set_rect", "set_sibling_index",
+        "attach_uitk", "auto_wire", "autofit_collider", "create_node", "create_ui",
+        "delete_node", "manage_component", "rename_node", "set_active", "reparent_node",
+        "set_component_property", "set_property_delta", "set_rect", "set_sibling_index",
         "unwire_event", "wire_event",
     }),
     "scene_state_neutral": frozenset({
@@ -75,23 +75,23 @@ _ORACLE: dict[str, frozenset[str]] = {
         "start_playtest", "run_playtest", "run_playtest_suite", "get_playtest_run",
     }),
     "read_cacheable": frozenset({
-        "get_component", "get_hierarchy", "get_components_list", "inspect",
+        "get_component", "get_scene_tree", "list_components", "inspect",
     }),
-    "strip_defaults": frozenset({"get_component", "inspect", "get_object_detail"}),
+    "strip_defaults": frozenset({"get_component", "inspect", "describe_node"}),
     "distill_skip": frozenset({
-        "set_property", "ping", "batch", "wire_event", "set_active",
-        "create_object", "delete_object", "manage_component", "recompile", "execute_code",
+        "set_component_property", "ping", "execute_batch", "wire_event", "set_active",
+        "create_node", "delete_node", "manage_component", "recompile", "execute_code",
     }),
     "meta_cmd": frozenset({
         "list_connections", "reconnect_unity", "discover_tools", "get_enabled_tools", "ping",
     }),
-    "async_full": frozenset({"get_hierarchy", "get_component", "inspect", "get_object_detail"}),
+    "async_full": frozenset({"get_scene_tree", "get_component", "inspect", "describe_node"}),
     "schema_keep_full": frozenset({"timeline", "animation", "animator", "checkpoint"}),
     "retry_safe_internal": frozenset({"get_status", "compile_status"}),
     "do_allowed": frozenset({
-        "create_object", "set_property", "manage_component", "set_active", "set_material", "wire_event",
+        "create_node", "set_component_property", "manage_component", "set_active", "set_material", "wire_event",
     }),
-    "do_forbidden": frozenset({"delete_object", "execute_code", "recompile"}),
+    "do_forbidden": frozenset({"delete_node", "execute_code", "recompile"}),
     "reflect_noerror": frozenset({
         "animation", "animator", "apply_scene_change", "asset", "bake", "checkpoint",
         "export_playtest_aliases_to_defs", "material", "menu", "navmesh_query", "particle",

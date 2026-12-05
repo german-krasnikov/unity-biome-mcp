@@ -1,15 +1,17 @@
 """Guard tests: the production CompactMCP instance must never emit output_schema for any tool."""
+
+from helpers import registered_tools
 from unity_mcp.server import _force_additional_properties_false, mcp
 
 
 def test_tool_count_not_zero():
-    assert len(mcp._tool_manager._tools) >= 90
+    assert len(registered_tools(mcp)) >= 90
 
 
 def test_no_tool_has_output_schema():
     schemas = {
         name: tool.output_schema
-        for name, tool in mcp._tool_manager._tools.items()
+        for name, tool in registered_tools(mcp).items()
         if tool.output_schema is not None
     }
     assert schemas == {}, f"Tools with output_schema: {list(schemas)}"
@@ -43,6 +45,6 @@ def test_force_additional_properties_false_noop_without_properties_key():
 def test_zero_param_production_tool_still_rejects_unknown_arguments():
     """End-to-end: a real zero-param tool (recompile) must still carry
     additionalProperties=False on the live production mcp instance."""
-    tool = mcp._tool_manager._tools["recompile"]
+    tool = registered_tools(mcp)["recompile"]
     assert tool.parameters.get("additionalProperties") is False
 

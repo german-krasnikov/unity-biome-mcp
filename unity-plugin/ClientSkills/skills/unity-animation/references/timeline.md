@@ -3,7 +3,7 @@
 Use Timeline for sequences that coordinate multiple tracks or bindings.
 
 ```text
-batch(
+execute_batch(
   commands="""
 timeline action=create path=/Director asset_path=Assets/Timelines/Intro.playable tracks="Animation:CharacterMotion"
 timeline action=set_binding path=/Director track=CharacterMotion binding=/Character

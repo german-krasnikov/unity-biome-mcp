@@ -63,7 +63,7 @@ references(action="remap", path=source, source=source, target=target, mappings=n
   → mappings: null (auto prefix-replace) or explicit "old=new\nold2=new2"
   → returns refMap with status per remapped reference
 
-set_property ObjectReference inputs:
+set_component_property ObjectReference inputs:
   → prefer null or /path; transient $hex and legacy #decimal forms are accepted by compatible resolvers
 ```
 
@@ -71,8 +71,8 @@ set_property ObjectReference inputs:
 - Python: `server/src/unity_mcp/tools/batch.py` (`references`, `validate_references`)
 - C#: `unity-plugin/Editor/ReferenceHelper.cs` and `RemapReferencesHelper.cs`
 - C# Router: `unity-plugin/Editor/CommandRouter.MediaHandlers.cs` (`ExecReferencesConsolidated`)
-- C# ObjectManager: `unity-plugin/Editor/Core/Scene/ObjectManager.cs` (set_property enhanced)
-- C# ComponentSerializer: `unity-plugin/Editor/ComponentSerializer.cs` (ObjectReference output)
+- C# ObjectManager: `unity-plugin/Editor/Core/Scene/ObjectManager.cs` (set_component_property enhanced)
+- C# ComponentSerializer: [`unity-plugin/Editor/Core/Scene/ComponentSerializer.cs`](../unity-plugin/Editor/Core/Scene/ComponentSerializer.cs) (ObjectReference output)
 - Tests Python: `server/tests/tools/test_server_references.py`
 - Tests C#: `unity-plugin/Editor/Tests/ReferenceHelperTests.cs` and `ValidateReferencesHelperTests.cs`
 
@@ -108,7 +108,7 @@ In-Unity Chat messages can embed reference links with special syntax:
 - **Right-Click:** Context menu with "Navigate" + "Add to context" options
 - **Hover:** Shows tooltip "Alt+Click to add to context"
 
-**Token savings:** No new MCP tools — reuses get_component/set_property. Chat just makes refs clickable.
+**Token savings:** No new MCP tools — reuses get_component/set_component_property. Chat just makes refs clickable.
 
 ## Related
 - Consumer editing workflow: `unity-plugin/ClientSkills/skills/unity-csharp-editing/SKILL.md`

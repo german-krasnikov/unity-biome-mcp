@@ -175,7 +175,7 @@ class TestUnityBridge:
                 response_payload,
             ]
 
-            result = await bridge.send("get_hierarchy", {})
+            result = await bridge.send("get_scene_tree", {})
 
             assert result["ok"] is True
             assert result["data"] == "hierarchy"
@@ -247,11 +247,11 @@ class TestUnityBridge:
 
         with patch("unity_mcp.bridge.asyncio.open_connection", return_value=(reader, writer)):
             with patch("unity_mcp.bridge.asyncio.sleep", new_callable=AsyncMock) as mock_sleep:
-                # A1: hint-path retry now respects is_retry_safe -- get_hierarchy
+                # A1: hint-path retry now respects is_retry_safe -- get_scene_tree
                 # is read-only so this test explicitly opts it in.
                 bridge = UnityBridge(is_retry_safe=lambda cmd: True)
                 await bridge.connect()
-                result = await bridge.send("get_hierarchy", {})
+                result = await bridge.send("get_scene_tree", {})
 
                 assert result["ok"] is True
                 assert result["data"] == "pong"
@@ -272,7 +272,7 @@ class TestUnityBridge:
         with patch("unity_mcp.bridge.asyncio.open_connection", return_value=(reader, writer)):
             bridge = UnityBridge()
             await bridge.connect()
-            result = await bridge.send("get_hierarchy", {})
+            result = await bridge.send("get_scene_tree", {})
 
             # Should return error directly without retry
             assert result["ok"] is False
@@ -330,11 +330,11 @@ class TestUnityBridge:
 
         with patch("unity_mcp.bridge.asyncio.open_connection", return_value=(reader, writer)):
             with patch("unity_mcp.bridge.asyncio.sleep", new_callable=AsyncMock) as mock_sleep:
-                # A1: hint-path retry now respects is_retry_safe -- get_hierarchy
+                # A1: hint-path retry now respects is_retry_safe -- get_scene_tree
                 # is read-only so this test explicitly opts it in.
                 bridge = UnityBridge(is_retry_safe=lambda cmd: True)
                 await bridge.connect()
-                result = await bridge.send("get_hierarchy", {})
+                result = await bridge.send("get_scene_tree", {})
 
                 assert result["ok"] is False
                 assert "compiling" in result["err"]
@@ -835,7 +835,7 @@ async def test_send_marks_recompile_on_domain_reload():
             bridge = UnityBridge(probe=idle_probe)
             await bridge.connect()
             with pytest.raises((ConnectionError, DomainReloadError)):
-                await bridge.send("get_hierarchy", {})
+                await bridge.send("get_scene_tree", {})
 
     idle_probe.mark_recompile_issued.assert_called()
 

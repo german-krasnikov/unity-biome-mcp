@@ -136,9 +136,10 @@ def _schedule_dormant(idle: float, timeout: float) -> None:
 
 from contextlib import asynccontextmanager, suppress
 
-from biome_mcp.mcp.compose import CompactMCP, inject_descriptions, inject_extras
+from biome_mcp.mcp.compose import inject_descriptions, inject_extras
 from biome_mcp.models.result import CommandResult, CommandStatus
-from mcp.server.mcpserver.exceptions import ToolError
+from fastmcp.exceptions import ToolError
+from pydantic.json_schema import GenerateJsonSchema
 
 from . import __version__
 from .tools._param_descriptions import _COMMON, PARAM_DESCRIPTIONS, PARAM_SCHEMA_EXTRAS
@@ -156,10 +157,19 @@ def _force_additional_properties_false(tool_name: str, schema: dict) -> None:
     if schema.get("properties") is not None:
         schema.setdefault("additionalProperties", False)
 
+def _preserve_schema_titles(tool_name: str, schema: dict) -> None:
+    """Restore the existing Unity catalog labels omitted by FastMCP's schema pruning."""
+    schema.setdefault("title", f"{tool_name}Arguments")
+    generator = GenerateJsonSchema()
+    for name, parameter in schema.get("properties", {}).items():
+        parameter.setdefault("title", generator.get_title_from_name(name))
+
+
 from .connection_slot import ConnectionSlot
 from .decisions.guard_facts import Verdict, guard_verdict
 from .errors import UnityUnavailableError
 from .lockfile import acquire_lock, cleanup_stale_locks, release_lock, write_lock_metadata
+from .mcp_server import UnityMCP
 from .middleware import Middleware, wrap_send
 from .plugins import load_plugins
 from .server_filtering import (
@@ -179,33 +189,34 @@ from .server_filtering import (
     read_unity_port as _read_unity_port,
 )
 from .server_lifespan import build_middleware, init_budget, wire_circuit_breaker
+from .tool_names import public_name, public_tool_names
 from .tools import register_all
 from .tools.animation import animation, animator, particle, timeline  # noqa: F401
 from .tools.animator_intent_tool import animator_intent  # noqa: F401
 from .tools.asset import asset, get_enabled_tools, material, prefab, project_settings, scriptable_object  # noqa: F401
 from .tools.autobatch import configure_objects, set_properties, setup_objects  # noqa: F401
-from .tools.batch import batch, references, validate_references  # noqa: F401
+from .tools.batch import execute_batch, references, validate_references  # noqa: F401
 from .tools.code_intel import compile_preflight  # noqa: F401
 from .tools.codegen import auto_fix, execute_code, get_schema, smart_build  # noqa: F401
 from .tools.connection import list_connections, reconnect_unity  # noqa: F401
-from .tools.console import get_compile_errors, get_console, recompile  # noqa: F401
+from .tools.console import get_compile_errors, get_console_logs, recompile  # noqa: F401
 from .tools.editor_control import checkpoint, editor  # noqa: F401
 from .tools.meta import discover_tools, doctor, resolve_tool_schema, set_llm_config  # noqa: F401
 from .tools.metrics_tool import get_metrics  # noqa: F401
 from .tools.objects import (  # noqa: F401
-    create_object,
-    delete_object,
-    find_objects,
+    create_node,
+    delete_node,
+    describe_node,
+    find_nodes,
     get_component,
-    get_components_list,
-    get_object_detail,
     inspect,
+    list_components,
     manage_component,
     object_diff,
+    reparent_node,
     set_active,
+    set_component_property,
     set_material,
-    set_parent,
-    set_property,
     set_property_delta,
     set_sibling_index,
     unwire_event,
@@ -232,7 +243,7 @@ from .tools.scene import (  # noqa: F401
     compress_hierarchy,
     fingerprint,
     get_changes,
-    get_hierarchy,
+    get_scene_tree,
     load_session,
     save_session,
     scene,
@@ -292,7 +303,7 @@ async def _refresh_tools_cache(bridge_) -> None:
             result = await bridge_.send("get_disabled_tools", {}, timeout=5.0)
             if result.get("ok"):
                 data = result.get("data", "").strip()
-                new_cache = set(data.split(",")) if data else set()
+                new_cache = {public_name(name) for name in data.split(",")} if data else set()
                 changed = new_cache != _disabled_tools_cache
                 _disabled_tools_cache = new_cache
                 if changed:
@@ -332,9 +343,9 @@ async def _warm_cmd_flags(bridge_) -> None:
     from .middleware_types import _RUNTIME_ONLY_CMDS, WRITE_CMDS
     for line in data.splitlines():
         if line.startswith("mutating_cmds:"):
-            WRITE_CMDS.update(c for c in line[14:].split(",") if c)
+            WRITE_CMDS.update(public_name(c) for c in line[14:].split(",") if c)
         elif line.startswith("runtime_cmds:"):
-            _RUNTIME_ONLY_CMDS.update(c for c in line[13:].split(",") if c)
+            _RUNTIME_ONLY_CMDS.update(public_name(c) for c in line[13:].split(",") if c)
 
 
 async def _filter_tools(tools: list, bridge_) -> list:
@@ -458,7 +469,7 @@ async def _send_raw(cmd: str, args: dict, timeout: float = 0) -> str:
     cr = CommandResult.from_raw(result)
     if cr.status != CommandStatus.OK:
         raise ToolError(result.get("err", "Unknown error"))
-    data = cr.data
+    data = public_tool_names(cmd, cr.data)
     if "file" in result:
         file_msg = f"Data saved to: {result['file']}"
         text = f"{data}\n{file_msg}" if data else file_msg
@@ -651,19 +662,19 @@ async def lifespan(app):
             release_lock(lock_fd)
 
 
-mcp = CompactMCP(
+mcp = UnityMCP(
     "UnityMCP",
     schema_hooks=[
         _force_additional_properties_false,
+        _preserve_schema_titles,
         inject_descriptions(PARAM_DESCRIPTIONS, _COMMON),
         inject_extras(PARAM_SCHEMA_EXTRAS),
     ],
     reject_unknown_args=True,
+    version=__version__,
     lifespan=lifespan,
+    on_duplicate="ignore",
 )
-# MCPServer otherwise defaults initialize.serverInfo.version to the MCP SDK
-# version. Product identity must describe the launched package bytes instead.
-mcp._lowlevel_server.version = __version__
 
 register_all(mcp, _send, _args, get_slot=lambda: slot,
              get_middleware=lambda: _middleware,
@@ -673,9 +684,11 @@ register_all(mcp, _send, _args, get_slot=lambda: slot,
 load_plugins(mcp, _send, _args)
 
 
+from .operations_skill import register_operations_skill
 from .resources import register as register_resources
 
 register_resources(mcp, _send, _args)
+register_operations_skill(mcp)
 
 
 # Install filtering handler — captures schemas + applies gating + disabled-set.
@@ -717,9 +730,15 @@ def main():
         try:
             if transport == "http":
                 port = int(os.environ.get("UNITY_MCP_HTTP_PORT", "8765"))
-                mcp.run(transport="streamable-http", host="127.0.0.1", port=port)
+                mcp.run(
+                    transport="http",
+                    host="127.0.0.1",
+                    port=port,
+                    show_banner=False,
+                    host_origin_protection=True,
+                )
             else:
-                mcp.run(transport="stdio")
+                mcp.run(transport="stdio", show_banner=False)
         except BrokenPipeError:
             pass
         except OSError as e:

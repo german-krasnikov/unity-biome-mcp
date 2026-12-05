@@ -105,7 +105,7 @@ const probes = [
   ['WAIT_UNTIL q1 == AND', 'the first token of a value is the value, so the rule leaves it', 'PT_WAIT_UNTIL {"q1":"q1","op1":"==","v1":"AND"}'],
   ['MCP get_hierarchy depth=2 INTO $tree', 'ORDERED: PT_MCP_INTO is read before PT_MCP, which would take INTO $tree into the args', 'PT_MCP_INTO {"command":"get_hierarchy","args":"depth=2","var":"$tree"}'],
   ['MCP get_hierarchy INTO $tree', 'INTO without arguments is the INTO form', 'PT_MCP_INTO {"command":"get_hierarchy","var":"$tree"}'],
-  ['MCP create_object name=pt_$RUN_ID primitive=Cube', 'biome_smoke.playtest:7: no INTO, the args are the rest', 'PT_MCP {"command":"create_object","args":"name=pt_$RUN_ID primitive=Cube"}'],
+  ['MCP create_node name=pt_$RUN_ID primitive=Cube', 'biome_smoke.playtest:7: no INTO, the args are the rest', 'PT_MCP {"command":"create_node","args":"name=pt_$RUN_ID primitive=Cube"}'],
   ['MCP run_sql query="insert INTO $table"', 'an INTO inside a quoted argument is no INTO: the var must be a bare $name', 'PT_MCP {"command":"run_sql","args":"query=\\"insert INTO $table\\""}'],
   ['MOVE Player TO @/Enemy.position + (5,0,0)', 'AI/playtest-dsl.md:640: the position is one token, the offset after it is text; the hand parser keeps the token and drops the offset (the builder does the same)', 'PT_MOVE {"path":"Player","to":"@/Enemy.position","offset":"+ (5,0,0)"}'],
   ['MOVE TO 1,2,3', 'the optional path steps back for TO', 'PT_MOVE {"to":"1,2,3"}'],

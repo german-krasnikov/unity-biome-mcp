@@ -43,7 +43,7 @@ class FakeMixin(PathResolverMixin):
 
 def _m(hier: str) -> FakeMixin:
     m = FakeMixin()
-    m.update_path_cache("get_hierarchy", hier)
+    m.update_path_cache("get_scene_tree", hier)
     return m
 
 
@@ -78,9 +78,9 @@ class TestPathCacheMultiScene:
 
     def test_clears_path_to_scene_on_refresh(self):
         m = FakeMixin()
-        m.update_path_cache("get_hierarchy", MULTI_SCENE_HIERARCHY)
+        m.update_path_cache("get_scene_tree", MULTI_SCENE_HIERARCHY)
         assert len(m.path_to_scene) > 0
-        m.update_path_cache("get_hierarchy", SINGLE_SCENE_HIERARCHY)
+        m.update_path_cache("get_scene_tree", SINGLE_SCENE_HIERARCHY)
         assert len(m.path_to_scene) == 0
 
     def test_children_scene_ownership(self):
@@ -258,12 +258,12 @@ class TestValidatePathBoundary:
 class TestDistillerMultiScene:
     def test_scene_headers_preserved(self):
         d = ResponseDistiller(min_size=0)
-        result = d.distill_heuristic("get_hierarchy", MULTI_SCENE_HIER_WITH_INDENT, ("/Player",))
+        result = d.distill_heuristic("get_scene_tree", MULTI_SCENE_HIER_WITH_INDENT, ("/Player",))
         assert "[MainScene]" in result.text
 
     def test_scene_headers_preserved_for_additive(self):
         d = ResponseDistiller(min_size=0)
-        result = d.distill_heuristic("get_hierarchy", MULTI_SCENE_HIER_WITH_INDENT, ("/Enemy",))
+        result = d.distill_heuristic("get_scene_tree", MULTI_SCENE_HIER_WITH_INDENT, ("/Enemy",))
         assert "[AdditiveScene]" in result.text
 
 
@@ -272,25 +272,25 @@ class TestDistillerBoundary:
 
     def test_all_lines_scene_headers_preserved(self):
         text = "[Scene1]\n[Scene2]\n[Scene3]"
-        r = self.D.distill_heuristic("get_hierarchy", text, ("/Player",))
+        r = self.D.distill_heuristic("get_scene_tree", text, ("/Player",))
         assert "[Scene1]" in r.text
         assert "[Scene2]" in r.text
         assert "[Scene3]" in r.text
 
     def test_both_headers_kept_when_focus_in_one_scene(self):
         text = "[Scene1]\nA $a\nB $b\nC $c\nD $d\nE $e\n[Scene2]\nX $x\nY $y\nZ $z"
-        r = self.D.distill_heuristic("get_hierarchy", text, ("/A",))
+        r = self.D.distill_heuristic("get_scene_tree", text, ("/A",))
         assert "[Scene1]" in r.text
         assert "[Scene2]" in r.text
 
     def test_hidden_count_message_accurate(self):
         text = "[Main]\n" + "\n".join(f"Obj{i} $r{i}" for i in range(20))
-        r = self.D.distill_heuristic("get_hierarchy", text, ("/Obj0",))
+        r = self.D.distill_heuristic("get_scene_tree", text, ("/Obj0",))
         assert "+20 hidden" in r.text
 
     def test_scene_header_not_at_first_line(self):
         text = "Total: 5 objects\n[Scene1]\nA $a\nB $b\nC $c\nD $d\nE $e"
-        r = self.D.distill_heuristic("get_hierarchy", text, ("/A",))
+        r = self.D.distill_heuristic("get_scene_tree", text, ("/A",))
         assert "[Scene1]" in r.text
 
 

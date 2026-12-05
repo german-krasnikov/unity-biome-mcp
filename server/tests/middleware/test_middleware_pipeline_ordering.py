@@ -56,7 +56,7 @@ async def test_internal_flags_stripped_before_bridge(monkeypatch):
         return "ok"
 
     wrapped = wrap_send(fake_send, mw)
-    await wrapped("get_hierarchy", {
+    await wrapped("get_scene_tree", {
         "_no_reflect": True,
         "_no_distill": True,
         "_explicit_path": True,
@@ -86,7 +86,7 @@ async def test_warning_prepend_not_append(monkeypatch):
 
     wrapped = wrap_send(fake_send, mw)
     # trigger taint: no prior read of /Enemy, value looks like a path reference
-    result = await wrapped("set_property", {
+    result = await wrapped("set_component_property", {
         "path": "/A", "component": "C", "prop": "targetReference", "value": "/Enemy"
     })
 
@@ -118,10 +118,10 @@ async def test_wrap_send_pings_when_stale(monkeypatch):
         return "ok"
 
     wrapped = wrap_send(fake_send, mw)
-    await wrapped("get_hierarchy", {})
+    await wrapped("get_scene_tree", {})
 
     assert call_log[0] == "ping", f"Expected ping first, got {call_log}"
-    assert "get_hierarchy" in call_log
+    assert "get_scene_tree" in call_log
 
 
 # ── PY6.test.4: TAINT warning appears in wrapped() result ─────────────────────
@@ -142,7 +142,7 @@ async def test_wrap_send_taint_warning_in_result(monkeypatch):
 
     wrapped = wrap_send(fake_send, mw)
     # No prior read of /Enemy → TAINT
-    result = await wrapped("set_property", {
+    result = await wrapped("set_component_property", {
         "path": "/A", "component": "C", "prop": "targetReference", "value": "/Enemy"
     })
 
@@ -168,8 +168,8 @@ async def test_wrap_send_overwrite_warning_in_result(monkeypatch):
     wrapped = wrap_send(fake_send, mw)
     # First write primes dead-write tracking; second write with different value → OVERWRITE
     # (different value means different hash → RETRY not triggered, OVERWRITE is)
-    await wrapped("set_property", {"path": "/A", "component": "C", "prop": "hp", "value": "100"})
-    result = await wrapped("set_property", {"path": "/A", "component": "C", "prop": "hp", "value": "200"})
+    await wrapped("set_component_property", {"path": "/A", "component": "C", "prop": "hp", "value": "100"})
+    result = await wrapped("set_component_property", {"path": "/A", "component": "C", "prop": "hp", "value": "200"})
 
     assert "OVERWRITE" in result, f"Expected OVERWRITE in result, got: {result!r}"
 
@@ -177,7 +177,7 @@ async def test_wrap_send_overwrite_warning_in_result(monkeypatch):
 # ── PY6.test.5: reroute + session reset through wrapped() ─────────────────────
 
 async def test_wrap_send_reroute_clears_after_session_reset(monkeypatch):
-    """Play mode routes set_property→set_runtime_property; reset_session restores edit mode."""
+    """Play mode routes set_component_property→set_runtime_property; reset_session restores edit mode."""
     monkeypatch.setenv("UNITY_MCP_VALIDATE", "0")
     monkeypatch.setenv("UNITY_MCP_REFLECT", "0")
     monkeypatch.setenv("UNITY_MCP_PREFETCH_CACHE", "0")
@@ -196,13 +196,13 @@ async def test_wrap_send_reroute_clears_after_session_reset(monkeypatch):
 
     # Play mode — should reroute to set_runtime_property
     mw.is_playing = True
-    await wrapped("set_property", {"path": "/P", "prop": "x", "value": "1"})
+    await wrapped("set_component_property", {"path": "/P", "prop": "x", "value": "1"})
     assert bridge_calls[-1] == "set_runtime_property", f"Expected set_runtime_property, got {bridge_calls}"
 
     # Reset session → edit mode restored
     mw.reset_session()
-    await wrapped("set_property", {"path": "/P", "prop": "x", "value": "1"})
-    assert bridge_calls[-1] == "set_property", f"Expected set_property after reset, got {bridge_calls}"
+    await wrapped("set_component_property", {"path": "/P", "prop": "x", "value": "1"})
+    assert bridge_calls[-1] == "set_component_property", f"Expected set_component_property after reset, got {bridge_calls}"
 
 
 # ── X5.cross.4: reconnect → reset_session → wrap_send resumes ─────────────────
@@ -226,9 +226,9 @@ async def test_wrap_send_resumes_after_reconnect(monkeypatch):
     wrapped = wrap_send(fake_send, mw)
 
     # First call: primes retry cache
-    await wrapped("set_property", {"path": "/X", "prop": "v", "value": "1"})
+    await wrapped("set_component_property", {"path": "/X", "prop": "v", "value": "1"})
     # Second identical call: retry-blocked (no bridge call)
-    result2 = await wrapped("set_property", {"path": "/X", "prop": "v", "value": "1"})
+    result2 = await wrapped("set_component_property", {"path": "/X", "prop": "v", "value": "1"})
     assert "RETRY" in result2, f"Expected RETRY block, got: {result2!r}"
 
     bridge_before = len(bridge_calls)
@@ -237,5 +237,5 @@ async def test_wrap_send_resumes_after_reconnect(monkeypatch):
     mw.reset_session()
 
     # Third identical call must reach bridge
-    await wrapped("set_property", {"path": "/X", "prop": "v", "value": "1"})
+    await wrapped("set_component_property", {"path": "/X", "prop": "v", "value": "1"})
     assert len(bridge_calls) > bridge_before, "Expected bridge call after reset_session"

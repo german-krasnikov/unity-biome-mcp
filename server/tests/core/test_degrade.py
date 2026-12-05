@@ -175,7 +175,7 @@ async def test_reflect_skipped_on_degraded_output(monkeypatch):
     wrapped = wrap_send(mock_send)
 
     with patch("unity_mcp.reflect.reflect", reflect_mock):
-        result = await wrapped("set_property", {"path": "/A", "component": "C", "prop": "x", "value": "1"})
+        result = await wrapped("set_component_property", {"path": "/A", "component": "C", "prop": "x", "value": "1"})
 
     # reflect must NOT have been called because result starts with [DEGRADED:
     reflect_mock.assert_not_called()

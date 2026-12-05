@@ -264,7 +264,7 @@ The playtest DSL now supports EditMode execution through the `# @needs editmode`
 ## Policy Vector Tests (PR-04)
 
 The C# and Python policy-vector tests cover command read/write, batch eligibility, retry-safety,
-and metadata classification for 5 representative commands (e.g., `set_property`,
+and metadata classification for 5 representative commands (e.g., `set_component_property`,
 `get_component`, `run_playtest`). Each command's registration site declares
 `MutatingArgsPolicy` delegate (for argument-aware classification) and `NotBatchable`
 bool. Vectors validate parity between:
@@ -441,7 +441,7 @@ Test organization is data-driven via two canonical JSON files:
 2. Every lane filter field references a known taxonomy dimension
 3. Every `.playtest` `@needs` value has a matching taxonomy-map dimension
 
-**Python test-lane directory convention:** Python tests live in topic subdirectories under `server/tests/` (for example `bridge/`, `tools/`, `live/`, `wire/`, `mutation/`); no test file sits at the `server/tests/` root. Each test file carries its own marker set. The lane filter configuration generates pytest `-m` expressions that CI lanes use to select tests at runtime.
+**Python test-lane directory convention:** Python tests live in topic subdirectories under `server/tests/` (for example `bridge/`, `tools/`, `live/`, `wire/`, `mutation/`); place new tests in the relevant topic directory. Some legacy or cross-cutting tests, such as `server/tests/test_core_adapters.py`, live at the `server/tests/` root. Each test file carries its own marker set. The lane filter configuration generates pytest `-m` expressions that CI lanes use to select tests at runtime.
 
 ## Why No C# .suite Driver
 
@@ -513,9 +513,10 @@ python scripts/run_ab_reload_identity.py \
   --receipt /tmp/ab-reload-receipt.json --confirm-disposable-worker
 ```
 `--port-a`/`--port-b` default to 9620/9630. Run twice in a row for evidence
-parity with the other durable lanes. Receipts from the qualifying run live in
-`Plans/Reviews/n3-ab-reload-2026-09-08/run{1,2}-receipt.json`, validated by
-`scripts/gauntlet/ab_reload_receipt.py::validate_receipt`.
+parity with the other durable lanes. The September 8, 2026 qualification
+receipts were internal and are not published in this repository. For fresh
+evidence, use the invocation above and the checked-in
+[`validate_receipt` implementation](../scripts/gauntlet/ab_reload_receipt.py).
 
 ## Documentation and Skill Checks
 

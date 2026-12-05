@@ -1,6 +1,6 @@
 {
   "schema_version": 2,
-  "catalog_version": "1.0.2",
+  "catalog_version": "1.0.3",
   "scope": "builtin",
   "owner": null,
   "contracts": [
@@ -56,7 +56,7 @@
       ],
       "retry": "reconcile",
       "arguments": {
-        "action": "list",
+        "action": "get",
         "path": "/Main",
         "Camera": ""
       },
@@ -91,7 +91,7 @@
       ],
       "retry": "reconcile",
       "arguments": {
-        "action": "list"
+        "action": "find"
       },
       "preconditions": {
         "connected": true
@@ -162,22 +162,6 @@
       "forbidden_success_patterns": []
     },
     {
-      "id": "route.batch",
-      "action": "batch",
-      "effects": [
-        "unity_persistent"
-      ],
-      "retry": "reconcile",
-      "arguments": {
-        "commands": "get_status"
-      },
-      "preconditions": {
-        "connected": true
-      },
-      "expect_error": false,
-      "forbidden_success_patterns": []
-    },
-    {
       "id": "route.cancel_test_run",
       "action": "cancel_test_run",
       "effects": [
@@ -238,8 +222,8 @@
       "forbidden_success_patterns": []
     },
     {
-      "id": "route.create_object",
-      "action": "create_object",
+      "id": "route.create_node",
+      "action": "create_node",
       "effects": [
         "unity_persistent"
       ],
@@ -271,14 +255,30 @@
       "forbidden_success_patterns": []
     },
     {
-      "id": "route.delete_object",
-      "action": "delete_object",
+      "id": "route.delete_node",
+      "action": "delete_node",
       "effects": [
         "unity_persistent"
       ],
       "retry": "reconcile",
       "arguments": {
         "path": "/__seam_nonexistent"
+      },
+      "preconditions": {
+        "connected": true
+      },
+      "expect_error": false,
+      "forbidden_success_patterns": []
+    },
+    {
+      "id": "route.describe_node",
+      "action": "describe_node",
+      "effects": [
+        "pure_read"
+      ],
+      "retry": "blind_safe",
+      "arguments": {
+        "id": "999999999"
       },
       "preconditions": {
         "connected": true
@@ -308,7 +308,23 @@
       ],
       "retry": "reconcile",
       "arguments": {
-        "action": "status"
+        "action": "state"
+      },
+      "preconditions": {
+        "connected": true
+      },
+      "expect_error": false,
+      "forbidden_success_patterns": []
+    },
+    {
+      "id": "route.execute_batch",
+      "action": "execute_batch",
+      "effects": [
+        "unity_persistent"
+      ],
+      "retry": "reconcile",
+      "arguments": {
+        "commands": "get_status"
       },
       "preconditions": {
         "connected": true
@@ -345,8 +361,8 @@
       "forbidden_success_patterns": []
     },
     {
-      "id": "route.find_objects",
-      "action": "find_objects",
+      "id": "route.find_nodes",
+      "action": "find_nodes",
       "effects": [
         "pure_read"
       ],
@@ -434,24 +450,8 @@
       "forbidden_success_patterns": []
     },
     {
-      "id": "route.get_components_list",
-      "action": "get_components_list",
-      "effects": [
-        "pure_read"
-      ],
-      "retry": "blind_safe",
-      "arguments": {
-        "id": "999999999"
-      },
-      "preconditions": {
-        "connected": true
-      },
-      "expect_error": false,
-      "forbidden_success_patterns": []
-    },
-    {
-      "id": "route.get_console",
-      "action": "get_console",
+      "id": "route.get_console_logs",
+      "action": "get_console_logs",
       "effects": [
         "pure_read"
       ],
@@ -478,22 +478,6 @@
       "forbidden_success_patterns": []
     },
     {
-      "id": "route.get_hierarchy",
-      "action": "get_hierarchy",
-      "effects": [
-        "pure_read"
-      ],
-      "retry": "blind_safe",
-      "arguments": {
-        "depth": "1"
-      },
-      "preconditions": {
-        "connected": true
-      },
-      "expect_error": false,
-      "forbidden_success_patterns": []
-    },
-    {
       "id": "route.get_memory",
       "action": "get_memory",
       "effects": [
@@ -508,14 +492,14 @@
       "forbidden_success_patterns": []
     },
     {
-      "id": "route.get_object_detail",
-      "action": "get_object_detail",
+      "id": "route.get_scene_tree",
+      "action": "get_scene_tree",
       "effects": [
         "pure_read"
       ],
       "retry": "blind_safe",
       "arguments": {
-        "id": "999999999"
+        "depth": "1"
       },
       "preconditions": {
         "connected": true
@@ -753,6 +737,22 @@
       "forbidden_success_patterns": []
     },
     {
+      "id": "route.list_components",
+      "action": "list_components",
+      "effects": [
+        "pure_read"
+      ],
+      "retry": "blind_safe",
+      "arguments": {
+        "id": "999999999"
+      },
+      "preconditions": {
+        "connected": true
+      },
+      "expect_error": false,
+      "forbidden_success_patterns": []
+    },
+    {
       "id": "route.list_events",
       "action": "list_events",
       "effects": [
@@ -904,7 +904,7 @@
       ],
       "retry": "reconcile",
       "arguments": {
-        "action": "list"
+        "action": "save"
       },
       "preconditions": {
         "connected": true
@@ -980,8 +980,8 @@
       "forbidden_success_patterns": []
     },
     {
-      "id": "route.rename_object",
-      "action": "rename_object",
+      "id": "route.rename_node",
+      "action": "rename_node",
       "effects": [
         "unity_persistent"
       ],
@@ -1004,6 +1004,23 @@
       ],
       "retry": "blind_safe",
       "arguments": {},
+      "preconditions": {
+        "connected": true
+      },
+      "expect_error": false,
+      "forbidden_success_patterns": []
+    },
+    {
+      "id": "route.reparent_node",
+      "action": "reparent_node",
+      "effects": [
+        "unity_persistent"
+      ],
+      "retry": "reconcile",
+      "arguments": {
+        "path": "/__seam_nonexistent",
+        "parent": "/"
+      },
       "preconditions": {
         "connected": true
       },
@@ -1076,7 +1093,7 @@
       ],
       "retry": "reconcile",
       "arguments": {
-        "action": "get"
+        "action": "list"
       },
       "preconditions": {
         "connected": true
@@ -1136,7 +1153,7 @@
       ],
       "retry": "reconcile",
       "arguments": {
-        "action": "list"
+        "action": "list_types"
       },
       "preconditions": {
         "connected": true
@@ -1196,42 +1213,8 @@
       "forbidden_success_patterns": []
     },
     {
-      "id": "route.set_material",
-      "action": "set_material",
-      "effects": [
-        "unity_persistent"
-      ],
-      "retry": "reconcile",
-      "arguments": {
-        "path": "/__seam_nonexistent",
-        "color": "#FFFFFF"
-      },
-      "preconditions": {
-        "connected": true
-      },
-      "expect_error": false,
-      "forbidden_success_patterns": []
-    },
-    {
-      "id": "route.set_parent",
-      "action": "set_parent",
-      "effects": [
-        "unity_persistent"
-      ],
-      "retry": "reconcile",
-      "arguments": {
-        "path": "/__seam_nonexistent",
-        "parent": "/"
-      },
-      "preconditions": {
-        "connected": true
-      },
-      "expect_error": false,
-      "forbidden_success_patterns": []
-    },
-    {
-      "id": "route.set_property",
-      "action": "set_property",
+      "id": "route.set_component_property",
+      "action": "set_component_property",
       "effects": [
         "unity_persistent"
       ],
@@ -1241,6 +1224,23 @@
         "component": "Transform",
         "prop": "m_LocalPosition",
         "value": "0,0,0"
+      },
+      "preconditions": {
+        "connected": true
+      },
+      "expect_error": false,
+      "forbidden_success_patterns": []
+    },
+    {
+      "id": "route.set_material",
+      "action": "set_material",
+      "effects": [
+        "unity_persistent"
+      ],
+      "retry": "reconcile",
+      "arguments": {
+        "path": "/__seam_nonexistent",
+        "color": "#FFFFFF"
       },
       "preconditions": {
         "connected": true
@@ -1397,8 +1397,8 @@
       "forbidden_success_patterns": []
     },
     {
-      "id": "route.undo_last",
-      "action": "undo_last",
+      "id": "route.undo",
+      "action": "undo",
       "effects": [
         "observer_state"
       ],
@@ -1491,8 +1491,8 @@
       "forbidden_success_patterns": []
     },
     {
-      "id": "rt.create-object.hierarchy",
-      "action": "create_object",
+      "id": "rt.create-node.hierarchy",
+      "action": "create_node",
       "effects": [
         "unity_persistent"
       ],
@@ -1507,8 +1507,8 @@
       "forbidden_success_patterns": []
     },
     {
-      "id": "rt.delete-object.hierarchy-absent",
-      "action": "delete_object",
+      "id": "rt.delete-node.hierarchy-absent",
+      "action": "delete_node",
       "effects": [
         "unity_persistent"
       ],
@@ -1541,8 +1541,8 @@
       "forbidden_success_patterns": []
     },
     {
-      "id": "rt.rename-object.hierarchy",
-      "action": "rename_object",
+      "id": "rt.rename-node.hierarchy",
+      "action": "rename_node",
       "effects": [
         "unity_persistent"
       ],
@@ -1550,6 +1550,23 @@
       "arguments": {
         "path": "/__seam-ns_rt_old",
         "name": "__seam-ns_rt_new"
+      },
+      "preconditions": {
+        "connected": true
+      },
+      "expect_error": false,
+      "forbidden_success_patterns": []
+    },
+    {
+      "id": "rt.reparent-node.hierarchy-nesting",
+      "action": "reparent_node",
+      "effects": [
+        "unity_persistent"
+      ],
+      "retry": "reconcile",
+      "arguments": {
+        "path": "/__seam-ns_rt_child",
+        "parent": "/__seam-ns_rt_parent"
       },
       "preconditions": {
         "connected": true
@@ -1575,15 +1592,17 @@
       "forbidden_success_patterns": []
     },
     {
-      "id": "rt.set-parent.hierarchy-nesting",
-      "action": "set_parent",
+      "id": "rt.set-component-property.get-component",
+      "action": "set_component_property",
       "effects": [
         "unity_persistent"
       ],
       "retry": "reconcile",
       "arguments": {
-        "path": "/__seam-ns_rt_child",
-        "parent": "/__seam-ns_rt_parent"
+        "path": "/__seam-ns_rt_prop",
+        "component": "Transform",
+        "prop": "m_LocalPosition",
+        "value": "3,5,7"
       },
       "preconditions": {
         "connected": true
@@ -1603,25 +1622,6 @@
         "component": "Transform",
         "prop": "m_LocalPosition.x",
         "delta": "5"
-      },
-      "preconditions": {
-        "connected": true
-      },
-      "expect_error": false,
-      "forbidden_success_patterns": []
-    },
-    {
-      "id": "rt.set-property.get-component",
-      "action": "set_property",
-      "effects": [
-        "unity_persistent"
-      ],
-      "retry": "reconcile",
-      "arguments": {
-        "path": "/__seam-ns_rt_prop",
-        "component": "Transform",
-        "prop": "m_LocalPosition",
-        "value": "3,5,7"
       },
       "preconditions": {
         "connected": true

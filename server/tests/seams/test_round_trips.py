@@ -19,21 +19,21 @@ pytestmark = [pytest.mark.live, pytest.mark.conformance, pytest.mark.asyncio(loo
 # check_fn(resp, ns) -> bool — True = pass, False = fail
 ROUND_TRIP_CASES = [
     pytest.param(
-        "create_object",
+        "create_node",
         {"name": "{ns}_rt_create"},
-        "get_hierarchy",
+        "get_scene_tree",
         {"depth": "1"},
         lambda resp, ns: (ns + "_rt_create") in resp.get("data", ""),
-        id="create_object→hierarchy",
+        id="create_node→hierarchy",
     ),
     pytest.param(
-        "set_property",
+        "set_component_property",
         {"path": "/{ns}_rt_prop", "component": "Transform",
          "prop": "m_LocalPosition", "value": "3,5,7"},
         "get_component",
         {"path": "/{ns}_rt_prop", "type": "Transform"},
         lambda resp, ns: all(v in resp.get("data", "") for v in ["3", "5", "7"]),
-        id="set_property→get_component",
+        id="set_component_property→get_component",
     ),
     pytest.param(
         "manage_component",
@@ -46,7 +46,7 @@ ROUND_TRIP_CASES = [
     pytest.param(
         "set_active",
         {"path": "/{ns}_rt_active", "active": "false"},
-        "get_hierarchy",
+        "get_scene_tree",
         {"depth": "1"},
         lambda resp, ns: any(
             (ns + "_rt_active") in line and line.rstrip().endswith("!")
@@ -55,28 +55,28 @@ ROUND_TRIP_CASES = [
         id="set_active_false→hierarchy_inactive_marker",
     ),
     pytest.param(
-        "delete_object",
+        "delete_node",
         {"path": "/{ns}_rt_del"},
-        "get_hierarchy",
+        "get_scene_tree",
         {"depth": "1"},
         lambda resp, ns: (ns + "_rt_del") not in resp.get("data", ""),
-        id="delete_object→hierarchy_absent",
+        id="delete_node→hierarchy_absent",
     ),
     pytest.param(
-        "set_parent",
+        "reparent_node",
         {"path": "/{ns}_rt_child", "parent": "/{ns}_rt_parent"},
-        "get_hierarchy",
+        "get_scene_tree",
         {"depth": "2"},
         lambda resp, ns: (ns + "_rt_child") in resp.get("data", ""),
-        id="set_parent→hierarchy_nesting",
+        id="reparent_node→hierarchy_nesting",
     ),
     pytest.param(
-        "rename_object",
+        "rename_node",
         {"path": "/{ns}_rt_old", "name": "{ns}_rt_new"},
-        "get_hierarchy",
+        "get_scene_tree",
         {"depth": "1"},
         lambda resp, ns: (ns + "_rt_new") in resp.get("data", ""),
-        id="rename_object→hierarchy",
+        id="rename_node→hierarchy",
     ),
     pytest.param(
         "set_property_delta",
@@ -91,8 +91,8 @@ ROUND_TRIP_CASES = [
 
 # Commands that need a pre-existing object at their 'path' argument
 _NEEDS_PATH = frozenset({
-    "set_property", "manage_component", "set_active", "delete_object",
-    "rename_object", "set_property_delta",
+    "set_component_property", "manage_component", "set_active", "delete_node",
+    "rename_node", "set_property_delta",
 })
 
 
@@ -100,22 +100,22 @@ async def _setup_prerequisites(bridge, worker, mutate_cmd: str, mutate_args: dic
     """Create objects required before the mutation runs.
 
     Rules:
-    - set_parent: create both 'path' and 'parent' objects
+    - reparent_node: create both 'path' and 'parent' objects
     - _NEEDS_PATH commands: create the 'path' object
-    - create_object, scene_environment: no prereqs needed
+    - create_node, scene_environment: no prereqs needed
     """
-    if mutate_cmd == "set_parent":
+    if mutate_cmd == "reparent_node":
         for key in ("path", "parent"):
             path = mutate_args.get(key, "")
             if path:
                 name = path.lstrip("/").split("/")[0]
-                await bridge.send("create_object", {"name": name})
+                await bridge.send("create_node", {"name": name})
 
     elif mutate_cmd in _NEEDS_PATH:
         path = mutate_args.get("path", "")
         if path:
             name = path.lstrip("/").split("/")[0]
-            await bridge.send("create_object", {"name": name})
+            await bridge.send("create_node", {"name": name})
 
 
 @pytest.mark.parametrize(

@@ -71,7 +71,7 @@ def test_speculation_records_miss():
     from unity_mcp.metrics import METRICS
     layer = SpeculativeLayer(send_fn=AsyncMock(), enabled=True)
     layer._last_prediction = "get_component"
-    layer.record_actual_next("get_console")
+    layer.record_actual_next("get_console_logs")
     assert METRICS.snapshot()["counters"]["speculation.miss"] == 1
     assert METRICS.snapshot()["counters"].get("speculation.hit", 0) == 0
 
@@ -135,7 +135,7 @@ async def test_get_metrics_tool_reset_clears():
 
 
 async def test_get_metrics_reset_blocked_in_read_only(monkeypatch):
-    from mcp.server.mcpserver.exceptions import ToolError
+    from fastmcp.exceptions import ToolError
     from unity_mcp.metrics import METRICS
     from unity_mcp.tools.metrics_tool import get_metrics
 

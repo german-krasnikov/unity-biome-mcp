@@ -36,19 +36,19 @@ def test_decide_leaves_timeout_delivery_safety_to_bridge():
 
 
 def test_decide_allows_safe_command_on_timeout():
-    policy = _make_policy(is_retry_safe=lambda cmd: cmd == "get_console")
+    policy = _make_policy(is_retry_safe=lambda cmd: cmd == "get_console_logs")
     do_retry, _, _ = policy.decide(
         asyncio.TimeoutError(), attempt=0,
-        session_deadline=time.monotonic() + 60, cmd="get_console")
+        session_deadline=time.monotonic() + 60, cmd="get_console_logs")
     assert do_retry is True
 
 
 def test_allow_hint_retry_delegates_to_is_retry_safe():
     """The hint path and UnityBridge SENT gate use the same annotation-derived
     predicate, so a second response path cannot invent retry safety."""
-    policy = _make_policy(is_retry_safe=lambda cmd: cmd == "get_hierarchy")
-    assert policy.allow_hint_retry("get_hierarchy") is True
-    assert policy.allow_hint_retry("create_object") is False
+    policy = _make_policy(is_retry_safe=lambda cmd: cmd == "get_scene_tree")
+    assert policy.allow_hint_retry("get_scene_tree") is True
+    assert policy.allow_hint_retry("create_node") is False
 
 
 def test_decide_does_not_mark_reload_tracker_on_domain_reload_error():

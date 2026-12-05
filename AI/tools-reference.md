@@ -130,7 +130,7 @@ When changing a signature, update tests that cover:
 ## Batch Surface
 
 `direct_only=True` is the sole metadata source for typed tools that cannot be
-embedded in `batch`. `gating._DIRECT_ONLY`, the Python batch guard, and the
+embedded in `execute_batch`. `gating._DIRECT_ONLY`, the Python batch guard, and the
 structured discovery output derive from it.
 
 Do not paste the direct-only roster into authored docs. Ask structured discovery
@@ -157,9 +157,9 @@ test suite rather than comparing two naive name sets.
 Run the focused checks from `server/`:
 
 ```bash
-uv run pytest tests/test_toolspec_v2_parity.py tests/test_surface_parity.py \
-  tests/test_registration_parity.py tests/test_catalog.py \
-  tests/test_deferred_schema.py tests/test_schema_parity.py -q
+uv run pytest tests/boundary/test_toolspec_v2_parity.py tests/boundary/test_surface_parity.py \
+  tests/boundary/test_registration_parity.py tests/dsl/test_catalog.py \
+  tests/dsl/test_deferred_schema.py tests/boundary/test_schema_parity.py -q
 ```
 
 ## Change Checklist

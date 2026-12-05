@@ -14,6 +14,8 @@ _tool_binding_restore fixture -- which derives what to restore from each
 module's register() signature -- never touches it; this fixture's _send
 restore (and sync_module.py's _default) stay hand-rolled for that reason.
 """
+
+from helpers import registered_tools, registered_tools_async
 import asyncio
 from unittest.mock import AsyncMock, patch
 
@@ -38,7 +40,7 @@ def _plain_args(**kwargs) -> dict:
 
 def _clean_send(tag: str):
     """Fast will_compile=false round trip: enough to prove which instance's
-    send a sync_unity() call actually reached, without depending on
+    send a sync_compilation() call actually reached, without depending on
     test_sync.py's autouse fixtures (this file patches editor_log itself)."""
     async def _send(cmd: str, args: dict | None = None, **kwargs):
         if cmd == "sync_status":
@@ -114,10 +116,10 @@ async def test_sync_module_instances_bind_send_independently():
     host_a = CompactMCP("test_sync_module_host_a")
     send_a = _clean_send("a")
     mod_a = register(host_a, send_a, _plain_args)
-    assert "sync_unity" in host_a._tool_manager._tools
-    assert host_a._tool_manager._tools["sync_unity"].fn.__self__ is mod_a
+    assert "sync_compilation" in (await registered_tools_async(host_a))
+    assert (await registered_tools_async(host_a))["sync_compilation"].fn.__self__ is mod_a
 
-    result_a1 = await mod_a.sync_unity()
+    result_a1 = await mod_a.sync_compilation()
     assert "sync clean" in result_a1
     send_a.assert_awaited()
 
@@ -129,7 +131,7 @@ async def test_sync_module_instances_bind_send_independently():
     assert mod_b._send is send_b
 
     send_a.reset_mock()
-    result_b1 = await mod_b.sync_unity()
+    result_b1 = await mod_b.sync_compilation()
     assert "sync clean" in result_b1
     send_b.assert_awaited()
     send_a.assert_not_awaited()
@@ -137,7 +139,7 @@ async def test_sync_module_instances_bind_send_independently():
     # Late registration of B must not rebind A.
     send_a.reset_mock()
     send_b.reset_mock()
-    result_a2 = await mod_a.sync_unity()
+    result_a2 = await mod_a.sync_compilation()
     assert "sync clean" in result_a2
     send_a.assert_awaited()
     send_b.assert_not_awaited()
@@ -154,7 +156,7 @@ async def test_negative_control_cross_instance_binding_leaks_to_wrong_send():
     mod_b = SyncModule(send_b, _plain_args)
     mod_a._send = mod_b._send  # simulate the leak
 
-    await mod_a.sync_unity()
+    await mod_a.sync_compilation()
 
     send_a.assert_not_awaited()
     send_b.assert_awaited()
@@ -179,7 +181,7 @@ def test_register_called_twice_returns_independently_bound_modules():
 def _interleaving_send(tag: str):
     """Same will_compile=false fast path as _clean_send, but the 'sync' and
     'sync_status' branches each yield via `await asyncio.sleep(0)` -- so two
-    concurrent sync_unity() calls under asyncio.gather actually interleave
+    concurrent sync_compilation() calls under asyncio.gather actually interleave
     at the bytecode level (A dispatches sync_status, suspends; B dispatches
     sync_status, suspends; A resumes and dispatches 'sync'; ...) instead of
     running sequentially to completion before the other ever starts."""
@@ -208,9 +210,9 @@ async def test_interleaved_instances_keep_their_own_send():
     asyncio.sleep(0)) must not let two SyncModule instances' wire calls cross
     over.
 
-    RED on the pre-refactor rebind design: SyncModule.sync_unity used to do
+    RED on the pre-refactor rebind design: SyncModule.sync_compilation used to do
     `sync._send = self._send` (a shared tools.sync module global) immediately
-    before delegating to sync.sync_unity(). Under sequential (non-interleaved)
+    before delegating to sync.sync_compilation(). Under sequential (non-interleaved)
     calls that race never showed up -- but under real interleaving, instance
     B's synchronous rebind of the shared global runs while instance A is
     suspended inside its own 'sync_status' send, so when A resumes and reads
@@ -225,7 +227,7 @@ async def test_interleaved_instances_keep_their_own_send():
     mod_a = SyncModule(send_a, _plain_args)
     mod_b = SyncModule(send_b, _plain_args)
 
-    result_a, result_b = await asyncio.gather(mod_a.sync_unity(), mod_b.sync_unity())
+    result_a, result_b = await asyncio.gather(mod_a.sync_compilation(), mod_b.sync_compilation())
 
     assert "sync clean" in result_a
     assert "sync clean" in result_b
@@ -245,10 +247,10 @@ async def test_interleaved_instances_keep_their_own_send():
 def test_sync_module_owned_and_consumed_listed_separately():
     """The module declares owned public->wire names and consumed
     dependencies as distinct data (not just prose); _SPEC_OWNERS routes
-    sync_unity to 'catalog' (S0 9/11: its ToolSpec kwargs moved from the
+    sync_compilation to 'catalog' (S0 9/11: its ToolSpec kwargs moved from the
     retired sync_spec.SPEC_KWARGS pilot into dsl/tools.biome, merged by
     tool_specs.py's generic catalog loop); consumed names are never owned."""
-    owned_wire = set(sync_module.OWNED_WIRE_COMMANDS["sync_unity"])
+    owned_wire = set(sync_module.OWNED_WIRE_COMMANDS["sync_compilation"])
     consumed = sync_module.CONSUMED_DEPENDENCIES
 
     assert owned_wire == {"sync", "sync_status"}
@@ -257,31 +259,31 @@ def test_sync_module_owned_and_consumed_listed_separately():
     assert "warm_type_cache" in consumed
     assert "force_refresh" in consumed  # C# Reload/recovery owns it; Sync only consumes it
 
-    assert _SPEC_OWNERS["sync_unity"] == "catalog"
+    assert _SPEC_OWNERS["sync_compilation"] == "catalog"
 
 
 def test_negative_control_wrong_owner_mapping_fails_ownership_check(monkeypatch):
     """Proves the ownership assertion above is load-bearing: corrupt
-    _SPEC_OWNERS['sync_unity'] to a different owner and confirm the same
+    _SPEC_OWNERS['sync_compilation'] to a different owner and confirm the same
     check now fails."""
-    monkeypatch.setitem(_SPEC_OWNERS, "sync_unity", "watch")
+    monkeypatch.setitem(_SPEC_OWNERS, "sync_compilation", "watch")
     with pytest.raises(AssertionError):
-        assert _SPEC_OWNERS["sync_unity"] == "catalog"
+        assert _SPEC_OWNERS["sync_compilation"] == "catalog"
 
 
 # ── Production route (checkbox 3) ────────────────────────────────────────
 
 def test_production_sync_unity_route_uses_module_instance():
-    """server.py's register_all() -> tool_specs build produces a sync_unity
+    """server.py's register_all() -> tool_specs build produces a sync_compilation
     tool whose handler is a SyncModule instance's bound method, not the
     module-level legacy compat adapter."""
     from unity_mcp.server import mcp as production_mcp
 
-    tool = production_mcp._tool_manager._tools["sync_unity"]
+    tool = registered_tools(production_mcp)["sync_compilation"]
     handler = tool.fn
 
     assert getattr(handler, "__self__", None) is not None
     assert isinstance(handler.__self__, SyncModule)
-    assert handler.__func__ is SyncModule.sync_unity
-    assert handler is not sync_module.sync_unity
+    assert handler.__func__ is SyncModule.sync_compilation
+    assert handler is not sync_module.sync_compilation
     assert handler.__self__ is sync_module._default

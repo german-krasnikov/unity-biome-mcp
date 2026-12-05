@@ -139,10 +139,10 @@ async def owned_canary(mutation_sdk):
     info = install_canary(project)
     object_created = False
     try:
-        result = await mutation_sdk.sync_unity(timeout=120)
+        result = await mutation_sdk.sync_compilation(timeout=120)
         if result != "sync clean":
             raise RuntimeError(f"owned_canary install did not compile clean: {result!r}")
-        await mutation_sdk.create_object(name=info["object_name"], components="BuildReadinessCanaryProbe")
+        await mutation_sdk.create_node(name=info["object_name"], components="BuildReadinessCanaryProbe")
         object_created = True
         # Edit-mode run_playtest refuses any dirty loaded scene; never save/discard the
         # canary object away -- just clear the transient flag it set (see comment above).
@@ -150,12 +150,12 @@ async def owned_canary(mutation_sdk):
         yield {**info, "instance_id": None}
     finally:
         if object_created:
-            await mutation_sdk.delete_object(path=info["object_path"])
-            # delete_object dirties the scene again; never save/discard it away --
+            await mutation_sdk.delete_node(path=info["object_path"])
+            # delete_node dirties the scene again; never save/discard it away --
             # clear the transient flag the same way setup did, so GridTest is not
             # left dirty for other lanes' RefuseIfDirty/_ensure_gridtest_scene checks.
             await mutation_sdk.execute_code(code=CLEAR_SCENE_DIRTINESS_CODE)
         remove_canary(project, info)
-        teardown = await mutation_sdk.sync_unity(timeout=120)
+        teardown = await mutation_sdk.sync_compilation(timeout=120)
         if teardown not in ("sync clean", "sync clean (no compile needed)"):
             raise RuntimeError(f"owned_canary teardown did not compile clean: {teardown!r}")

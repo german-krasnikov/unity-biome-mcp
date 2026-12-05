@@ -16,7 +16,7 @@ async def test_haiku_scheduled_on_passthrough(monkeypatch):
     huge_text = "/Player\n" * 200  # 1600+ chars, no other paths to filter
 
     # Trigger _maybe_distill — heuristic will passthrough (no other content to drop)
-    result = await mw._maybe_distill("get_hierarchy", {}, huge_text)
+    result = await mw._maybe_distill("get_scene_tree", {}, huge_text)
 
     # Result is passthrough (heuristic ineffective)
     assert result == huge_text
@@ -33,14 +33,14 @@ async def test_haiku_cache_hit_on_repeat(monkeypatch):
     mw._recent_focus.append("/Player")
 
     # Pre-populate cache — path_key for args={} is json.dumps({}) = "{}"
-    cache_key = ("get_hierarchy", "{}", ("/Player",))
+    cache_key = ("get_scene_tree", "{}", ("/Player",))
     mw._distill_cache[cache_key] = "DISTILLED CONTENT"
 
     # Force distiller init (without sampling)
     from unity_mcp.distiller import ResponseDistiller
     mw._distiller = ResponseDistiller(sampling=None)
 
-    result = await mw._maybe_distill("get_hierarchy", {}, "x" * 2000)
+    result = await mw._maybe_distill("get_scene_tree", {}, "x" * 2000)
 
     assert "DISTILLED CONTENT" in result
     assert "[DISTILLED haiku-cached;" in result
@@ -56,7 +56,7 @@ async def test_haiku_disabled_when_sampling_none(monkeypatch):
 
     # Force lazy init by calling once
     huge_text = "/Player\n" * 200
-    await mw._maybe_distill("get_hierarchy", {}, huge_text)
+    await mw._maybe_distill("get_scene_tree", {}, huge_text)
 
     # _distiller should be created with sampling=None
     assert mw._distiller is not None
@@ -90,9 +90,9 @@ async def test_haiku_in_flight_dedup(monkeypatch):
 
     # Fire 3 concurrent calls
     results = await asyncio.gather(
-        mw._maybe_distill("get_hierarchy", {}, huge_text),
-        mw._maybe_distill("get_hierarchy", {}, huge_text),
-        mw._maybe_distill("get_hierarchy", {}, huge_text),
+        mw._maybe_distill("get_scene_tree", {}, huge_text),
+        mw._maybe_distill("get_scene_tree", {}, huge_text),
+        mw._maybe_distill("get_scene_tree", {}, huge_text),
     )
 
     # Wait for any in-flight tasks

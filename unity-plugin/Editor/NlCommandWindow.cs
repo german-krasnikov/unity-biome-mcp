@@ -171,9 +171,7 @@ namespace UnityMCP.Editor
             {
                 if (string.IsNullOrWhiteSpace(line)) continue;
                 var label = new Label(line);
-                bool valid = !line.TrimStart().StartsWith("LOG # UNPARSED");
-                try { if (valid) PlaytestParser.Parse(line); }
-                catch (Exception) { valid = false; }
+                bool valid = GetLineStatus(line) == LineStatus.Valid;
                 label.AddToClassList(valid ? "nl-preview-line--valid" : "nl-preview-line--invalid");
                 _previewContainer?.Add(label);
             }
@@ -193,7 +191,7 @@ namespace UnityMCP.Editor
             foreach (var line in dsl.Split('\n'))
             {
                 if (string.IsNullOrWhiteSpace(line)) continue;
-                if (!line.TrimStart().StartsWith("LOG # UNPARSED")) return true;
+                if (GetLineStatus(line) == LineStatus.Valid) return true;
             }
             return false;
         }
@@ -222,7 +220,8 @@ namespace UnityMCP.Editor
                 try
                 {
                     var parsed = PlaytestParser.Parse(line);
-                    foreach (var p in parsed) result.Add(PlaytestDslExporter.FromParsed(p));
+                    if (!PlaytestMcpPolicy.HasRetiredCommand(parsed))
+                        foreach (var p in parsed) result.Add(PlaytestDslExporter.FromParsed(p));
                 }
                 catch (Exception) { /* skip invalid lines */ }
             }
@@ -235,7 +234,11 @@ namespace UnityMCP.Editor
                 return LineStatus.Valid;
             if (line.TrimStart().StartsWith("LOG # UNPARSED"))
                 return LineStatus.UnparsedIntent;
-            try { PlaytestParser.Parse(line); return LineStatus.Valid; }
+            try
+            {
+                return PlaytestMcpPolicy.HasRetiredCommand(PlaytestParser.Parse(line))
+                    ? LineStatus.Invalid : LineStatus.Valid;
+            }
             catch { return LineStatus.Invalid; }
         }
 

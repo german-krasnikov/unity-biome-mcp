@@ -17,7 +17,7 @@ from unittest.mock import AsyncMock, MagicMock
 
 from unity_mcp.tools import gating, tool_specs
 
-_CORE_WITNESSES = ("create_object", "get_component", "get_hierarchy", "set_property", "get_console")
+_CORE_WITNESSES = ("create_node", "get_component", "get_scene_tree", "set_component_property", "get_console_logs")
 
 
 class Recorder:
@@ -82,8 +82,8 @@ def test_the_11_tier1_gd_tools_vanish_not_just_lose_tier1(gd_tools_disabled, mon
     tier1_gd_names = {name for name, spec in tool_specs._SPECS.items()
                        if spec.category in tool_specs.GD_CATEGORIES and (spec.core or spec.tier1)}
     assert tier1_gd_names == {
-        "apply_scene_change", "delete_object", "scene", "scene_change_plan", "search_scene",
-        "set_active", "set_parent", "screenshot", "vfx_intent", "ui_intent", "uitk_intent",
+        "apply_scene_change", "delete_node", "scene", "scene_change_plan", "search_scene",
+        "set_active", "reparent_node", "screenshot", "vfx_intent", "ui_intent", "uitk_intent",
     }
     assert not (tier1_gd_names & gating.TIER1), "tier1 GD tools must not merely lose tier1 -- they must vanish"
     registered = set(_registered_names(monkeypatch))

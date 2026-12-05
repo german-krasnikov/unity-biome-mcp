@@ -190,7 +190,7 @@ async def test_middleware_skips_high_confidence():
     mw = Middleware()
     mw.sampling = mock
     mw.confidence = 1.0
-    result = await mw.maybe_verify_visual("set_property", {}, "ok")
+    result = await mw.maybe_verify_visual("set_component_property", {}, "ok")
     assert result == "ok"
     mock.verify_visual.assert_not_called()
 
@@ -204,7 +204,7 @@ async def test_middleware_triggers_on_low_confidence():
     mw = Middleware()
     mw.sampling = mock
     mw.confidence = 0.3
-    result = await mw.maybe_verify_visual("set_property", {"path": "/Obj"}, "ok")
+    result = await mw.maybe_verify_visual("set_component_property", {"path": "/Obj"}, "ok")
     mock.verify_visual.assert_called_once()
     assert "[VERIFY:" in result
 

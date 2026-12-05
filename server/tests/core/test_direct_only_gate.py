@@ -1,7 +1,7 @@
 """P-011: direct_only tools must not be dispatched over TCP to Unity."""
 import pytest
 from unittest.mock import AsyncMock, Mock, patch
-from mcp.server.mcpserver.exceptions import ToolError
+from fastmcp.exceptions import ToolError
 
 from unity_mcp.server import _send_raw
 
@@ -29,11 +29,11 @@ async def test_direct_only_cmd_raises_tool_error():
 
 
 async def test_non_direct_only_cmd_passes_through():
-    """get_hierarchy has no direct_only — must reach the bridge."""
+    """get_scene_tree has no direct_only — must reach the bridge."""
     bridge = _make_bridge()
     slot = _make_slot(bridge)
     with patch("unity_mcp.server.slot", slot):
-        await _send_raw("get_hierarchy", {})
+        await _send_raw("get_scene_tree", {})
     bridge.send.assert_called_once()
 
 
@@ -51,17 +51,17 @@ async def test_batch_passes_through():
     bridge = _make_bridge()
     slot = _make_slot(bridge)
     with patch("unity_mcp.server.slot", slot):
-        await _send_raw("batch", {})
+        await _send_raw("execute_batch", {})
     bridge.send.assert_called_once()
 
 
 async def test_console_mark_raises_tool_error():
-    """console_mark is direct_only — must be blocked."""
+    """mark_console is direct_only — must be blocked."""
     bridge = _make_bridge()
     slot = _make_slot(bridge)
     with patch("unity_mcp.server.slot", slot):
         with pytest.raises(ToolError):
-            await _send_raw("console_mark", {})
+            await _send_raw("mark_console", {})
     bridge.send.assert_not_called()
 
 

@@ -132,7 +132,7 @@ def _collect_errors(output_content: str) -> list[str]:
         if _STRONG_BROKEN in stripped:
             errors.append(
                 "compile broken: All compiler errors have to be fixed"
-                " [no-cs-code] DO NOT GUESS — run get_console"
+                " [no-cs-code] DO NOT GUESS — run get_console_logs"
             )
     return errors
 
@@ -143,7 +143,7 @@ def _collect_strong_broken(text_before_header: str) -> list[str]:
         if _STRONG_BROKEN in line:
             return [
                 "compile broken: All compiler errors have to be fixed"
-                " [no-cs-code] DO NOT GUESS — run get_console"
+                " [no-cs-code] DO NOT GUESS — run get_console_logs"
             ]
     return []
 

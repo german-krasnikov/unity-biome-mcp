@@ -65,11 +65,11 @@ class TestParseArgsStr:
 class TestEffectsFor:
     def test_read_returns_pure_read(self):
         spec = FakeSpec(category="CORE", mutability="read")
-        assert _effects_for("get_hierarchy", spec) == ["pure_read"]
+        assert _effects_for("get_scene_tree", spec) == ["pure_read"]
 
     def test_write_scene_returns_unity_persistent(self):
         spec = FakeSpec(category="SCENE", mutability="write")
-        assert _effects_for("create_object", spec) == ["unity_persistent"]
+        assert _effects_for("create_node", spec) == ["unity_persistent"]
 
     def test_write_core_returns_unity_persistent(self):
         spec = FakeSpec(category="CORE", mutability="write")
@@ -113,17 +113,17 @@ class TestRetryFor:
 
 class TestSanitizeId:
     def test_create_object_hierarchy(self):
-        result = _sanitize_id("create_object→hierarchy")
-        assert result == "rt.create-object.hierarchy"
+        result = _sanitize_id("create_node→hierarchy")
+        assert result == "rt.create-node.hierarchy"
 
     def test_set_property_get_component(self):
-        result = _sanitize_id("set_property→get_component")
-        assert result == "rt.set-property.get-component"
+        result = _sanitize_id("set_component_property→get_component")
+        assert result == "rt.set-component-property.get-component"
 
     def test_result_matches_id_pattern(self):
         import re
         pattern = re.compile(r"^[a-z0-9][a-z0-9._-]*$")
-        for raw in ["create_object→hierarchy", "manage_component_add→get_component"]:
+        for raw in ["create_node→hierarchy", "manage_component_add→get_component"]:
             result = _sanitize_id(raw)
             assert pattern.fullmatch(result), f"{result!r} doesn't match ID pattern"
 
@@ -140,8 +140,8 @@ class TestSanitizeId:
 class TestGenerateRoutingContracts:
     def _minimal_specs(self):
         return {
-            "get_hierarchy": FakeSpec(category="CORE", mutability="read"),
-            "create_object": FakeSpec(category="CORE", mutability="write"),
+            "get_scene_tree": FakeSpec(category="CORE", mutability="read"),
+            "create_node": FakeSpec(category="CORE", mutability="write"),
             "mcp_status": FakeSpec(category="SYSTEM", mutability="read", direct_only=True),
             "debug_animator": FakeSpec(category="RUNTIME", mutability="read", runtime_only=True),
         }
@@ -159,15 +159,15 @@ class TestGenerateRoutingContracts:
         assert not any("debug_animator" in i for i in ids)
 
     def test_read_tool_has_pure_read_effect(self):
-        specs = {"get_hierarchy": FakeSpec(category="CORE", mutability="read")}
+        specs = {"get_scene_tree": FakeSpec(category="CORE", mutability="read")}
         contracts = _generate_routing_contracts(specs, {})
         assert len(contracts) == 1
         assert contracts[0]["effects"] == ["pure_read"]
         assert contracts[0]["retry"] == "blind_safe"
 
     def test_write_tool_has_unity_persistent(self):
-        specs = {"create_object": FakeSpec(category="CORE", mutability="write")}
-        contracts = _generate_routing_contracts(specs, {"create_object": "name=__seam"})
+        specs = {"create_node": FakeSpec(category="CORE", mutability="write")}
+        contracts = _generate_routing_contracts(specs, {"create_node": "name=__seam"})
         assert len(contracts) == 1
         assert contracts[0]["effects"] == ["unity_persistent"]
         assert contracts[0]["retry"] == "reconcile"
@@ -178,18 +178,18 @@ class TestGenerateRoutingContracts:
             "arguments", "preconditions", "expect_error",
             "forbidden_success_patterns",
         }
-        specs = {"get_hierarchy": FakeSpec(category="CORE", mutability="read")}
+        specs = {"get_scene_tree": FakeSpec(category="CORE", mutability="read")}
         contracts = _generate_routing_contracts(specs, {})
         assert set(contracts[0].keys()) == required_keys
 
     def test_id_prefix_is_route(self):
-        specs = {"get_hierarchy": FakeSpec(category="CORE", mutability="read")}
+        specs = {"get_scene_tree": FakeSpec(category="CORE", mutability="read")}
         contracts = _generate_routing_contracts(specs, {})
         assert contracts[0]["id"].startswith("route.")
 
     def test_args_parsed_from_minimal_args(self):
-        specs = {"get_hierarchy": FakeSpec(category="CORE", mutability="read")}
-        minimal = {"get_hierarchy": "depth=1"}
+        specs = {"get_scene_tree": FakeSpec(category="CORE", mutability="read")}
+        minimal = {"get_scene_tree": "depth=1"}
         contracts = _generate_routing_contracts(specs, minimal)
         assert contracts[0]["arguments"] == {"depth": "1"}
 
@@ -208,29 +208,29 @@ class TestGenerateRoundTripContracts:
 
     def test_count_matches_input(self):
         params = [
-            self._make_param("create_object", {"name": "{ns}_test"}, "get_hierarchy", {"depth": "1"}, "create_object→hierarchy"),
-            self._make_param("delete_object", {"path": "/{ns}_test"}, "get_hierarchy", {"depth": "1"}, "delete_object→hierarchy_absent"),
+            self._make_param("create_node", {"name": "{ns}_test"}, "get_scene_tree", {"depth": "1"}, "create_node→hierarchy"),
+            self._make_param("delete_node", {"path": "/{ns}_test"}, "get_scene_tree", {"depth": "1"}, "delete_node→hierarchy_absent"),
         ]
         contracts = _generate_round_trip_contracts(params)
         assert len(contracts) == 2
 
     def test_id_prefix_is_rt(self):
         params = [
-            self._make_param("create_object", {"name": "{ns}_test"}, "get_hierarchy", {"depth": "1"}, "create_object→hierarchy")
+            self._make_param("create_node", {"name": "{ns}_test"}, "get_scene_tree", {"depth": "1"}, "create_node→hierarchy")
         ]
         contracts = _generate_round_trip_contracts(params)
         assert contracts[0]["id"].startswith("rt.")
 
     def test_effects_are_unity_persistent(self):
         params = [
-            self._make_param("create_object", {"name": "{ns}_test"}, "get_hierarchy", {"depth": "1"}, "create_object→hierarchy")
+            self._make_param("create_node", {"name": "{ns}_test"}, "get_scene_tree", {"depth": "1"}, "create_node→hierarchy")
         ]
         contracts = _generate_round_trip_contracts(params)
         assert contracts[0]["effects"] == ["unity_persistent"]
 
     def test_ns_substituted_in_args(self):
         params = [
-            self._make_param("create_object", {"name": "{ns}_test"}, "get_hierarchy", {"depth": "1"}, "create_object→hierarchy")
+            self._make_param("create_node", {"name": "{ns}_test"}, "get_scene_tree", {"depth": "1"}, "create_node→hierarchy")
         ]
         contracts = _generate_round_trip_contracts(params)
         args = contracts[0]["arguments"]
@@ -244,7 +244,7 @@ class TestGenerateRoundTripContracts:
             "forbidden_success_patterns",
         }
         params = [
-            self._make_param("create_object", {"name": "{ns}_test"}, "get_hierarchy", {"depth": "1"}, "create_object→hierarchy")
+            self._make_param("create_node", {"name": "{ns}_test"}, "get_scene_tree", {"depth": "1"}, "create_node→hierarchy")
         ]
         contracts = _generate_round_trip_contracts(params)
         assert set(contracts[0].keys()) == required_keys
@@ -293,7 +293,7 @@ class TestLoadBase:
                 {"id": "mcp-status-read", "action": "mcp_status", "effects": ["pure_read"],
                  "retry": "blind_safe", "arguments": {}, "preconditions": {"connected": True},
                  "expect_error": False, "forbidden_success_patterns": []},
-                {"id": "route.get_hierarchy", "action": "get_hierarchy", "effects": ["pure_read"],
+                {"id": "route.get_scene_tree", "action": "get_scene_tree", "effects": ["pure_read"],
                  "retry": "blind_safe", "arguments": {}, "preconditions": {"connected": True},
                  "expect_error": False, "forbidden_success_patterns": []},
             ]
@@ -317,7 +317,7 @@ class TestMerge:
 
     def test_merge_combines_lists(self):
         hand = [self._make_contract("mcp-status-read")]
-        gen = [self._make_contract("route.get_hierarchy")]
+        gen = [self._make_contract("route.get_scene_tree")]
         result = _merge(hand, gen)
         assert len(result) == 2
 
@@ -329,7 +329,7 @@ class TestMerge:
 
     def test_hand_written_preserved(self):
         hand = [self._make_contract("mcp-status-read")]
-        gen = [self._make_contract("route.get_hierarchy")]
+        gen = [self._make_contract("route.get_scene_tree")]
         result = _merge(hand, gen)
         ids = [c["id"] for c in result]
         assert "mcp-status-read" in ids
@@ -346,7 +346,7 @@ class TestCatalogLoadsOutput:
         sys.path.insert(0, str(SCRIPTS_DIR))
 
         specs = {
-            "get_hierarchy": FakeSpec(category="CORE", mutability="read"),
+            "get_scene_tree": FakeSpec(category="CORE", mutability="read"),
             "get_status": FakeSpec(category="CORE", mutability="read"),
         }
         routing = _generate_routing_contracts(specs, {})

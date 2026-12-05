@@ -4,7 +4,7 @@ import math
 import time
 from collections.abc import Awaitable, Callable  # noqa: TC003
 
-from mcp.server.mcpserver.exceptions import ToolError
+from fastmcp.exceptions import ToolError
 
 from unity_mcp import editor_log
 from unity_mcp.constants import SESSION_TIMEOUT as _DEFAULT_TIMEOUT
@@ -130,7 +130,7 @@ async def _attempt_recovery(send, mvid_pre: str, send_reload=None, deadline: flo
 
 async def _run_with_context(ctx: SyncContext, resolve: bool, bump: bool, timeout: float) -> str:
     """Timeout-bounded entry point shared by the legacy module-level facade
-    (sync_unity below) and SyncModule.sync_unity (sync_module.py). The two
+    (sync_compilation below) and SyncModule.sync_compilation (sync_module.py). The two
     callers differ only in how ctx is built and, for the legacy facade, in
     writing the bump flag back to a module global afterward -- the algorithm
     itself never reads tools.sync module state once ctx exists.
@@ -138,7 +138,7 @@ async def _run_with_context(ctx: SyncContext, resolve: bool, bump: bool, timeout
     if not math.isfinite(timeout) or timeout <= 0:
         return 'STOP: timeout must be a finite positive number'
     if ctx.send is None:
-        raise ToolError('sync_unity requires a Unity connection (no bridge)')
+        raise ToolError('sync_compilation requires a Unity connection (no bridge)')
     deadline = time.monotonic() + timeout
     try:
         async with asyncio.timeout_at(deadline):
@@ -147,7 +147,7 @@ async def _run_with_context(ctx: SyncContext, resolve: bool, bump: bool, timeout
         return f'STOP: reload observation exceeded {timeout:g}s; Unity operation may still be running'
 
 
-async def sync_unity(resolve: bool = False, bump: bool = False, timeout: float = _DEFAULT_TIMEOUT) -> str:
+async def sync_compilation(resolve: bool = False, bump: bool = False, timeout: float = _DEFAULT_TIMEOUT) -> str:
     """Refresh Unity and await its matching compile cycle within one timeout.
 
     Legacy adapter: builds a SyncContext from this module's own _send/

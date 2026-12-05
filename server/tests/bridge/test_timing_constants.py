@@ -68,7 +68,8 @@ def test_timing_rows_match_core_data_literals():
 
 
 def test_bridge_startup_grace_s_is_sourced_from_generated_timing():
-    src = inspect.getsource(_bridge)
+    from unity_mcp.bridge import protocol as _bridge_protocol
+    src = inspect.getsource(_bridge_protocol)
     assert "str(_TIMING.startupGraceS)" in src
     assert _bridge.STARTUP_GRACE_S == 90.0
 

@@ -18,9 +18,9 @@ async def test_full_component_lifecycle(ensure_edit_mode, bridge):
     name_a = f"Live_{uid}_A"
     name_b = f"Live_{uid}_B"
 
-    r1 = await bridge.send("create_object", {"name": name_a})
+    r1 = await bridge.send("create_node", {"name": name_a})
     _ok(r1)
-    r2 = await bridge.send("create_object", {"name": name_b})
+    r2 = await bridge.send("create_node", {"name": name_b})
     _ok(r2)
 
     try:
@@ -29,7 +29,7 @@ async def test_full_component_lifecycle(ensure_edit_mode, bridge):
         })
         assert "TestRefScript" in _ok(add), _ok(add)
 
-        set_ref = await bridge.send("set_property", {
+        set_ref = await bridge.send("set_component_property", {
             "path": f"/{name_a}", "component": "TestRefScript",
             "prop": "target", "value": f"/{name_b}"
         })
@@ -54,6 +54,6 @@ async def test_full_component_lifecycle(ensure_edit_mode, bridge):
     finally:
         for name in (name_a, name_b):
             try:
-                await bridge.send("delete_object", {"path": f"/{name}"})
+                await bridge.send("delete_node", {"path": f"/{name}"})
             except Exception:
                 pass

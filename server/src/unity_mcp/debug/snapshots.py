@@ -68,7 +68,7 @@ async def snapshot(path: str, label: str = "default", compare: str = "") -> str:
 
     console = ""
     with contextlib.suppress(Exception):
-        console = await _send("get_console", {"count": 10})
+        console = await _send("get_console_logs", {"count": 10})
 
     _snapshots[label] = {"path": path, "state": parsed, "console": console}
 

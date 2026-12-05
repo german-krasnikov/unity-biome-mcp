@@ -9,13 +9,13 @@ from unity_mcp.speculation import SpeculativeLayer, Prediction
 
 def test_predict_returns_none_for_unknown_cmd():
     sl = SpeculativeLayer(AsyncMock())
-    assert sl.predict("get_hierarchy", {}, "ok") is None
+    assert sl.predict("get_scene_tree", {}, "ok") is None
 
 
 def test_predict_set_property_reference_returns_get_component():
     sl = SpeculativeLayer(AsyncMock())
     args = {"path": "/Player", "component": "Health", "prop": "targetReference", "value": "/Enemy"}
-    pred = sl.predict("set_property", args, "ok")
+    pred = sl.predict("set_component_property", args, "ok")
     assert pred is not None
     assert pred.cmd == "get_component"
     assert pred.args["path"] == "/Player"
@@ -25,7 +25,7 @@ def test_predict_set_property_reference_returns_get_component():
 def test_predict_set_property_non_reference_returns_none():
     sl = SpeculativeLayer(AsyncMock())
     args = {"path": "/Player", "component": "Health", "prop": "hp", "value": "100"}
-    assert sl.predict("set_property", args, "ok") is None
+    assert sl.predict("set_component_property", args, "ok") is None
 
 
 def test_predict_wire_event_returns_validate_references():
@@ -39,15 +39,15 @@ def test_predict_wire_event_returns_validate_references():
 
 def test_predict_batch_returns_get_console():
     sl = SpeculativeLayer(AsyncMock())
-    pred = sl.predict("batch", {}, "ok")
+    pred = sl.predict("execute_batch", {}, "ok")
     assert pred is not None
-    assert pred.cmd == "get_console"
+    assert pred.cmd == "get_console_logs"
 
 
 def test_predict_batch_uses_problem_levels():
     """Issue 27: batch prediction must scan Error+Exception+Assert, not just Error."""
     sl = SpeculativeLayer(AsyncMock())
-    pred = sl.predict("batch", {}, "ok")
+    pred = sl.predict("execute_batch", {}, "ok")
     assert pred is not None
     assert pred.args["level"] == PROBLEM_LEVELS
 

@@ -1,6 +1,6 @@
 """TDD tests for intent_common — shared DSL utilities."""
 import pytest
-from mcp.server.mcpserver.exceptions import ToolError
+from fastmcp.exceptions import ToolError
 
 # ---------------------------------------------------------------------------
 # 1. strip_fences
@@ -113,8 +113,8 @@ def test_build_batch_line_skips_none():
 
 def test_build_batch_line_no_extra_args():
     from unity_mcp.tools.intent_common import build_batch_line
-    line = build_batch_line("create_object", name="Cube")
-    assert line == "create_object name=Cube"
+    line = build_batch_line("create_node", name="Cube")
+    assert line == "create_node name=Cube"
 
 
 # ---------------------------------------------------------------------------
@@ -149,7 +149,7 @@ async def test_run_intent_pipeline_calls_parse_and_build():
     )
     parse_fn.assert_called_once_with("DSL line")
     build_fn.assert_called_once_with(["parsed"])
-    send.assert_called_once_with("batch", {"commands": "batch line"})
+    send.assert_called_once_with("execute_batch", {"commands": "batch line"})
     assert "f:" in result and "1 ops" in result
 
 

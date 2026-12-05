@@ -1,4 +1,4 @@
-"""TDD tests for S3: get_hierarchy compress passthrough + collapse_empty_sections."""
+"""TDD tests for S3: get_scene_tree compress passthrough + collapse_empty_sections."""
 import pytest
 from unittest.mock import AsyncMock, patch
 from unity_mcp.compressor import collapse_empty_sections
@@ -47,7 +47,7 @@ def test_collapse_multiple_empty_sections():
     assert "[C]" in result
 
 
-# ── get_hierarchy compress passthrough ────────────────────────────────────────
+# ── get_scene_tree compress passthrough ────────────────────────────────────────
 
 def _make_args(**kwargs):
     return {k: v for k, v in kwargs.items() if v is not None}
@@ -55,7 +55,7 @@ def _make_args(**kwargs):
 
 @pytest.mark.asyncio
 async def test_get_hierarchy_compress_passes_to_bridge():
-    """get_hierarchy(compress=True) must include compress='true' in bridge args."""
+    """get_scene_tree(compress=True) must include compress='true' in bridge args."""
     from unity_mcp.tools import scene as scene_mod
 
     captured_args = {}
@@ -66,14 +66,14 @@ async def test_get_hierarchy_compress_passes_to_bridge():
 
     scene_mod._send = fake_send
     scene_mod._args = _make_args
-    await scene_mod.get_hierarchy(compress=True)
+    await scene_mod.get_scene_tree(compress=True)
 
     assert captured_args.get("compress") == "true"
 
 
 @pytest.mark.asyncio
 async def test_get_hierarchy_no_compress_no_key():
-    """get_hierarchy(compress=False) must NOT include compress key in args."""
+    """get_scene_tree(compress=False) must NOT include compress key in args."""
     from unity_mcp.tools import scene as scene_mod
 
     captured_args = {}
@@ -84,6 +84,6 @@ async def test_get_hierarchy_no_compress_no_key():
 
     scene_mod._send = fake_send
     scene_mod._args = _make_args
-    await scene_mod.get_hierarchy(compress=False)
+    await scene_mod.get_scene_tree(compress=False)
 
     assert "compress" not in captured_args

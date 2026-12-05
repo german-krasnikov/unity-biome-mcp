@@ -1,5 +1,5 @@
 // Generated from dsl/tools.biome
-// source-sha256=6de6b4caaca35bf930d6987f5702fc0a1ea4bfa2cd356e4abf9a93271f817036
+// source-sha256=9b7d54ea571406853b2abb51f21d7271956bf66a8beeaba7c994aaab4b0d1f7c
 // Edit the source, then run biome generate.
 
 // identifier = PascalCase of the wire key of dsl/tools.biome; LOCAL args have no accessor.
@@ -191,7 +191,7 @@ internal static class ConfigureObjectsArgs
 {
     internal static string Config(string args) => JsonHelper.ExtractString(args, "config");
 }
-internal static class ConsoleMarkArgs
+internal static class MarkConsoleArgs
 {
     internal static string Label(string args) => JsonHelper.ExtractString(args, "label");
 }
@@ -329,7 +329,7 @@ internal static class GetConsoleArgs
     internal static bool CountOnly(string args) => JsonHelper.ExtractString(args, "count_only") == "true";
     internal static float? Since(string args) => JsonHelper.ParseOptFloat(args, "since");
 }
-internal static class GetConsoleSinceArgs
+internal static class GetConsoleLogsSinceArgs
 {
     internal static string MarkId(string args) => JsonHelper.ExtractString(args, "mark_id");
     internal static string Level(string args) => JsonHelper.ExtractString(args, "level");
@@ -963,7 +963,7 @@ internal static class SyncPlaytestAliasesFromDefsArgs
     internal static string Defs(string args) => JsonHelper.ExtractString(args, "defs");
     internal static string Asset(string args) => JsonHelper.ExtractString(args, "asset");
 }
-internal static class SyncUnityArgs
+internal static class SyncCompilationArgs
 {
     internal static bool Resolve(string args) => JsonHelper.ExtractString(args, "resolve") == "true";
     internal static bool Bump(string args) => JsonHelper.ExtractString(args, "bump") == "true";
@@ -980,8 +980,8 @@ internal static class TestStepArgs
 }
 internal static class TimelineArgs
 {
-    internal static string Path(string args) => JsonHelper.ExtractString(args, "path");
     internal static string Action(string args) => JsonHelper.RequireString(args, "action");
+    internal static string Path(string args) => JsonHelper.ExtractString(args, "path");
     internal static string Track(string args) => JsonHelper.ExtractString(args, "track");
     internal static string TrackType(string args) => JsonHelper.ExtractString(args, "track_type");
     internal static string Clip(string args) => JsonHelper.ExtractString(args, "clip");
@@ -1093,6 +1093,7 @@ internal static class VerifyAfterChangeArgs
     internal static bool AutoPlay(string args) => JsonHelper.ExtractString(args, "auto_play") == "true";
     internal static bool RestartBetween(string args) => JsonHelper.ExtractString(args, "restart_between") == "true";
     internal static float SuiteTimeout(string args) => JsonHelper.ExtractFloat(args, "suite_timeout");
+    internal static string ReportFormat(string args) => JsonHelper.ExtractString(args, "report_format");
 }
 internal static class VfxIntentArgs
 {

@@ -38,17 +38,11 @@ FAKE_TOOLS = {
 }
 
 
-class FakeToolManager:
-    _tools = FAKE_TOOLS
-
-
 class FakeMcp:
-    _tool_manager = FakeToolManager()
-
-
-class FakeMcpNoManager:
-    """Simulates FastMCP API drift — no _tool_manager."""
-    pass
+    async def list_registered_tools(self):
+        for name, tool in FAKE_TOOLS.items():
+            tool.name = name
+        return list(FAKE_TOOLS.values())
 
 
 def _inject_fake_modules(mcp_obj=None):
@@ -167,12 +161,6 @@ def test_tool_title_matches_tool_object():
     result = json.loads(mod.export_json(fmt="toolsmith"))
     by_name = {t["name"]: t for t in result["tools"]}
     assert by_name["batch"]["title"] == FAKE_TOOLS["batch"].title
-
-
-def test_missing_tool_manager_raises():
-    mod = _load_export_tools(mcp_obj=FakeMcpNoManager())
-    with pytest.raises(RuntimeError, match="_tool_manager"):
-        mod.export_json(fmt="toolsmith")
 
 
 def test_main_out_file(tmp_path):

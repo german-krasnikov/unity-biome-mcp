@@ -27,7 +27,7 @@ Once your project is open outside Prefab Mode and your client is connected, ask:
 
 > Read the hierarchy of the loaded Unity scenes at depth 2 and summarize their root GameObjects.
 
-The client calls `get_hierarchy(depth=2)` and reads the loaded scenes, including
+The client calls `get_scene_tree(depth=2)` and reads the loaded scenes, including
 additive scenes, without changing them. Pass `scene="Main"` to read only that loaded scene in a multi-scene setup. [Get connected](getting-started/index.md) to try the prompt
 or make the same call from a terminal.
 

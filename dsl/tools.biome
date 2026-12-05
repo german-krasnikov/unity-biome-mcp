@@ -49,7 +49,7 @@ TOOL animation MEDIA RW "Animate GameObject properties via AnimationClip. Use wh
   ACTION add_event "function_name: method name; int_param/float_param/string_param: event parameters"
   ACTION remove_event
   ARG action str EXAMPLE "get"
-  ARG path ostr DEFAULT None EXAMPLE "/Main Camera"
+  ARG path str WIRE_OPTIONAL EXAMPLE "/Main Camera"
   ARG clip ostr DEFAULT None
   ARG clip_name ostr DEFAULT None
   ARG property ostr DEFAULT None
@@ -144,9 +144,9 @@ PYTOOL apply_scene_change SCENE RW "Execute scene mutations with atomic apply, p
   DOC "5. If verify: require clean references and console before save"
   DOC "6. If save: save only after a successful batch and verification"
   DOC "7. Return applied, verified, and saved states separately"
-  DOC "Allowed commands: attach_uitk, auto_wire, autofit_collider, create_object,"
-  DOC "create_ui, delete_object, manage_component, rename_object, set_active,"
-  DOC "set_parent, set_property, set_property_delta, set_rect, set_sibling_index,"
+  DOC "Allowed commands: attach_uitk, auto_wire, autofit_collider, create_node,"
+  DOC "create_ui, delete_node, manage_component, rename_node, set_active,"
+  DOC "reparent_node, set_component_property, set_property_delta, set_rect, set_sibling_index,"
   DOC "unwire_event, wire_event. Use batch for all other command types."
   FLAG tier1
   TIMEOUT 120.0
@@ -297,10 +297,10 @@ END
 # timeout_s live for 9 internal _send("batch",...) callers w/o explicit timeout
 # (animator_intent_tool.py:119, skills.py:61, autobatch.py:69/98/136,
 # ui_intent_tool.py:152, debug_tool.py:78, do_intent/executor.py:38/67).
-# Public batch() tool always overrides -- see tools/batch.py timeout param.
-TOOL batch CORE RW "Execute multiple commands in one call. Use for 2+ ops — reads AND writes. commands: one per line (cmd key=value). on_error: continue|stop (default continue). timeout: seconds (default 75; inner soft-timeout capped at 60s). atomic: reverts prior Undo-recorded mutations on failure; external/file/asset/package/process effects may remain. PREFER over individual tool calls."
+# Public execute_batch() tool always overrides -- see tools/batch.py timeout param.
+TOOL execute_batch CORE RW "Execute multiple commands in one call. Use for 2+ ops — reads AND writes. commands: one per line (cmd key=value). on_error: continue|stop (default continue). timeout: seconds (default 75; inner soft-timeout capped at 60s). atomic: reverts prior Undo-recorded mutations on failure; external/file/asset/package/process effects may remain. PREFER over individual tool calls." WIRE_NAME batch
   CARD generic
-  NEXT "get_console level=Error"
+  NEXT "get_console_logs level=Error"
   DENY
   BODY batch
   GUARD compile
@@ -424,18 +424,18 @@ PYTOOL configure_objects SCENE RW "Configure multiple objects at once."
   TAG reflect_silent
 END
 
-PYTOOL console_mark RUNTIME RO "Create a console watermark. Returns mark_id encoding current timestamp."
+PYTOOL mark_console RUNTIME RO "Create a console watermark. Returns mark_id encoding current timestamp." WIRE_NAME console_mark
   BODY console
-  DOC "Pass to get_console_since() to retrieve only logs after this point."
+  DOC "Pass to get_console_logs_since() to retrieve only logs after this point."
   DOC "Pure Python — no TCP call."
   FLAG tier1
   ARG label str DEFAULT_TEXT ""
 END
 
-TOOL create_object CORE RW "Create new GameObject. components: comma-separated types to add on creation. primitive: Cube|Sphere|Cylinder|Capsule|Plane|Quad. prefab_path: instantiate from prefab asset. scene: create in named loaded scene (omit = active scene)."
+TOOL create_node CORE RW "Create new GameObject. components: comma-separated types to add on creation. primitive: Cube|Sphere|Cylinder|Capsule|Plane|Quad. prefab_path: instantiate from prefab asset. scene: create in named loaded scene (omit = active scene)." WIRE_NAME create_object
   HANDLER register "CommandRouter.ExecCreateObject"
   CARD create
-  NEXT "get_hierarchy depth=1"
+  NEXT "get_scene_tree depth=1"
   FORWARD
   FLAG core
   VERB "Creating"
@@ -477,7 +477,7 @@ PYTOOL debug RUNTIME RO "AI-assisted scene debug: gather diagnostic context base
   BODY debug_tool
   DOC "symptom: Natural language description (\"enemy doesn't move\", \"button not clickable\")"
   DOC "path: Optional target object path (\"/Enemy_01\")"
-  DOC "gather: Override comma-separated batch-safe tool names (\"inspect,get_console\")"
+  DOC "gather: Override comma-separated batch-safe tool names (\"inspect,get_console_logs\")"
   DOC "Returns structured diagnostic text for LLM analysis."
   ARG symptom str DEFAULT_TEXT ""
   ARG path str DEFAULT_TEXT ""
@@ -502,14 +502,14 @@ TOOL debug_physics RUNTIME RO "[Play Mode] Read Rigidbody state, colliders, cont
   ARG radius float DEFAULT 5.0 RAW
 END
 
-TOOL delete_object SCENE DEL "Delete GameObject by instance ID or scene path. Deletes scene objects. No confirmation required. Provide one. force=True to delete non-empty containers."
+TOOL delete_node SCENE DEL "Delete GameObject by instance ID or scene path. Deletes scene objects. No confirmation required. Provide one. force=True to delete non-empty containers." WIRE_NAME delete_object
   HANDLER register "CommandRouter.ExecDeleteObject"
   CARD delete
-  NEXT "get_hierarchy depth=1"
+  NEXT "get_scene_tree depth=1"
   FORWARD
   FLAG tier1
   VERB "Deleting"
-  ARG id oint DEFAULT None "Instance ID of the GameObject to delete (from get_hierarchy)"
+  ARG id oint DEFAULT None "Instance ID of the GameObject to delete (from get_scene_tree)"
   ARG path ostr DEFAULT None EXAMPLE "/__seam_nonexistent" ROLE target "Scene path of the GameObject to delete"
   ARG force bool DEFAULT False OMIT "True to delete non-empty container objects without error"
   TAG atomic_scene
@@ -547,7 +547,7 @@ PYTOOL discover_tools SYSTEM RO "Find and enable tools by category."
   TAG meta_cmd
 END
 
-PYTOOL do SYSTEM RW "Convert natural language intent into Unity scene operations. Use when scene structure unknown or task is ambiguous. NOT for targeted mutations on known objects — use batch directly."
+PYTOOL do SYSTEM RW "Convert natural language intent into Unity scene operations. Use when scene structure unknown or task is ambiguous. NOT for targeted mutations on known objects — use execute_batch directly."
   BODY do_tool
   DOC "Haiku generates a batch DSL plan, which is validated then executed."
   DOC "dry_run=True returns the plan without executing it."
@@ -622,7 +622,7 @@ TOOL export_playtest_aliases_to_defs TESTS RW "Export PlaytestConfig.asset alias
   TAG reflect_noerror
 END
 
-TOOL find_objects SCENE RO "Find objects by criteria. Use search_scene for complex queries. Does NOT support: parent, path, active/inactive filtering, regex. Only: name (substring), tag, layer, component (full namespace)."
+TOOL find_nodes SCENE RO "Find objects by criteria. Use search_scene for complex queries. Does NOT support: parent, path, active/inactive filtering, regex. Only: name (substring), tag, layer, component (full namespace)." WIRE_NAME find_objects
   HANDLER register "CommandRouter.ExecFindObjects"
   FORWARD
   ARG name ostr DEFAULT None EXAMPLE "__seam_surface_nonexistent"
@@ -679,7 +679,7 @@ TOOL get_component CORE RO "Component properties as key-value. For MULTIPLE obje
   BODY objects
   DOC "fields: comma-separated field names to keep (e.g. 'mass,position') — projects the result to save tokens; shows requested fields even at default values. Aliases: position, rotation, scale, mass, enabled, active, name."
   DOC "full=True: bypass distillation, return raw response. compress=True: strip default values before transfer."
-  DOC "component: alias for type= (backward-compat with set_property naming). type= wins when both provided."
+  DOC "component: alias for type= (backward-compat with set_component_property naming). type= wins when both provided."
   FLAG core
   VERB "Reading component"
   ARG path str EXAMPLE "/__seam_nonexistent" "Scene path to the GameObject (e.g. /Player or /World/Enemy)"
@@ -694,7 +694,7 @@ TOOL get_component CORE RO "Component properties as key-value. For MULTIPLE obje
   BLAST 0
 END
 
-TOOL get_components_list SCENE RO "List all components on object by instance ID."
+TOOL list_components SCENE RO "List all components on object by instance ID." WIRE_NAME get_components_list
   HANDLER register "CommandRouter.ExecGetComponentsList"
   FORWARD
   VERB "Reading components"
@@ -702,7 +702,7 @@ TOOL get_components_list SCENE RO "List all components on object by instance ID.
   TAG read_cacheable
 END
 
-TOOL get_console CORE RO "Recent console logs. For C# compile errors use get_compile_errors instead. keyword: case-insensitive substring filter. count_only: return N matches as string. since: only logs from last N seconds."
+TOOL get_console_logs CORE RO "Recent console logs. For C# compile errors use get_compile_errors instead. keyword: case-insensitive substring filter. count_only: return N matches as string. since: only logs from last N seconds." WIRE_NAME get_console
   HANDLER register "CommandRouter.ExecGetConsole"
   GUARD compile
   FORWARD
@@ -718,9 +718,9 @@ TOOL get_console CORE RO "Recent console logs. For C# compile errors use get_com
   ARG since ofloat DEFAULT None RAW
 END
 
-PYTOOL get_console_since RUNTIME RO "Console entries after the watermark created by console_mark()."
+PYTOOL get_console_logs_since RUNTIME RO "Console entries after the watermark created by mark_console()." WIRE_NAME get_console_since
   BODY console
-  DOC "mark_id: string from console_mark() or bare float timestamp."
+  DOC "mark_id: string from mark_console() or bare float timestamp."
   DOC "level: optional filter ('error,exception,assert')."
   DOC "keyword: case-insensitive substring filter."
   DOC "count_only: return match count as string."
@@ -749,7 +749,7 @@ TOOL get_frame_stats RUNTIME RO "Current frame performance snapshot (fps, cpu, g
   ARG include str DEFAULT_TEXT "" OMIT
 END
 
-TOOL get_hierarchy CORE RO "Scene hierarchy as text tree. For finding specific object by name/type use search_scene. Max 3000 nodes. Use filter/depth to narrow. Set components=true to see component types. Set compress=true to group repeated slots/points/meshes. Set summary=true for compact root-only counts (60-100 tokens). Set incremental=true to get NO_CHANGE if scene unchanged since last call. full=True: bypass distillation. scene: filter to a single scene by name (multi-scene only)."
+TOOL get_scene_tree CORE RO "Scene hierarchy as text tree. For finding specific object by name/type use search_scene. Max 3000 nodes. Use filter/depth to narrow. Set components=true to see component types. Set compress=true to group repeated slots/points/meshes. Set summary=true for compact root-only counts (60-100 tokens). Set incremental=true to get NO_CHANGE if scene unchanged since last call. full=True: bypass distillation. scene: filter to a single scene by name (multi-scene only)." WIRE_NAME get_hierarchy
   HANDLER register "CommandRouter.ExecGetHierarchy"
   BODY scene
   FLAG core
@@ -784,7 +784,7 @@ PYTOOL get_metrics RUNTIME RW "Returns telemetry snapshot. Clears counters when 
   TAG reflect_silent
 END
 
-TOOL get_object_detail SCENE RO "Get ALL components with ALL values. Heavy. Use get_component for single component. full=True: bypass distillation."
+TOOL describe_node SCENE RO "Get ALL components with ALL values. Heavy. Use get_component for single component. full=True: bypass distillation." WIRE_NAME get_object_detail
   HANDLER register "CommandRouter.ExecGetObjectDetail"
   BODY objects
   ARG id int EXAMPLE "999999999"
@@ -806,7 +806,7 @@ INTERNAL get_playtest_run RO "Polls the asynchronous playtest run that start_pla
   TAG playtest_scenario
 END
 
-TOOL get_schema SYSTEM RO "Get all serialized fields of a component type with types. Use before set_property to know exact field names."
+TOOL get_schema SYSTEM RO "Get all serialized fields of a component type with types. Use before set_component_property to know exact field names."
   HANDLER register "CommandRouter.ExecGetSchema"
   FORWARD
   ARG type str EXAMPLE "Transform"
@@ -913,7 +913,7 @@ TOOL inspect_uitk UITOOLKIT RO "Inspect the VisualElement tree of a UIDocument o
   HANDLER register "CommandRouter.ExecInspectUITK"
   BODY uitk
   DOC "(UI Toolkit only — use `get_component` for UIDocument component fields,"
-  DOC "use `get_hierarchy` for the scene GameObject tree,"
+  DOC "use `get_scene_tree` for the scene GameObject tree,"
   DOC "use `create_ui` for uGUI Canvas elements)."
   DOC "Returns compact text tree with ~N refids; pass ~N to uitk_element as selector."
   DOC "path: scene path to UIDocument or PanelRenderer GameObject (e.g. /HUD), or 'scene' to list all."
@@ -1050,16 +1050,16 @@ END
 TOOL manage_component CORE RW "Add or remove a component. Mutates scene. No confirmation required. type: short name (e.g. 'Button') or full namespace (e.g. 'UnityEngine.UI.Button')."
   HANDLER register "CommandRouter.ExecManageComponent"
   CARD component
-  NEXT "get_components_list"
+  NEXT "list_components"
   FORWARD
   FLAG core
   VERB "Editing components"
-  DOC "no 'enable'/'disable' — use set_property with prop='m_Enabled' for that."
+  DOC "no 'enable'/'disable' — use set_component_property with prop='m_Enabled' for that."
   ACTION add
   ACTION remove
   ARG path str EXAMPLE "/__seam_nonexistent" ROLE target "Scene path to the GameObject"
   ARG type str EXAMPLE "Rigidbody" ROLE name "Component type (short: 'Button' or full namespace: 'UnityEngine.UI.Button')"
-  ARG action str EXAMPLE "add" "'add' or 'remove' — not 'enable'/'disable' (use set_property m_Enabled for that)"
+  ARG action str EXAMPLE "add" "'add' or 'remove' — not 'enable'/'disable' (use set_component_property m_Enabled for that)"
   TAG atomic_scene
   TAG distill_skip
   TAG do_allowed
@@ -1208,7 +1208,7 @@ TOOL particle MEDIA RW "Particle System. module=main|emission|shape|colorOverLif
   ACTION stop
   ACTION pause
   ARG action str
-  ARG path ostr DEFAULT None EXAMPLE "/__seam_nonexistent"
+  ARG path str WIRE_OPTIONAL EXAMPLE "/__seam_nonexistent"
   ARG name ostr DEFAULT None
   ARG module ostr DEFAULT None
   ARG prop ostr DEFAULT None
@@ -1378,7 +1378,7 @@ PYTOOL release_smoke SYSTEM RO "Run release readiness checks: status, aliases, c
   BODY meta
 END
 
-TOOL rename_object SCENE RW_IDEM "Rename a GameObject. Returns new scene path after rename."
+TOOL rename_node SCENE RW_IDEM "Rename a GameObject. Returns new scene path after rename." WIRE_NAME rename_object
   HANDLER register "CommandRouter.ExecRenameObject"
   CARD rename
   FORWARD
@@ -1815,10 +1815,10 @@ TOOL set_material SCENE RW_IDEM "Set scene object material color (for full asset
   EXPECT arg_echo "shader|color"
 END
 
-TOOL set_parent SCENE RW_IDEM "Reparent existing GameObject. parent=null → move to scene root. world_position_stays=True (default): preserves world transform. False: stays local to new parent."
+TOOL reparent_node SCENE RW_IDEM "Reparent existing GameObject. parent=null → move to scene root. world_position_stays=True (default): preserves world transform. False: stays local to new parent." WIRE_NAME set_parent
   HANDLER register "CommandRouter.ExecSetParent"
   CARD generic
-  NEXT "get_hierarchy depth=1"
+  NEXT "get_scene_tree depth=1"
   GUARD play_ok
   FORWARD
   FLAG tier1
@@ -1839,13 +1839,13 @@ PYTOOL set_properties SCENE RW "Set multiple properties on ONE object. For multi
   TAG reflect_silent
 END
 
-TOOL set_property CORE RW_IDEM "Set component property (Edit Mode, SerializedObject — for Play Mode use `invoke_method` or `execute_code`)."
+TOOL set_component_property CORE RW_IDEM "Set component property (Edit Mode, SerializedObject — for Play Mode use `invoke_method` or `execute_code`)." WIRE_NAME set_property
   HANDLER register "CommandRouter.ExecSetProperty"
   CARD set
-  NEXT "get_console level=Error"
+  NEXT "get_console_logs level=Error"
   BODY objects
   DOC "find_type: component type — bulk-sets prop on all matching objects without specifying paths."
-  DOC "For GO rename use rename_object(). ObjectReference: scene path (/Player), asset path (Assets/X.mat), sub-asset (Assets/X.fbx::ClipName), &ref (e.g. &1) or $hexId (legacy), #instanceID (legacy), or 'null'. dry_run=True shows what would change without applying."
+  DOC "For GO rename use rename_node(). ObjectReference: scene path (/Player), asset path (Assets/X.mat), sub-asset (Assets/X.fbx::ClipName), &ref (e.g. &1) or $hexId (legacy), #instanceID (legacy), or 'null'. dry_run=True shows what would change without applying."
   DOC "ref_component_type: when value is a plain scene path and the field expects a specific Component type (e.g. 'BoxCollider'), appends '::TypeName' to the value so C# resolves the correct component. Ignored when value already contains '::'."
   DOC "effects: mutates scene via SerializedObject, creates an undo entry. Verify with get_component after."
   FLAG core
@@ -2039,7 +2039,7 @@ TOOL sync_playtest_aliases_from_defs TESTS RW "Overwrite PlaytestConfig.asset al
   TAG reflect_noerror
 END
 
-PYTOOL sync_unity SYSTEM RW "Refresh Unity and await its matching compile cycle within one timeout."
+PYTOOL sync_compilation SYSTEM RW "Refresh Unity and await its matching compile cycle within one timeout." WIRE_NAME sync_unity
   DENY
   FLAG tier1
   ARG resolve bool DEFAULT False
@@ -2094,7 +2094,7 @@ TOOL timeline MEDIA RW "Unity Timeline (PlayableDirector / TimelineAsset). Use f
   ACTION get_bindings READ
   ACTION preview
   DOC "track=track name."
-  ARG path ostr DEFAULT None EXAMPLE "/__seam_nonexistent"
+  ARG path str WIRE_OPTIONAL EXAMPLE "/__seam_nonexistent"
   ARG action str
   ARG track ostr DEFAULT None
   ARG track_type ostr DEFAULT None
@@ -2222,7 +2222,7 @@ PYTOOL uitk_intent UITOOLKIT RW "Generate a UXML + USS file pair from a natural-
   TAG reflect_silent
 END
 
-TOOL undo_last SYSTEM RW "Undo the last N AI turns in the Unity Undo stack. Default: 1."
+TOOL undo SYSTEM RW "Undo the last N AI turns in the Unity Undo stack. Default: 1." WIRE_NAME undo_last
   HANDLER register "CommandRouter.ExecUndoLast"
   FORWARD
   DOC "warn: file-system operations (asset creation/deletion via asset tool) are"
@@ -2266,7 +2266,9 @@ TOOL validate_references VERIFY RO "Validate all ObjectReference fields under pa
   HANDLER register "CommandRouter.ExecValidateReferences"
   FORWARD
   FLAG tier1
-  DOC "Returns [ERROR]/[MISSING] for broken refs. Summary: \"N ERROR, M OK\"."
+  DOC "Returns JSON with integer missing_refs and errors. The total includes missing refs."
+  DOC "The details field retains [ERROR]/[MISSING] lines and the human-readable summary."
+  DOC "Use path=/ to scan the active scene."
   DOC "Use depth=1 for quick top-level scan, depth=3-5 for full subtree."
   DOC "verbose=True also shows [OK] lines (off by default to save tokens)."
   DOC "ignore_optional=True skips fields marked [Optional] (reduces noise)."
@@ -2290,11 +2292,13 @@ PYTOOL verify_after_change VERIFY RW "Single verification gate after code/scene 
   DOC "Gates are additive — only enabled ones run:"
   DOC "1. await_compile (always)"
   DOC "2. get_compile_errors (always)"
-  DOC "3. get_console_since mark_id (if mark_id provided)"
-  DOC "4. run_tests_wait mode filter (if run_tests_mode provided)"
-  DOC "5. run_playtest_suite paths (if playtests provided)"
+  DOC "3. validate_references on active scene roots (depth 3, always)"
+  DOC "4. get_console_logs_since mark_id (if mark_id provided)"
+  DOC "5. run_tests_wait mode filter (if run_tests_mode provided)"
+  DOC "6. run_playtest_suite paths (if playtests provided)"
   DOC "Returns PASS only when ALL enabled gates pass."
   DOC "Failure includes which gate failed and recommended next command."
+  DOC "Use report_format=json for compilation.state, references.missing_refs, references.errors, scope and the gate summary."
   FLAG tier1
   TIMEOUT 600.0
   ARG changed_files str DEFAULT_TEXT ""
@@ -2306,6 +2310,7 @@ PYTOOL verify_after_change VERIFY RW "Single verification gate after code/scene 
   ARG auto_play bool DEFAULT False
   ARG restart_between bool DEFAULT False
   ARG suite_timeout float DEFAULT 300.0
+  ARG report_format str DEFAULT_TEXT "text"
   TAG reflect_silent
 END
 

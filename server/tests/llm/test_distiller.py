@@ -5,7 +5,7 @@ from unity_mcp.distiller import ResponseDistiller, DistillResult
 def test_heuristic_skip_small_input():
     d = ResponseDistiller()
     text = "/A\n/B"  # < 1500 chars
-    result = d.distill_heuristic("get_hierarchy", text, ("/A",))
+    result = d.distill_heuristic("get_scene_tree", text, ("/A",))
     assert result.method == "skip"
     assert result.text == text
 
@@ -13,14 +13,14 @@ def test_heuristic_skip_small_input():
 def test_heuristic_skip_write_cmd():
     d = ResponseDistiller(min_size=10)
     text = "Created /A\n" + "x" * 2000
-    result = d.distill_heuristic("set_property", text, ("/A",))
+    result = d.distill_heuristic("set_component_property", text, ("/A",))
     assert result.method == "skip"
 
 
 def test_heuristic_hierarchy_keeps_focus_branch():
     d = ResponseDistiller(min_size=10)
     text = "Scene Total: 5\n/Player\n  /Player/Health\n/Enemy\n  /Enemy/AI\n/Camera\n/UI/Panel\n/Light"
-    result = d.distill_heuristic("get_hierarchy", text, ("/Player",))
+    result = d.distill_heuristic("get_scene_tree", text, ("/Player",))
     assert "/Player" in result.text
     assert "/Player/Health" in result.text
     # Other branches dropped
@@ -48,7 +48,7 @@ def test_heuristic_passthrough_when_kept_gte_90pct():
     d = ResponseDistiller(min_size=10)
     # Only 1 line out of focus
     text = "/Player\n" * 100 + "/X\n"
-    result = d.distill_heuristic("get_hierarchy", text, ("/Player",))
+    result = d.distill_heuristic("get_scene_tree", text, ("/Player",))
     assert result.method == "passthrough"
     assert result.text == text
 
@@ -56,7 +56,7 @@ def test_heuristic_passthrough_when_kept_gte_90pct():
 def test_heuristic_no_focus_returns_skip():
     d = ResponseDistiller(min_size=10)
     text = "x" * 2000
-    result = d.distill_heuristic("get_hierarchy", text, ())
+    result = d.distill_heuristic("get_scene_tree", text, ())
     assert result.method == "skip"
 
 
@@ -64,7 +64,7 @@ def test_heuristic_appends_hidden_sentinel():
     d = ResponseDistiller(min_size=10)
     text = "Scene\n/A\n/B\n/C\n/D\n/E\n/F\n/G\n/H\n/I\n/J\n" * 10  # ~700 chars, then * 4
     text = text * 4
-    result = d.distill_heuristic("get_hierarchy", text, ("/A",))
+    result = d.distill_heuristic("get_scene_tree", text, ("/A",))
     # Hidden sentinel present
     if result.method == "heuristic":
         assert "hidden" in result.text
@@ -120,7 +120,7 @@ def test_heuristic_skip_execute_code():
 
 async def test_distill_haiku_returns_none_when_sampling_disabled():
     d = ResponseDistiller(sampling=None)
-    result = await d.distill_haiku("get_hierarchy", "x" * 2000, ("/Player",))
+    result = await d.distill_haiku("get_scene_tree", "x" * 2000, ("/Player",))
     assert result is None
 
 
@@ -137,7 +137,7 @@ async def test_distill_haiku_validation_rejects_hallucination():
     sampling = AsyncMock()
     sampling.generate = AsyncMock(return_value="/Hallucinated/Path")
     d = ResponseDistiller(sampling=sampling)
-    result = await d.distill_haiku("get_hierarchy", "/Player\n/Enemy", ("/Player",))
+    result = await d.distill_haiku("get_scene_tree", "/Player\n/Enemy", ("/Player",))
     assert result is None
 
 
@@ -148,7 +148,7 @@ async def test_distill_haiku_accepts_valid_subset():
     sampling.generate = AsyncMock(return_value="/Player")
     d = ResponseDistiller(sampling=sampling)
     text = "/Player\n/Enemy\n/Camera\n" * 100  # > 1500 chars
-    result = await d.distill_haiku("get_hierarchy", text, ("/Player",))
+    result = await d.distill_haiku("get_scene_tree", text, ("/Player",))
     assert result.method == "haiku"
     assert result.distilled_size < result.original_size
 
@@ -158,7 +158,7 @@ async def test_distill_haiku_handles_exception():
     sampling = AsyncMock()
     sampling.generate = AsyncMock(side_effect=RuntimeError("boom"))
     d = ResponseDistiller(sampling=sampling)
-    result = await d.distill_haiku("get_hierarchy", "x" * 2000, ("/Player",))
+    result = await d.distill_haiku("get_scene_tree", "x" * 2000, ("/Player",))
     assert result is None
 
 
@@ -182,7 +182,7 @@ async def test_distill_haiku_input_capped_at_4000():
     sampling.generate = fake_generate
 
     d = ResponseDistiller(sampling=sampling)
-    await d.distill_haiku("get_hierarchy", "x" * 5000, ("/Player",))
+    await d.distill_haiku("get_scene_tree", "x" * 5000, ("/Player",))
 
     assert "prompt" in captured, "sampling.generate must have been called"
     prompt = captured["prompt"]

@@ -43,7 +43,7 @@ Displays `screenshot` tool results as a clickable thumbnail (max height 160 pixe
 
 ### Hierarchy Card
 
-Renders `get_hierarchy` results as an indented tree. Without a `scene` filter,
+Renders `get_scene_tree` results as an indented tree. Without a `scene` filter,
 the result includes all loaded scenes; scene headers appear when more than one
 is loaded. A `summary=True` result is shown as a plain-text overview instead.
 The card initially shows 20 entries, including scene headers; select
@@ -51,7 +51,7 @@ The card initially shows 20 entries, including scene headers; select
 select it in Unity.
 
 Clickable `&...` references are process-local. Refresh the card with
-`get_hierarchy` after an Editor restart or when an older card reports a stale
+`get_scene_tree` after an Editor restart or when an older card reports a stale
 reference after a connection lifecycle change. Within one Editor process,
 invalidated references are not reused, and a stale click does not fall back to
 a similarly named object.
@@ -66,7 +66,7 @@ Shows shell command results with three sections:
 First 20 lines of output display by default. Click **▼ N more lines** to show the rest. A red border indicates non-zero exit code. An ellipsis marker indicates the output was truncated at 2000 characters.
 
 ### Component Card
-Displays results from `get_component`, `inspect`, or `get_components_list` tools. Each card shows:
+Displays results from `get_component`, `inspect`, or `list_components` tools. Each card shows:
 
 - **Object path** — clickable link to select the object in the Hierarchy
 - **Component type(s)** — the component class name(s) being inspected

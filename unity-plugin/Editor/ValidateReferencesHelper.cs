@@ -3,35 +3,59 @@ using System.Collections.Generic;
 using System.Reflection;
 using System.Text;
 using UnityEngine;
+using UnityEngine.SceneManagement;
 using UnityEditor;
 
 namespace UnityMCP.Editor
 {
     internal static class ValidateReferencesHelper
     {
+        [Serializable]
+        internal sealed class Report
+        {
+            public int missing_refs;
+            public int errors;
+            public string details;
+        }
+
         public static string Validate(string path, int depth, bool ignoreOptional, bool verbose = false)
         {
             // ignoreOptional reserved for future use
-            var go = ComponentSerializer.FindObject(path);
-            if (go == null) throw new ArgumentException(ErrorHelper.ObjectNotFound(path));
-
             var sb = new StringBuilder();
             int ok = 0, errors = 0, missing = 0;
-            ValidateRecursive(go, depth, sb, ref ok, ref errors, ref missing, verbose);
+            if (path == "/")
+            {
+                foreach (var root in SceneManager.GetActiveScene().GetRootGameObjects())
+                    ValidateRecursive(root, depth, sb, ref ok, ref errors, ref missing, verbose, sceneWide: true);
+            }
+            else
+            {
+                var go = ComponentSerializer.FindObjectOrThrow(path);
+                ValidateRecursive(go, depth, sb, ref ok, ref errors, ref missing, verbose, sceneWide: false);
+            }
 
             if (sb.Length > 0) sb.AppendLine();
-            sb.Append($"{errors} ERROR, {ok} OK");
-            if (missing > 0) sb.Append($", {missing} MISSING");
-            return sb.ToString().TrimEnd('\n');
+            // MISSING refs are unresolvable dangling pointers — count toward error total.
+            int totalErrors = errors + missing;
+            sb.Append($"{totalErrors} ERROR, {ok} OK");
+            if (missing > 0) sb.Append($" ({missing} missing ref(s), {errors} broken script(s))");
+            return JsonUtility.ToJson(new Report
+            {
+                missing_refs = missing,
+                errors = totalErrors,
+                details = sb.ToString(),
+            });
         }
 
         private static void ValidateRecursive(GameObject go, int depth, StringBuilder sb,
-            ref int ok, ref int errors, ref int missing, bool verbose)
+            ref int ok, ref int errors, ref int missing, bool verbose, bool sceneWide)
         {
+            const HideFlags temporary = HideFlags.HideInHierarchy | HideFlags.DontSaveInEditor;
+            if (sceneWide && (go.hideFlags & temporary) != 0) return;
             ValidateObject(go, sb, ref ok, ref errors, ref missing, verbose);
             if (depth <= 1) return;
             foreach (Transform child in go.transform)
-                ValidateRecursive(child.gameObject, depth - 1, sb, ref ok, ref errors, ref missing, verbose);
+                ValidateRecursive(child.gameObject, depth - 1, sb, ref ok, ref errors, ref missing, verbose, sceneWide);
         }
 
         private static void ValidateObject(GameObject go, StringBuilder sb,

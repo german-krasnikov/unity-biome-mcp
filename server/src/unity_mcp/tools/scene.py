@@ -5,7 +5,7 @@ import re
 import shutil
 import time
 
-from mcp.server.mcpserver.exceptions import ToolError
+from fastmcp.exceptions import ToolError
 
 from ._common import _guard_read_only, bind
 
@@ -14,7 +14,7 @@ from ._common import _guard_read_only, bind
 from .generated.catalog_tools import (  # noqa: F401
     fingerprint,
     get_changes,
-    get_hierarchy,
+    get_scene_tree,
     load_session,
     save_session,
     scene,
@@ -140,15 +140,15 @@ def compress_hierarchy(text: str) -> str:
     return '\n'.join(result)
 
 
-async def _get_hierarchy_body(depth: int = 2, root: str | None = None, filter: str | None = None,
+async def _get_scene_tree_body(depth: int = 2, root: str | None = None, filter: str | None = None,
                         components: bool = False, compress: bool = False,
                         summary: bool = False, incremental: bool = False, full: bool = False,
                         scene: str | None = None) -> str:  # noqa: F811 -- param name must match the catalog ARG the generated wrapper calls by keyword
     """Scene hierarchy as text tree. For finding specific object by name/type use search_scene. Max 3000 nodes. Use filter/depth to narrow. Set components=true to see component types. Set compress=true to group repeated slots/points/meshes. Set summary=true for compact root-only counts (60-100 tokens). Set incremental=true to get NO_CHANGE if scene unchanged since last call. full=True: bypass distillation. scene: filter to a single scene by name (multi-scene only)."""
     no_distill = {"_no_distill": True} if full else {}
     if summary:
-        return await _send("get_hierarchy", _args(root=root, summary="true", scene=scene, **no_distill))
-    result = await _send("get_hierarchy", _args(
+        return await _send("get_scene_tree", _args(root=root, summary="true", scene=scene, **no_distill))
+    result = await _send("get_scene_tree", _args(
         depth=depth, root=root, filter=filter,
         components="true" if components else None,
         incremental="true" if incremental else None,
@@ -187,7 +187,7 @@ def _safe_baseline_name(name: str) -> str:
 async def _save_session_body() -> str:
     """Save current scene state to .claude/session-context.json for cold-start recovery."""
     _guard_read_only("save_session")
-    hierarchy = await _send("get_hierarchy", {"summary": "true"})
+    hierarchy = await _send("get_scene_tree", {"summary": "true"})
     path = _session_context_path()
     try:
         payload = f"{time.time()}\n=== hierarchy ===\n{hierarchy}\n"
@@ -210,7 +210,7 @@ async def _load_session_body() -> str:
             ts = float(ts_str.strip())
         except (OSError, ValueError):
             return "Session file corrupt or unreadable"
-    current = await _send("get_hierarchy", {"summary": "true"})
+    current = await _send("get_scene_tree", {"summary": "true"})
     label = time.strftime("%Y-%m-%d %H:%M:%S", time.localtime(ts))
     return f"Previous ({label}):\n{hier.strip()}\n\nCurrent:\n{current}"
 

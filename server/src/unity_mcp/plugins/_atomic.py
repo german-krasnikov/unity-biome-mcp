@@ -9,6 +9,8 @@ Plans/PR-03.md for the full design.
 import logging
 from dataclasses import dataclass, field
 
+from fastmcp.tools import Tool
+
 log = logging.getLogger(__name__)
 
 # Tool name -> identity that owns it. Persists across register_plugin_module
@@ -24,6 +26,17 @@ class PluginLoadError(RuntimeError):
     """Raised by _GuardedMcp before a duplicate tool name reaches FastMCP.
     Caught by register_plugin_module exactly like any other exception raised
     from module.register()."""
+
+
+def _local_tools(mcp) -> dict[str, Tool]:
+    # Registration is synchronous and may run inside an event loop. FastMCP
+    # only exposes async catalog reads, so use the local provider's live storage
+    # for the transaction snapshot, and its normal add/remove APIs for rollback.
+    return {
+        component.key: component
+        for component in mcp.local_provider._components.values()
+        if isinstance(component, Tool)
+    }
 
 
 @dataclass
@@ -46,7 +59,7 @@ def _capture(mcp) -> _RegistrySnapshot:
     from unity_mcp.tools.batch import _dsl_tools
 
     return _RegistrySnapshot(
-        tools=dict(mcp._tool_manager._tools),
+        tools=_local_tools(mcp),
         read_cmds=set(READ_CMDS),
         write_cmds=set(WRITE_CMDS),
         dsl_tools=set(_dsl_tools),
@@ -67,8 +80,13 @@ def _restore(mcp, snap: _RegistrySnapshot) -> None:
     from unity_mcp.tools import gating
     from unity_mcp.tools.batch import _dsl_tools
 
-    mcp._tool_manager._tools.clear()
-    mcp._tool_manager._tools.update(snap.tools)
+    current_tools = _local_tools(mcp)
+    for key, tool in current_tools.items():
+        if snap.tools.get(key) is not tool:
+            mcp.local_provider.remove_tool(tool.name, version=tool.version)
+    for key, tool in snap.tools.items():
+        if current_tools.get(key) is not tool:
+            mcp.add_tool(tool)
     READ_CMDS.clear()
     READ_CMDS.update(snap.read_cmds)
     WRITE_CMDS.clear()
@@ -98,28 +116,27 @@ class _GuardedMcp:
         self._identity = identity
         self._owners = owners
 
-    def tool(self, **kwargs):
+    def tool(self, name_or_fn=None, **kwargs):
+        from unity_mcp.tool_names import is_retired_name
+
         def decorator(fn):
-            name = kwargs.get("name") or fn.__name__
+            name = kwargs.get("name") or name_or_fn or fn.__name__
+            if callable(name):
+                name = fn.__name__
+            if is_retired_name(name):
+                raise PluginLoadError(f"retired public tool name '{name}'")
             owner = self._owners.get(name)
             if owner is not None and owner != self._identity:
                 raise PluginLoadError(f"duplicate command '{name}': owned by '{owner}'")
-            # Host collision: name already registered in the FastMCP host tool
-            # manager (register_all(), before any plugin loaded) and not owned
-            # by any plugin. The FastMCP SDK's add_tool() silently no-ops on a
-            # duplicate name (warns, returns the existing Tool, never raises),
-            # so this must be caught here, before that call.
-            if owner is None and name in self._mcp._tool_manager._tools:
+            if owner is None and any(tool.name == name for tool in _local_tools(self._mcp).values()):
                 raise PluginLoadError(
                     f"collision with host tool '{name}': "
                     f"plugin '{self._identity}' cannot override a built-in"
                 )
-            result = self._mcp.tool(**kwargs)(fn)
-            if name not in self._mcp._tool_manager._tools:
-                return result
+            result = self._mcp.tool(fn, **(kwargs | {"name": name}))
             self._owners[name] = self._identity
             return result
-        return decorator
+        return decorator(name_or_fn) if callable(name_or_fn) else decorator
 
     def __getattr__(self, name):
         return getattr(self._mcp, name)
@@ -163,7 +180,7 @@ def register_plugin_module(module, identity: str, mcp, send, args) -> bool:
         log.warning(f"Plugin {identity} rejected: {msg}")
         return False
 
-    _auto_gate_new_tools(mcp, snap.tools.keys())
+    _auto_gate_new_tools(mcp, {tool.name for tool in snap.tools.values()})
     log.info(f"Plugin loaded: {identity}")
     return True
 

@@ -1,6 +1,8 @@
 """Tests for idempotentHint on write tools that are safe to repeat."""
+
+from helpers import registered_tools
 import pytest
-from mcp.types import ToolAnnotations
+from mcp_types import ToolAnnotations
 from unity_mcp.tools import objects, scene, asset, ui, connection, runtime
 from unity_mcp.tools import console, testing, editor_control, screenshot, spatial
 from unity_mcp.tools import metrics_tool, profiling, meta
@@ -37,12 +39,12 @@ def _get_annotation(module, fn_name: str) -> ToolAnnotations | None:
                         return getattr(module, const_name)
     # No mcp.tool(...) line in the module: a tool of the tool catalog (dsl/tools.biome) is registered by catalog_tools.
     from unity_mcp.server import mcp
-    tool = mcp._tool_manager._tools.get(fn_name)
+    tool = registered_tools(mcp).get(fn_name)
     return tool.annotations if tool else None
 
 
 IDEM_TOOLS = [
-    (objects, "set_property"),
+    (objects, "set_component_property"),
     (objects, "set_active"),
     (objects, "set_material"),
     (asset, "project_settings"),
@@ -55,8 +57,8 @@ IDEM_TOOLS = [
 ]
 
 NON_IDEM_TOOLS = [
-    (objects, "create_object"),
-    (objects, "delete_object"),
+    (objects, "create_node"),
+    (objects, "delete_node"),
     (objects, "manage_component"),
     (objects, "wire_event"),
     (scene, "scene"),
@@ -149,7 +151,7 @@ async def test_retry_safe_cmds_includes_only_readonly_or_idempotent():
     from unity_mcp.server import mcp
     from unity_mcp.tools._annotations import retry_safe_cmds
     safe = await retry_safe_cmds(mcp)
-    assert "get_console" in safe          # RO
+    assert "get_console_logs" in safe          # RO
     assert "execute_code" not in safe     # RW, no idempotentHint
     assert "ping_object" in safe          # S0 5/11: derive("RO", session=True) -> idempotentHint=True
 

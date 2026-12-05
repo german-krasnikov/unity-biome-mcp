@@ -1,7 +1,7 @@
 """vfx_intent — NL → VFX DSL → particle batch commands."""
 import re
 
-from mcp.server.mcpserver.exceptions import ToolError
+from fastmcp.exceptions import ToolError
 
 from ..sampling import sampling_service as _sampling
 from ._common import bind
@@ -115,7 +115,7 @@ async def _vfx_intent_body(target: str, intent: str, kind: str = "auto", dry_run
             raise ToolError("DSL produced no commands")
         if dry_run:
             return "\n".join(batch_lines)
-        result = await _send("batch", {"commands": "\n".join(batch_lines)})
+        result = await _send("execute_batch", {"commands": "\n".join(batch_lines)})
         return f"vfx_intent: {len(batch_lines)} ops\n{result}"
 
     if kind == "auto":

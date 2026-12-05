@@ -16,7 +16,7 @@ terminal evidence, cancellation, and polling contracts are owned by
 
 Run focused EditMode tests first. Use PlayMode only when behavior needs the
 player loop, runtime scene state, physics, rendering, or coroutines. After a C#
-change, call `sync_unity` and require a clean result before trusting any test.
+change, call `sync_compilation` and require a clean result before trusting any test.
 
 ## Preferred interactive run
 

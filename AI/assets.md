@@ -98,7 +98,7 @@ is `shared`; use `instance` only when a scene-local material clone is intended.
 **Two-step prefab creation:**
 ```python
 # 1. Design in scene
-await set_property(path="Player", component="Health", prop="MaxHP", value="100")
+await set_component_property(path="Player", component="Health", prop="MaxHP", value="100")
 # 2. Save as prefab
 await prefab("save", path="Player", asset_path="Assets/Prefabs/Player.prefab")
 ```
@@ -178,8 +178,8 @@ for tag in ["Player", "Enemy", "Projectile"]:
 **One-shot prefab creation:**
 ```python
 # Design object in scene
-await create_object(name="Player", parent="/", components="Rigidbody,Health")
-await set_property(path="Player", component="Health", prop="MaxHP", value="100")
+await create_node(name="Player", parent="/", components="Rigidbody,Health")
+await set_component_property(path="Player", component="Health", prop="MaxHP", value="100")
 
 # Save → prefab
 await prefab("save", path="Player", asset_path="Assets/Prefabs/Player.prefab")

@@ -1,5 +1,5 @@
 // Generated from dsl/tools.biome
-// source-sha256=6de6b4caaca35bf930d6987f5702fc0a1ea4bfa2cd356e4abf9a93271f817036
+// source-sha256=9b7d54ea571406853b2abb51f21d7271956bf66a8beeaba7c994aaab4b0d1f7c
 // Edit the source, then run biome generate.
 
 namespace UnityMCP.Editor
@@ -20,13 +20,13 @@ namespace UnityMCP.Editor
 "checkpoint_create",
 "checkpoint_restore",
 "configure_objects",
-"console_mark",
+"mark_console",
 "debug",
 "discover_tools",
 "do",
 "doctor",
 "get_changeset",
-"get_console_since",
+"get_console_logs_since",
 "get_metrics",
 "lint_playtest_suite",
 "list_connections",
@@ -52,7 +52,7 @@ namespace UnityMCP.Editor
 "setup_objects",
 "smart_build",
 "snapshot",
-"sync_unity",
+"sync_compilation",
 "ui_intent",
 "uitk_intent",
 "use_skill",

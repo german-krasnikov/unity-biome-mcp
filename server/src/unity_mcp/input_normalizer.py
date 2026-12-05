@@ -1,4 +1,4 @@
-"""Normalize Python-native values to C# text protocol form (set_property only).
+"""Normalize Python-native values to C# text protocol form (set_component_property only).
 
 Phase 1 scope: bool/None/list. Int 0 is NOT coerced to "false" — passes as "0".
 Agents passing int 0 to a bool field will hit C# bool.Parse error (acceptable: rare,

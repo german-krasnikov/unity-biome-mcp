@@ -27,7 +27,7 @@ and cleanup conventions. Keep every test independent, use bounded waits, restore
 state it owns, and retain the exact failure output. Do not import Unity Biome
 MCP's repository fixtures or CI commands into another project.
 
-Use `set_property` for supported serialized Edit Mode changes. Do not assume it
+Use `set_component_property` for supported serialized Edit Mode changes. Do not assume it
 can mutate arbitrary Play Mode state; expose a bounded public action and call
 `invoke_method`, or express the action in Playtest DSL.
 

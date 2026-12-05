@@ -14,10 +14,9 @@ classifiers = [
 ]
 requires-python = ">=3.14"
 dependencies = [
-    "mcp>=2.3.0,<3",
+    "biome-editor-core @ git+https://github.com/german-krasnikov/biome-game-engine-core-mcp.git@4177cc79f4856c602c782f27f34c222ebd924a8d",
     "pydantic>=2.0",
     "Pillow>=10.0",
-    "biome-mcp[mcp] @ git+https://github.com/german-krasnikov/biome-mcp.git@140bf18",
 ]
 
 [project.urls]
@@ -94,9 +93,6 @@ ignore = ["E501", "E402", "E701", "E741"]
 
 [tool.ruff.lint.isort]
 known-first-party = ["unity_mcp"]
-
-# [tool.uv.sources]
-# biome-mcp = { path = "../../biome-mcp" }  # uncomment for local dev
 
 [tool.importlinter]
 root_package = "unity_mcp"
@@ -214,7 +210,7 @@ requires = ["hatchling"]
 build-backend = "hatchling.build"
 
 [tool.hatch.metadata]
-# biome-mcp is pinned to a git URL (no PyPI release yet); hatchling refuses
+# biome-editor-core is pinned to a git URL; hatchling refuses
 # direct references in [project.dependencies] unless this is explicitly opted in.
 allow-direct-references = true
 
@@ -226,6 +222,8 @@ allow-direct-references = true
 # before (see CHANGELOG "Duplicate [dependency-groups] removed"). Keeping one
 # real list here means `uv run pytest ...` and `uv run ruff ...` always match CI.
 dev = ["unity-biome-mcp[dev]"]
+
+[tool.hatch.build.hooks.custom]
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/unity_mcp"]
