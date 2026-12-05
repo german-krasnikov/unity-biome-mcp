@@ -336,11 +336,19 @@ def test_validate_port_owned_by_rejects_missing_port_file(tmp_path: Path, loopba
 
 
 def _finished_pid() -> int:
-    """Get a reaped real PID using the same interpreter on POSIX and Windows."""
-    process = subprocess.Popen([sys.executable, "-c", "pass"], stdin=subprocess.DEVNULL)
-    assert process.wait(timeout=5) == 0
-    assert not lockfile.is_pid_alive(process.pid)
-    return process.pid
+    """Get a reaped real PID after releasing the Popen process handle."""
+    for _ in range(4):
+        completed = subprocess.run(
+            [sys.executable, "-c", "import os; print(os.getpid())"],
+            stdin=subprocess.DEVNULL, capture_output=True, text=True, encoding="utf-8",
+            check=True, timeout=5,
+        )
+        # On Windows, wait() alone leaves the PID queryable while Popen still
+        # owns its handle. run() returned only a CompletedProcess, not that handle.
+        pid = int(completed.stdout.strip())
+        if not lockfile.is_pid_alive(pid):
+            return pid
+    pytest.fail("Could not obtain a confirmed dead PID for the stale-port fixture")
 
 
 def test_validate_port_owned_by_ignores_stale_dead_pid_but_still_rejects_live_foreign_pid(
@@ -355,13 +363,26 @@ def test_validate_port_owned_by_ignores_stale_dead_pid_but_still_rejects_live_fo
 
 
 def test_validate_port_owned_by_treats_only_dead_pid_file_as_no_owner(
-    tmp_path: Path, loopback_owner,
+    tmp_path: Path, loopback_owner, monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     ports_dir = tmp_path / "ports"
     pid, port = loopback_owner
-    _advertise(ports_dir, _finished_pid(), port)
-    with pytest.raises(owner_safety.ABReloadIdentityError, match="No port file"):
+    stale = _finished_pid()
+    _advertise(ports_dir, stale, port)
+    observations = {}
+    actual_probe = owner_safety._pid_alive
+
+    def observe_liveness(checked_pid: int) -> bool:
+        observations[checked_pid] = actual_probe(checked_pid)
+        return observations[checked_pid]
+
+    # Observe the real probe, including the case where the OS has already
+    # reused the released PID. A reused PID is a live foreign owner, not safe.
+    monkeypatch.setattr(owner_safety, "_pid_alive", observe_liveness)
+    with pytest.raises(owner_safety.ABReloadIdentityError) as error:
         owner_safety.validate_port_owned_by(port, {pid}, ports_dir)
+    expected = "foreign worker" if observations[stale] else "No port file"
+    assert expected in str(error.value)
 
 
 def test_validate_port_owned_by_rejects_mixed_live_advertisements(
