@@ -513,9 +513,10 @@ python scripts/run_ab_reload_identity.py \
   --receipt /tmp/ab-reload-receipt.json --confirm-disposable-worker
 ```
 `--port-a`/`--port-b` default to 9620/9630. Run twice in a row for evidence
-parity with the other durable lanes. Receipts from the qualifying run live in
-`Plans/Reviews/n3-ab-reload-2026-09-08/run{1,2}-receipt.json`, validated by
-`scripts/gauntlet/ab_reload_receipt.py::validate_receipt`.
+parity with the other durable lanes. The September 8, 2026 qualification
+receipts were internal and are not published in this repository. For fresh
+evidence, use the invocation above and the checked-in
+[`validate_receipt` implementation](../scripts/gauntlet/ab_reload_receipt.py).
 
 ## Documentation and Skill Checks
 

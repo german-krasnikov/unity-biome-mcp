@@ -122,7 +122,7 @@ result = await execute_code("""
 | `Standard` | Blocks process, file, network, dynamic-code, unsafe reflection, editor-exit, and related patterns, including reflective `GetValue`/`SetValue`/`Invoke`. |
 | `Strict` | Applies Standard and additionally blocks field/property reflection lookup. |
 
-Standard and Strict strip comments, normalize whitespace, compare patterns case-insensitively, and reject `extern` and `unsafe` as whole words. Error responses name the active level and may include a safer Unity API suggestion. The exact policy is authoritative in `unity-plugin/Editor/CodeExecutor.cs`; user-facing configuration is documented in `docs/features/code-execution.md`.
+Standard and Strict strip comments, normalize whitespace, compare patterns case-insensitively, and reject `extern` and `unsafe` as whole words. Error responses name the active level and may include a safer Unity API suggestion. The exact policy is authoritative in [`unity-plugin/Editor/Roslyn/CodeExecutor.cs`](../unity-plugin/Editor/Roslyn/CodeExecutor.cs); user-facing configuration is documented in `docs/features/code-execution.md`.
 
 Changing the setting does not turn `execute_code` into process isolation. Treat every call as a scene/code mutation, provide a meaningful `undo_label`, and use purpose-built tools when one exists.
 

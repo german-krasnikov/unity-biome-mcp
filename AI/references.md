@@ -72,7 +72,7 @@ set_component_property ObjectReference inputs:
 - C#: `unity-plugin/Editor/ReferenceHelper.cs` and `RemapReferencesHelper.cs`
 - C# Router: `unity-plugin/Editor/CommandRouter.MediaHandlers.cs` (`ExecReferencesConsolidated`)
 - C# ObjectManager: `unity-plugin/Editor/Core/Scene/ObjectManager.cs` (set_component_property enhanced)
-- C# ComponentSerializer: `unity-plugin/Editor/ComponentSerializer.cs` (ObjectReference output)
+- C# ComponentSerializer: [`unity-plugin/Editor/Core/Scene/ComponentSerializer.cs`](../unity-plugin/Editor/Core/Scene/ComponentSerializer.cs) (ObjectReference output)
 - Tests Python: `server/tests/tools/test_server_references.py`
 - Tests C#: `unity-plugin/Editor/Tests/ReferenceHelperTests.cs` and `ValidateReferencesHelperTests.cs`
 
