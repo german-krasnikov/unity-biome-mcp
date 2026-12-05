@@ -52,6 +52,7 @@ nav:
   - Home: index.md
   - Getting Started:
     - getting-started/index.md
+    - Terminal walkthroughs: terminal/index.md
     - Product Comparison: comparison.md
   - Installation:
     - install/index.md
