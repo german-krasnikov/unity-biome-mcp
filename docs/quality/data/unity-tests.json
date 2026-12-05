@@ -3,29 +3,29 @@
     {
       "name": "C# EditMode (Linux)",
       "platform": "Linux",
-      "passed": 9491,
+      "passed": 9503,
       "failed": 0,
-      "skipped": 190,
-      "total": 9681,
-      "duration": 140.100869
+      "skipped": 191,
+      "total": 9694,
+      "duration": 142.493843
     },
     {
       "name": "C# EditMode (Windows)",
       "platform": "Windows",
-      "passed": 9377,
+      "passed": 9389,
       "failed": 0,
-      "skipped": 304,
-      "total": 9681,
-      "duration": 189.295111
+      "skipped": 305,
+      "total": 9694,
+      "duration": 202.334247
     },
     {
       "name": "C# EditMode (macOS)",
       "platform": "macOS",
-      "passed": 9491,
+      "passed": 9503,
       "failed": 0,
-      "skipped": 190,
-      "total": 9681,
-      "duration": 202.938411
+      "skipped": 191,
+      "total": 9694,
+      "duration": 189.907426
     }
   ]
 }
