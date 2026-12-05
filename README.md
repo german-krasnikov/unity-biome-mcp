@@ -3,13 +3,21 @@
 Inspect and edit Unity scenes from your terminal with `ubiome`. The same tools
 are available to MCP clients and in-editor chat.
 
-## Read your scene from the terminal
+## Watch Claude build a Unity scene
 
-![Five real Unity CLI tasks in the terminal](docs/assets/terminal-demo.svg)
+**Claude Code → Bash → CLI** · Create a scene, place a cube, build a house, verify its door and measure a spinning cube in Play Mode.
 
-**Claude Desktop** · Illustrated conversations using the same recorded Unity results.
+![Actual Claude Code CLI calls and their Unity results](docs/assets/claude-code-demo.svg)
 
-![Five illustrated conversations using the Unity tool results](docs/assets/chat-demo.svg)
+**Claude Desktop** · Illustrated conversations using recorded Unity tool results.
+
+![Illustrated Claude Desktop conversations](docs/assets/chat-demo.svg)
+
+**Interactive CLI** · Run `ubiome shell`, type `help`, then inspect the open scene without repeating the executable name.
+
+![A real interactive Unity CLI session](docs/assets/terminal-demo.svg)
+
+[Reproduce Claude Code’s five tasks](docs/terminal/claude-code.md) · [Copy the interactive session](docs/terminal/index.md)
 
 <details>
 <summary>Copy the first command and see the recorded output</summary>

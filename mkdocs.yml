@@ -53,6 +53,7 @@ nav:
   - Getting Started:
     - getting-started/index.md
     - Terminal walkthroughs: terminal/index.md
+    - Build a scene with Claude Code: terminal/claude-code.md
     - Product Comparison: comparison.md
   - Installation:
     - install/index.md
