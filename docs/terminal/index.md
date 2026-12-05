@@ -4,7 +4,7 @@ Watch two views of the same five requests that built a small Toyshop scene in Un
 
 **Claude Code**
 
-![Claude Code replay of five requests to build the Toyshop scene](../assets/claude-code-demo.svg)
+![Claude Code replay of five requests to build the Toyshop scene](../assets/claude-code-terminal.svg)
 
 **Claude Desktop**
 
