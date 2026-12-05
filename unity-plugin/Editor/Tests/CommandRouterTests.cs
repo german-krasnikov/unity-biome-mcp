@@ -55,14 +55,14 @@ namespace UnityMCP.Editor.Tests
 
         // ── SuggestNext ───────────────────────────────────────────────────────
 
-        [TestCase("set_property",    "get_console level=Error")]
-        [TestCase("create_object",   "get_hierarchy depth=1")]
+        [TestCase("set_property",    "get_console_logs level=Error")]
+        [TestCase("create_object",   "get_scene_tree depth=1")]
         [TestCase("wire_event",      "validate_references")]
         [TestCase("unwire_event",    "get_component")]
-        [TestCase("manage_component","get_components_list")]
-        [TestCase("delete_object",   "get_hierarchy depth=1")]
-        [TestCase("set_parent",         "get_hierarchy depth=1")]
-        [TestCase("batch",              "get_console level=Error")]
+        [TestCase("manage_component","list_components")]
+        [TestCase("delete_object",   "get_scene_tree depth=1")]
+        [TestCase("set_parent",         "get_scene_tree depth=1")]
+        [TestCase("batch",              "get_console_logs level=Error")]
         public void SuggestNext_MutatingCommand_ReturnsSuggestion(string cmd, string expected)
             => Assert.AreEqual(expected, CommandRouter.SuggestNext(cmd));
 
@@ -1036,8 +1036,8 @@ namespace UnityMCP.Editor.Tests
         [Test]
         public void Process_PythonOnlyCommand_ReturnsActionableError()
         {
-            // sync_unity is a known Python-only tool; direct TCP must return an actionable error.
-            var result = CommandRouter.Process("{\"id\":\"py1\",\"cmd\":\"sync_unity\",\"args\":{}}");
+            // sync_compilation is a known Python-only tool; direct TCP must return an actionable error.
+            var result = CommandRouter.Process("{\"id\":\"py1\",\"cmd\":\"sync_compilation\",\"args\":{}}");
             StringAssert.Contains("Python-only", result);
             StringAssert.Contains("\"ok\":false", result);
         }

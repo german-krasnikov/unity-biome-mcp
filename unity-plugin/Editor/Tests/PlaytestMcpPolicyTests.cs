@@ -127,19 +127,33 @@ namespace UnityMCP.Editor.Tests
         [TestCase("get_hierarchy", "get_scene_tree")]
         [TestCase("rename_object", "rename_node")]
         [TestCase("console_mark", "mark_console")]
-        public void Validate_RetiredCommandRejectedBeforeAndAfterExpansion(string retired, string canonical)
+        public async Task Run_RetiredCommandRejectedBeforeAndAfterExpansion(string retired, string canonical)
         {
-            var step = McpStep(retired);
-            StringAssert.Contains($"use '{canonical}'", PlaytestMcpPolicy.CheckStep(step, isEditModeRun: true));
+            var before = CommandRouter.LastCommandName;
+            var expected = $"retired command '{retired}'; use '{canonical}'";
 
-            var vars = new PlaytestVarRegistry();
-            vars.SetCaptured("tool", retired);
-            var unexpanded = McpStep("$tool");
-            Assert.IsNull(PlaytestMcpPolicy.CheckStep(unexpanded, isEditModeRun: true));
-            var expanded = vars.ExpandStep(unexpanded);
-            Assert.AreEqual(retired, expanded.Method);
-            StringAssert.Contains($"use '{canonical}'", PlaytestMcpPolicy.CheckStep(expanded, isEditModeRun: true));
+            foreach (var script in new[] { $"MCP {retired}", $"VAL $tool {retired}\nMCP $tool" })
+            {
+                var parse = new TaskCompletionSource<string>();
+                PlaytestRunner.Run(script, 5f, parse, requiresPlayMode: false);
+                Assert.IsTrue(parse.Task.IsCompleted, "Literal and VAL commands must fail before dispatch");
+                var rejection = await parse.Task;
+                StringAssert.StartsWith("PARSE ERROR", rejection);
+                StringAssert.Contains(expected, rejection);
+            }
             Assert.AreEqual(LineStatus.Invalid, NlCommandWindow.GetLineStatus($"MCP {retired}"));
+
+            // VAR reads a live scene property. Captures from MCP INTO are a different binding mechanism.
+            var source = new UnityEngine.GameObject(retired);
+            TrackOwnedObject(source);
+            var runtime = new TaskCompletionSource<string>();
+            PlaytestRunner.Run($"VAR $tool @/{source.name}|GameObject|name\nMCP $tool", 5f, runtime, requiresPlayMode: false);
+            var completed = await Task.WhenAny(runtime.Task, Task.Delay(5000));
+            Assert.AreSame(runtime.Task, completed, "The runtime VAR step must finish");
+            var result = await runtime.Task;
+            StringAssert.Contains("PLAYTEST: 0/1", result);
+            StringAssert.Contains($"MCP {retired} — FAIL: {expected}", result);
+            Assert.AreEqual(before, CommandRouter.LastCommandName, "Retired commands must never dispatch");
         }
 
         // ── Wiring proof: PlaytestRunner.Run() itself short-circuits before Tick() ever runs ──

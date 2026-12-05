@@ -1,4 +1,4 @@
-// TDD T2.2b — HierarchyCard: IToolCardRenderer for get_hierarchy.
+// TDD T2.2b — HierarchyCard: IToolCardRenderer for get_scene_tree.
 //
 // Double-red requirement:
 //   A — corrupt any Assert → RED
@@ -22,14 +22,14 @@ namespace UnityMCP.Editor.Chat.Tests
         // ── Registration (RED B: fails if [InitializeOnLoad] register removed) ─
 
         [Test]
-        public void HierarchyCard_IsRegisteredForGetHierarchy() =>
-            AssertRegistered("get_hierarchy", typeof(HierarchyCard));
+        public void HierarchyCard_IsRegisteredForGetSceneTree() =>
+            AssertRegistered("get_scene_tree", typeof(HierarchyCard));
 
         // ── OnStart ────────────────────────────────────────────────────────────
 
         [Test]
         public void OnStart_DoesNotModifyChip() =>
-            AssertOnStartIsNoop(new HierarchyCard(), "get_hierarchy");
+            AssertOnStartIsNoop(new HierarchyCard(), "get_scene_tree");
 
         // ── Marker-last correctness ────────────────────────────────────────────
         // RED if marker is set before rendering (premature mark blocks 2nd call)
@@ -41,13 +41,13 @@ namespace UnityMCP.Editor.Chat.Tests
             var chip = new VisualElement();
 
             // First call: result not arrived
-            card.OnUpdate(chip, new ToolCallRecord("get_hierarchy", "id-1", "{}",
+            card.OnUpdate(chip, new ToolCallRecord("get_scene_tree", "id-1", "{}",
                 resultText: null));
             Assert.IsFalse(chip.ClassListContains("hierarchy-rendered"),
                 "Marker must NOT be set when result is null — blocks re-render if set early");
 
             // Second call: result arrived — must still render
-            card.OnUpdate(chip, new ToolCallRecord("get_hierarchy", "id-1", "{}",
+            card.OnUpdate(chip, new ToolCallRecord("get_scene_tree", "id-1", "{}",
                 resultText: "PlayerShip &1"));
             Assert.IsTrue(chip.ClassListContains("hierarchy-rendered"),
                 "Marker set after render");
@@ -62,7 +62,7 @@ namespace UnityMCP.Editor.Chat.Tests
         {
             var card = new HierarchyCard();
             var chip = new VisualElement();
-            var rec  = new ToolCallRecord("get_hierarchy", "id-2", "{}",
+            var rec  = new ToolCallRecord("get_scene_tree", "id-2", "{}",
                 resultText: "NO_CHANGE");
             card.OnUpdate(chip, rec);
             Assert.IsTrue(chip.ClassListContains("hierarchy-rendered"),
@@ -78,7 +78,7 @@ namespace UnityMCP.Editor.Chat.Tests
             // Typical root node from a Unity scene.
             var card = new HierarchyCard();
             var chip = new VisualElement();
-            var rec  = new ToolCallRecord("get_hierarchy", "id-3", "{}",
+            var rec  = new ToolCallRecord("get_scene_tree", "id-3", "{}",
                 resultText: "Main Camera &1");
             card.OnUpdate(chip, rec);
             Assert.AreEqual(1, chip.childCount, "Exactly one child for single node");
@@ -91,7 +91,7 @@ namespace UnityMCP.Editor.Chat.Tests
         {
             var card = new HierarchyCard();
             var chip = new VisualElement();
-            var rec  = new ToolCallRecord("get_hierarchy", "id-4", "{}",
+            var rec  = new ToolCallRecord("get_scene_tree", "id-4", "{}",
                 resultText: "Directional Light &2");
             card.OnUpdate(chip, rec);
             var label = chip[0].Q<Label>();
@@ -107,7 +107,7 @@ namespace UnityMCP.Editor.Chat.Tests
         {
             var card = new HierarchyCard();
             var chip = new VisualElement();
-            var rec  = new ToolCallRecord("get_hierarchy", "id-5", "{}",
+            var rec  = new ToolCallRecord("get_scene_tree", "id-5", "{}",
                 resultText: "DisabledEnemy &3 !");
             card.OnUpdate(chip, rec);
             Assert.IsTrue(chip[0].ClassListContains("hierarchy-inactive"),
@@ -122,7 +122,7 @@ namespace UnityMCP.Editor.Chat.Tests
             // Multi-scene output: header then root object
             var card = new HierarchyCard();
             var chip = new VisualElement();
-            var rec  = new ToolCallRecord("get_hierarchy", "id-6", "{}",
+            var rec  = new ToolCallRecord("get_scene_tree", "id-6", "{}",
                 resultText: "[GameLevel]\nPlayerObject &4");
             card.OnUpdate(chip, rec);
             Assert.GreaterOrEqual(chip.childCount, 1, "At least the header row");
@@ -138,7 +138,7 @@ namespace UnityMCP.Editor.Chat.Tests
                 "  Player &1\n";
             var card = new HierarchyCard();
             var chip = new VisualElement();
-            var rec = new ToolCallRecord("get_hierarchy", "summary-1",
+            var rec = new ToolCallRecord("get_scene_tree", "summary-1",
                 "{\"summary\":true}", resultText: result);
 
             card.OnUpdate(chip, rec);
@@ -158,7 +158,7 @@ namespace UnityMCP.Editor.Chat.Tests
                 "  RootB\n";
             var card = new HierarchyCard();
             var chip = new VisualElement();
-            var rec = new ToolCallRecord("get_hierarchy", "summary-2",
+            var rec = new ToolCallRecord("get_scene_tree", "summary-2",
                 "{\"summary\":\"true\"}", resultText: result);
 
             card.OnUpdate(chip, rec);
@@ -182,7 +182,7 @@ namespace UnityMCP.Editor.Chat.Tests
 
             var card = new HierarchyCard();
             var chip = new VisualElement();
-            var rec  = new ToolCallRecord("get_hierarchy", "id-7", "{}",
+            var rec  = new ToolCallRecord("get_scene_tree", "id-7", "{}",
                 resultText: sb.ToString());
             card.OnUpdate(chip, rec);
 
@@ -203,7 +203,7 @@ namespace UnityMCP.Editor.Chat.Tests
 
             var card = new HierarchyCard();
             var chip = new VisualElement();
-            var rec  = new ToolCallRecord("get_hierarchy", "id-8", "{}",
+            var rec  = new ToolCallRecord("get_scene_tree", "id-8", "{}",
                 resultText: sb.ToString());
             card.OnUpdate(chip, rec);
 
@@ -226,7 +226,7 @@ namespace UnityMCP.Editor.Chat.Tests
 
             var card = new HierarchyCard();
             var chip = new VisualElement();
-            var rec = new ToolCallRecord("get_hierarchy", "id-multi-cap", "{}",
+            var rec = new ToolCallRecord("get_scene_tree", "id-multi-cap", "{}",
                 resultText: sb.ToString());
             card.OnUpdate(chip, rec);
 
@@ -248,7 +248,7 @@ namespace UnityMCP.Editor.Chat.Tests
         {
             var card = new HierarchyCard();
             var chip = new VisualElement();
-            var rec  = new ToolCallRecord("get_hierarchy", "id-9", "{}",
+            var rec  = new ToolCallRecord("get_scene_tree", "id-9", "{}",
                 resultText: "RootObject &5");
             card.OnUpdate(chip, rec);
             card.OnUpdate(chip, rec); // second call must be no-op
@@ -263,7 +263,7 @@ namespace UnityMCP.Editor.Chat.Tests
         {
             var card = new HierarchyCard();
             var chip = new VisualElement();
-            var rec  = new ToolCallRecord("get_hierarchy", "id-10", "{}",
+            var rec  = new ToolCallRecord("get_scene_tree", "id-10", "{}",
                 resultText: "\n\n\n");
             card.OnUpdate(chip, rec);
             Assert.IsTrue(chip.ClassListContains("hierarchy-rendered"),
@@ -280,7 +280,7 @@ namespace UnityMCP.Editor.Chat.Tests
             // RED B: if NavBindingHelper.Attach is removed, the --no-nav class would be added.
             var card = new HierarchyCard();
             var chip = new VisualElement();
-            var rec  = new ToolCallRecord("get_hierarchy", "id-11", "{}",
+            var rec  = new ToolCallRecord("get_scene_tree", "id-11", "{}",
                 resultText: "PlayerCharacter &6");
             card.OnUpdate(chip, rec);
             var row = chip.Q(className: "hierarchy-node");
@@ -293,7 +293,7 @@ namespace UnityMCP.Editor.Chat.Tests
 
         [Test]
         public void TwoHierarchyChips_BothVisibleInFeed_NotAbsorbedByGrouper() =>
-            AssertGrouperBypass("get_hierarchy", "h-1", "h-2");
+            AssertGrouperBypass("get_scene_tree", "h-1", "h-2");
 
         // ── Truncated result (2000-char limit from T0.1) ───────────────────────
 
@@ -304,7 +304,7 @@ namespace UnityMCP.Editor.Chat.Tests
             var input = "Main Camera &1\nDirectional Light &2\n│  └─ Partial";
             var card  = new HierarchyCard();
             var chip  = new VisualElement();
-            var rec   = new ToolCallRecord("get_hierarchy", "id-12", "{}",
+            var rec   = new ToolCallRecord("get_scene_tree", "id-12", "{}",
                 resultText: input);
             card.OnUpdate(chip, rec);
 
