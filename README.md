@@ -225,12 +225,16 @@ Existing and generated files are ownership-checked before replacement. See
 [AI Skills and Agents](docs/install/ai-skills.md) for paths, safe updates, and
 Codex synchronization.
 
+MCP clients that support Skills can also discover the bundled
+`unity-mcp-operations` guide and fetch its references from the running
+server at `skill://unity-mcp-operations/SKILL.md`.
+
 ## Project Inventory
 
 The values below are generated from registrations, pytest collection, Unity test discovery or source scanning, and package metadata. They are discovery counts, not a claim that every test was executed in the current checkout.
 
 <!-- README_STATS_START -->
-<img src="docs/assets/stats.svg" width="100%" alt="160 registered MCP tools. Test inventory: 17714 entries: 7299 regular Python, 511 Python stress, 658 live Python, and 9246 Unity source attributes. Unity count source: static source scan. Server package version: v3.0.3.">
+<img src="docs/assets/stats.svg" width="100%" alt="160 registered MCP tools. Test inventory: 17716 entries: 7301 regular Python, 511 Python stress, 658 live Python, and 9246 Unity source attributes. Unity count source: static source scan. Server package version: v3.0.3.">
 <!-- README_STATS_END -->
 
 ## Unity MCP Product Comparison

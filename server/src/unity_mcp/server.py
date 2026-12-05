@@ -683,9 +683,11 @@ register_all(mcp, _send, _args, get_slot=lambda: slot,
 load_plugins(mcp, _send, _args)
 
 
+from .operations_skill import register_operations_skill
 from .resources import register as register_resources
 
 register_resources(mcp, _send, _args)
+register_operations_skill(mcp)
 
 
 # Install filtering handler — captures schemas + applies gating + disabled-set.
