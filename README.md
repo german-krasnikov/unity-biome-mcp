@@ -5,6 +5,15 @@ are available to MCP clients and in-editor chat.
 
 ## Read your scene from the terminal
 
+![Five real Unity CLI tasks in the terminal](docs/assets/terminal-demo.svg)
+
+**Claude Desktop** · Illustrated conversations using the same recorded Unity results.
+
+![Five illustrated conversations using the Unity tool results](docs/assets/chat-demo.svg)
+
+<details>
+<summary>Copy the first command and see the recorded output</summary>
+
 With the [Unity plugin installed](#quick-start) and your project open outside
 Prefab Mode, run:
 
@@ -23,28 +32,12 @@ House &axs
 │  ├─ WallFrontL &ato
 ```
 
-<details>
-<summary>Watch five terminal tasks</summary>
-
-![Animated terminal session with five verified tasks](docs/assets/terminal-demo.svg)
+[Read the full transcripts for all five tasks](docs/terminal/index.md).
 
 </details>
 
 <details>
-<summary>See the same tasks in a Claude Desktop conversation</summary>
-
-Illustrated conversations using recorded Unity tool results. The first response shows an excerpt.
-
-![Illustrated conversation using the captured results](docs/assets/chat-demo.svg)
-
-</details>
-
-<details>
-<summary>Copy the commands and read the complete output</summary>
-
-[Open the five text walkthroughs and their prerequisites](docs/terminal/index.md).
-
-</details>
+<summary>Install the CLI and try the command offline</summary>
 
 Install the CLI once with [uv](https://docs.astral.sh/uv/) and Git:
 
@@ -58,6 +51,8 @@ You can check the command before opening Unity:
 $ ubiome get_scene_tree depth=2 --dry-run
 [dry-run] get_scene_tree {'depth': 2}
 ```
+
+</details>
 
 [Quick Start](#quick-start) · [Documentation](https://german-krasnikov.github.io/unity-biome-mcp/) · [Browser demos](https://german-krasnikov.github.io/biome-html/unity/) · [Releases](https://github.com/german-krasnikov/unity-biome-mcp/releases)
 

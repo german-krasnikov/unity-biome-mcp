@@ -2,19 +2,15 @@
 
 Install the CLI and editor plugin using the [project README](https://github.com/german-krasnikov/unity-biome-mcp#read-your-scene-from-the-terminal). Open the included test project, then open `Assets/Scenes/SampleScene.unity`. These read-only commands ran against Unity 6000.0.83f1. Object references change between editor sessions.
 
-<details markdown="1">
-<summary>Watch the terminal session</summary>
-
 ![Five Unity CLI tasks](../assets/terminal-demo.svg)
 
-</details>
-
-<details markdown="1">
-<summary>Watch the illustrated Claude Desktop conversations</summary>
+**Illustrated Claude Desktop conversations**
 
 ![Five illustrated conversations using the same results](../assets/chat-demo.svg)
 
-</details>
+
+<details markdown="1">
+<summary>Read the commands and captured output</summary>
 
 ## Inspect the structure of the sample house
 
@@ -71,3 +67,5 @@ ubiome scene action=list
 ```text
 * SampleScene  Assets/Scenes/SampleScene.unity  9 objs
 ```
+
+</details>
