@@ -72,7 +72,8 @@ separately for source development or optional Codex skill synchronization.
    open **MCP > Status > Diagnose** in Unity or run `ubiome doctor`.
 3. To use a desktop MCP client as well, open **MCP > Setup Wizard**, choose your
    client, and point its server entry at the [development server](docs/getting-started/index.md#use-the-development-server)
-   before restarting it. Ask the client to read the loaded scenes at depth 2.
+   before restarting it. The Wizard configures the client and does not perform an end-to-end connection test.
+   Ask the client to read the loaded scenes at depth 2. A successful `get_scene_tree(depth=2)` call returns the hierarchy shown above.
 
 For manual setup, see the [client guides](docs/install/index.md). For in-editor
 chat, use the [local package setup](docs/getting-started/index.md#in-unity-chat)
