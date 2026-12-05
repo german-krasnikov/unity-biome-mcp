@@ -21,12 +21,26 @@ namespace UnityMCP.Editor.Chat.Tests
         }
 
         [Test]
+        public void PackageRoot_LocalDiskPackage_UsesUpmPathToFindSiblingServer()
+        {
+            var package = UnityEditor.PackageManager.PackageInfo.FindForAssembly(typeof(ChatMcpConfigWriter).Assembly);
+            if (package?.source != UnityEditor.PackageManager.PackageSource.Local)
+                Assert.Ignore("Requires the source checkout to be installed as a local UPM package.");
+
+            var expectedServer = Path.GetFullPath(Path.Combine(package.resolvedPath, "..", "server"));
+            if (!File.Exists(Path.Combine(expectedServer, "pyproject.toml")))
+                Assert.Ignore("Requires the server checkout beside the local UPM package.");
+
+            Assert.AreEqual(package.resolvedPath, ChatMcpConfigWriter.PackageRoot());
+            Assert.AreEqual(expectedServer, ChatMcpConfigWriter.ResolveServerDir(ChatMcpConfigWriter.PackageRoot()));
+        }
+
+        [Test]
         public void GetOrCreateConfigPath_GitInstall_NoServer_ReturnsUvxConfig()
         {
             InstallSourceDetector.SetSourceForTest(InstallSourceDetector.Source.Git);
 
-            // Point package to a path with no server/ next to it
-            // GetOrCreateConfigPath uses Packages/<id> which won't have a sibling server/ in test
+            ChatMcpConfigWriter.SetPackageRootForTest(Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N")));
             var path = ChatMcpConfigWriter.GetOrCreateConfigPath();
 
             Assert.IsNotNull(path, "should return a path, not null");

@@ -10,8 +10,10 @@ Usage:
 """
 
 import argparse
+import html
 import json
 import pathlib
+import re
 import sys
 
 
@@ -60,6 +62,16 @@ def _risk_badge(risk: str) -> str:
     return badges.get(risk, risk)
 
 
+_CODE_SPAN = re.compile(r"(`[^`\n]+`)")
+
+
+def _markdown_prose(value: str) -> str:
+    """Keep Markdown code spans, but never let descriptions inject HTML."""
+    parts = _CODE_SPAN.split(value)
+    return "".join(part if i % 2 else html.escape(part, quote=False)
+                   for i, part in enumerate(parts))
+
+
 def render_schema_page(tools: list[dict], scores: dict[str, dict]) -> str:
     lines = [
         "---",
@@ -94,6 +106,7 @@ def render_schema_page(tools: list[dict], scores: dict[str, dict]) -> str:
         sc = scores.get(name, {})
         score_str = _score_badge(sc["score"]) if "score" in sc else "—"
         risk_str = _risk_badge(sc["risk_level"]) if "risk_level" in sc else "—"
+        desc = _markdown_prose(desc).replace("|", "&#124;")
         lines.append(f"| [`{name}`](#{name}) | {score_str} | {risk_str} | {desc} |")
     lines += ["", "---", ""]
 
@@ -122,7 +135,7 @@ def render_schema_page(tools: list[dict], scores: dict[str, dict]) -> str:
                 lines.append(" · ".join(parts))
                 lines.append("")
 
-        lines.append(desc)
+        lines.append(_markdown_prose(desc))
         lines.append("")
 
         if props:
@@ -135,9 +148,10 @@ def render_schema_page(tools: list[dict], scores: dict[str, dict]) -> str:
                 if "enum" in pinfo:
                     ptype = " \\| ".join(f"`{v}`" for v in pinfo["enum"])
                 preq = "✓" if pname in required else ""
-                pdesc = pinfo.get("description", "").replace("\n", " ").replace("|", "\\|").strip()
+                pdesc = pinfo.get("description", "").replace("\n", " ").strip()
                 if pdesc and len(pdesc) > 120:
                     pdesc = pdesc[:117] + "..."
+                pdesc = _markdown_prose(pdesc).replace("|", "&#124;")
                 if pinfo.get("default") is not None:
                     pdesc += f" (default: `{pinfo['default']}`)"
                 lines.append(f"| `{pname}` | {ptype} | {preq} | {pdesc} |")
@@ -153,9 +167,9 @@ def render_schema_page(tools: list[dict], scores: dict[str, dict]) -> str:
                 sev = iss.get("severity", "info")
                 msg = iss.get("message", "")
                 fix = iss.get("suggestion", "")
-                line = f"- **{sev}**: {msg}"
+                line = f"- **{_markdown_prose(sev)}**: {_markdown_prose(msg)}"
                 if fix:
-                    line += f" — *{fix}*"
+                    line += f" — *{_markdown_prose(fix)}*"
                 lines.append(line)
             lines.append("")
             lines.append("</details>")

@@ -163,3 +163,24 @@ def test_render_high_risk() -> None:
     page = render_schema_page(SAMPLE_TOOLS, scores)
     assert "🔴 50/100" in page
     assert "🔴 high" in page
+
+
+def test_schema_prose_cannot_open_an_html_tag():
+    tools = [
+        {
+            "name": "a_first",
+            "description": 'Check <style src> & <script> and `<Button>`.',
+            "inputSchema": {"properties": {"example": {"description": "<div> | A&B"}}},
+        },
+        {"name": "z_last"},
+    ]
+    scores = {"a_first": {"issues": [{"message": "Broken <style src>", "suggestion": "<span>"}]}}
+
+    page = render_schema_page(tools, scores)
+
+    assert "<style src>" not in page
+    assert "<script>" not in page
+    assert "&lt;style src&gt; &amp; &lt;script&gt; and `<Button>`." in page
+    assert "&lt;div&gt; &#124; A&amp;B" in page
+    assert "*&lt;span&gt;*" in page
+    assert "### `z_last`" in page

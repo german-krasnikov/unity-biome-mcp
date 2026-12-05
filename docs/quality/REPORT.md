@@ -1,14 +1,14 @@
 # Quality Report
 
-> Auto-generated on **2026-11-17** from commit `5baeee2` (v3.0.3)
+> Auto-generated on **2026-12-05** from commit `8a18aa6` (v3.0.3)
 
 ## Project Overview
 
 | Metric | Value |
 |--------|-------|
 | Version | v3.0.3 |
-| Commit | `5baeee2` |
-| Date | 2026-11-17 |
+| Commit | `8a18aa6` |
+| Date | 2026-12-05 |
 | MCP Tools | 160 |
 
 ## Test Results
@@ -17,7 +17,7 @@
 |-------|--------|--------|---------|-------|--------|
 | Python Server (3.14) | 7203 | 0 | 3 | 7206 | ✅ |
 | Python Install | 93 | 0 | 0 | 93 | ✅ |
-| Python Scripts | 1607 | 0 | 1 | 1608 | ✅ |
+| Python Scripts | 1609 | 0 | 1 | 1610 | ✅ |
 | C# EditMode (Linux) | 9491 | 0 | 190 | 9681 | ✅ |
 | C# EditMode (Windows) | 9377 | 0 | 304 | 9681 | ✅ |
 | C# EditMode (macOS) | 9491 | 0 | 190 | 9681 | ✅ |

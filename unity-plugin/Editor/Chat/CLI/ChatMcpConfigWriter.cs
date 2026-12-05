@@ -29,6 +29,9 @@ namespace UnityMCP.Editor.Chat
 #if UNITY_INCLUDE_TESTS
             if (_packageRootOverride != null) return _packageRootOverride;
 #endif
+            // A package added from disk can live outside the Unity project.
+            var resolvedPath = UnityEditor.PackageManager.PackageInfo.FindForAssembly(typeof(ChatMcpConfigWriter).Assembly)?.resolvedPath;
+            if (!string.IsNullOrEmpty(resolvedPath)) return resolvedPath;
             return Path.GetFullPath($"Packages/{PackageId}");
         }
 

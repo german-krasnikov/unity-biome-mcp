@@ -1,141 +1,81 @@
 # Unity Biome MCP
 
-<div align="center">
+Inspect and edit live Unity scenes from an MCP client or from chat inside Unity.
+Run Play Mode tests and capture screenshots without leaving the same workflow.
 
-<img src="docs/assets/hero.svg" width="100%" alt="Concept illustration of an AI client sending a live MCP signal through Unity Biome MCP to the Unity Editor">
+## First result: read your scene hierarchy
 
-**Control the Unity Editor from MCP-compatible AI clients or from chat inside Unity.**
+With Unity open outside Prefab Mode and a client connected, ask:
 
-Inspect scenes, edit GameObjects, run playtests, and capture results through structured tools.
+> Read the hierarchy of the loaded Unity scenes at depth 2 and summarize their root GameObjects.
 
-<br>
+The client calls `get_scene_tree(depth=2)` and reads the loaded scenes, including
+additive scenes, without changing them. To scope a multi-scene read to one loaded scene, pass its
+name with `get_scene_tree(depth=2, scene="Main")`.
 
-<p align="center"><a href="https://german-krasnikov.github.io/unity-biome-mcp/"><img height="28" src="https://img.shields.io/badge/Documentation-blue?style=for-the-badge&logo=readthedocs&logoColor=white&labelColor=2b2b2b" alt="Documentation"></a> <img height="28" src="https://img.shields.io/github/license/german-krasnikov/unity-biome-mcp?style=for-the-badge&labelColor=2b2b2b&color=46e6a6" alt="MIT license"> <img height="28" src="https://img.shields.io/github/v/release/german-krasnikov/unity-biome-mcp?style=for-the-badge&labelColor=2b2b2b&color=46e6a6&label=release" alt="Latest release"></p>
-
-<p align="center"><img height="28" src="https://img.shields.io/github/actions/workflow/status/german-krasnikov/unity-biome-mcp/ci-python.yml?branch=master&label=Python%20CI&style=for-the-badge&labelColor=2b2b2b&logo=python&logoColor=white" alt="Python CI"> <img height="28" src="https://img.shields.io/github/actions/workflow/status/german-krasnikov/unity-biome-mcp/unity-tests.yml?branch=master&job=EditMode%20Tests%20%28Linux%29&label=C%23%20Linux&style=for-the-badge&labelColor=2b2b2b&logo=linux&logoColor=white" alt="C# Linux EditMode"> <img height="28" src="https://img.shields.io/github/actions/workflow/status/german-krasnikov/unity-biome-mcp/unity-tests.yml?branch=master&job=EditMode%20Tests%20%28macOS%29&label=C%23%20macOS&style=for-the-badge&labelColor=2b2b2b&logo=apple&logoColor=white" alt="C# macOS EditMode"> <img height="28" src="https://img.shields.io/github/actions/workflow/status/german-krasnikov/unity-biome-mcp/unity-tests.yml?branch=master&job=EditMode%20Tests%20%28Windows%29&label=C%23%20Windows&style=for-the-badge&labelColor=2b2b2b&logo=windows&logoColor=white" alt="C# Windows EditMode"></p>
-
-<p align="center"><a href="https://app.codecov.io/gh/german-krasnikov/unity-biome-mcp?flags%5B0%5D=python"><img height="28" src="https://img.shields.io/codecov/c/github/german-krasnikov/unity-biome-mcp?flag=python&style=for-the-badge&labelColor=2b2b2b&logo=codecov&logoColor=white&label=py%20cov" alt="Python coverage"></a> <a href="https://app.codecov.io/gh/german-krasnikov/unity-biome-mcp?flags%5B0%5D=csharp"><img height="28" src="https://img.shields.io/codecov/c/github/german-krasnikov/unity-biome-mcp?flag=csharp&style=for-the-badge&labelColor=2b2b2b&logo=codecov&logoColor=white&label=C%23%20cov" alt="C# coverage"></a> <a href="https://sonarcloud.io/summary/overall?id=german-krasnikov_unity-biome-mcp"><img height="28" src="https://img.shields.io/sonar/quality_gate/german-krasnikov_unity-biome-mcp?server=https%3A%2F%2Fsonarcloud.io&style=for-the-badge&labelColor=2b2b2b&logo=sonarcloud&logoColor=white&label=quality%20gate" alt="SonarCloud Quality Gate"></a> <a href="docs/quality/REPORT.md"><img height="28" src="https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/german-krasnikov/unity-biome-mcp/master/.github/badges/quality.json&style=for-the-badge&labelColor=2b2b2b" alt="Tool quality score"></a></p>
-
-<p align="center"><img height="28" src="https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/german-krasnikov/unity-biome-mcp/master/.github/badges/tools.json&style=for-the-badge&labelColor=2b2b2b" alt="Registered MCP tools"> <img height="28" src="https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/german-krasnikov/unity-biome-mcp/master/.github/badges/tests.json&style=for-the-badge&labelColor=2b2b2b" alt="Discovered test inventory"> <a href="https://glama.ai/mcp/servers/german-krasnikov/unity-biome-mcp"><img height="28" src="https://glama.ai/mcp/servers/german-krasnikov/unity-biome-mcp/badges/score.svg" alt="unity-biome-mcp MCP server"></a></p>
-
-</div>
-
-<p align="center">
-  <a href="#quick-start">Quick Start</a> ·
-  <a href="https://german-krasnikov.github.io/unity-biome-mcp/">Documentation</a> ·
-  <a href="docs/comparison.md">Comparison</a> ·
-  <a href="CHANGELOG.md">Changelog</a>
-</p>
+[Quick Start](#quick-start) · [Documentation](https://german-krasnikov.github.io/unity-biome-mcp/) · [Browser demos](https://german-krasnikov.github.io/biome-html/unity/) · [Releases](https://github.com/german-krasnikov/unity-biome-mcp/releases)
 
 ## Quick Start
 
-Requirements: Unity 6 (`6000.0` or newer), Git 2.14+ on `PATH`, and
-[uv](https://docs.astral.sh/uv/). The MCP server does not need a separate Python
-installation when it runs through `uvx`; optional Codex skill synchronization
-requires Python 3.14 or newer on `PATH`. See the full
-[Getting Started prerequisites](docs/getting-started/index.md#prerequisites).
+You need Unity 6 (`6000.0` or later), Git 2.14+ on `PATH`, and
+[uv](https://docs.astral.sh/uv/getting-started/installation/). The server requires
+Python 3.14+, which `uvx` manages for the standard setup. Install Python
+separately for source development or optional Codex skill synchronization.
 
-### 1. Install uv
+1. In Unity, open **Window > Package Manager > + > Add package from git URL**:
+   ```text
+   https://github.com/german-krasnikov/unity-biome-mcp.git?path=unity-plugin#feature/core-abc-wiring
+   ```
+2. Wait for the package to compile. Open **MCP > Setup Wizard**, choose your client,
+   and follow its instructions. Before restarting the client, point its server
+   entry at the [feature branch](docs/getting-started/index.md#use-the-feature-branch-server).
+   The Wizard does not perform an end-to-end connection test.
+3. Keep the Unity project open and send the [first prompt](#first-result-read-your-scene-hierarchy).
+   If it fails, open **MCP > Status > Diagnose** in Unity.
 
-macOS and Linux:
-
-```bash
-curl -LsSf https://astral.sh/uv/install.sh | sh
-```
-
-Windows:
-
-```powershell
-winget install astral-sh.uv
-```
-
-### 2. Add the Unity package
-
-1. In Unity, open **Window > Package Manager**.
-2. Select **+ > Add package from git URL**.
-3. Enter:
-
-```text
-https://github.com/german-krasnikov/unity-biome-mcp.git?path=unity-plugin
-```
-
-### 3. Configure your client
-
-Open **MCP > Setup Wizard**, choose a client, and follow the result shown by the Wizard.
-
-Configuration depends on the client. The Wizard may write a project configuration, run the configuration helper, copy a client-specific snippet, or defer configuration until In-Unity Chat starts. Restart the selected client when prompted. The Wizard configures the integration; it does not perform an end-to-end connection test.
-
-<details>
-<summary>Manual client setup guides</summary>
-
-Use the matching guide:
-
-[Claude Code](docs/install/claude-code.md) |
-[Claude Desktop](docs/install/claude-desktop.md) |
-[Codex](docs/install/codex.md) |
-[Cursor](docs/install/cursor.md) |
-[Junie](docs/install/junie.md) |
-[Kimi](docs/install/kimi.md) |
-[OpenCode](docs/install/opencode.md) |
-[Rider AI Assistant](docs/install/rider.md) |
-[VS Code](docs/install/vscode.md) |
-[Windsurf](docs/install/windsurf.md)
-
-For external OpenCode setup, do not use the Wizard's standard clipboard JSON:
-OpenCode has a different configuration shape. Follow the
+For manual setup, see the [client guides](docs/install/index.md). For in-editor
+chat, use the [local package setup](docs/getting-started/index.md#in-unity-chat)
+so the relay runs this branch’s server. You do not need external-client
+configuration for this path. For manual OpenCode setup, use its client-specific
+configuration instead of the Wizard’s standard clipboard JSON. See the
 [OpenCode guide](docs/install/opencode.md#external-mcp-client).
 
-</details>
-
-### 4. Verify the first connection
-
-For an external MCP client, keep the Unity project open, restart the client if
-the Wizard asked you to, and send:
-
-> Read the active Unity scene hierarchy at depth 2 and summarize its root objects.
-
-The client should call:
-
-```python
-get_scene_tree(depth=2)
-```
-
-A successful response contains the active scene hierarchy. If the call fails, open **MCP > Status > Diagnose** in Unity. For Chat-only verification, use the
-[Chat quick check](docs/getting-started/index.md#3-verify-the-first-connection). For command-line diagnostics, run:
+With an editor running, you can make the read-only call from a terminal instead:
 
 ```bash
-uvx --from git+https://github.com/german-krasnikov/unity-biome-mcp.git#subdirectory=server unity-biome-mcp doctor
+uvx --from 'git+https://github.com/german-krasnikov/unity-biome-mcp.git@feature/core-abc-wiring#subdirectory=server' \
+  unity-biome-mcp call get_scene_tree depth=2
 ```
 
-> **CLI performance:** `uvx` creates a fresh environment on every call (~8 s cold start).
-> For frequent CLI use, install once with `uv tool install` for a persistent binary (~1.4 s cold, ~0.1 s warm):
->
-> ```bash
-> uv tool install git+https://github.com/german-krasnikov/unity-biome-mcp.git#subdirectory=server
-> unity-biome-mcp doctor
-> ```
-
-See [Getting Started](docs/getting-started/index.md) for recovery steps and platform details.
+Append `--dry-run` to check the arguments without reaching Unity, or replace
+`call get_scene_tree depth=2` with `doctor` for diagnostics. See
+[Getting Started](docs/getting-started/index.md) for platform and recovery details.
+For frequent CLI use, install the same package source once with `uv tool install`
+to put `unity-biome-mcp` on your `PATH`.
 
 <details>
-<summary>Local development installation</summary>
+<summary>Local source installation</summary>
 
-Requirements for a source checkout: Git and Python 3.14 or newer.
-
-> **Upgrading from older Python:** Install Python 3.14 via `brew install python@3.14` (macOS), your system package manager (Linux), or [python.org](https://www.python.org/downloads/) (Windows). Then run `python install.py update` to recreate the virtual environment.
+Use Git and Python 3.14 or newer. From a new checkout:
 
 ```bash
-git clone https://github.com/german-krasnikov/unity-biome-mcp.git
+git clone --branch feature/core-abc-wiring https://github.com/german-krasnikov/unity-biome-mcp.git
 cd unity-biome-mcp
 python install.py setup
 python install.py configure --tool claude-code
 python install.py doctor
 ```
 
-The configuration helper supports `claude-code`, `claude-desktop`, `cursor`,
-`windsurf`, `vscode`, `codex`, `kimi`, `junie`, and `opencode`.
+After upgrading your local Python, run `python install.py update` to recreate
+the virtual environment.
 
 </details>
+
+## Browser demos
+
+[Play the Unity browser builds](https://german-krasnikov.github.io/biome-html/unity/).
+These are playable game builds, not a live Unity Editor connection or an MCP
+client test. Use the quick start to try editor automation in your own project.
 
 ## Documentation
 
@@ -231,10 +171,18 @@ server at `skill://unity-mcp-operations/SKILL.md`.
 
 ## Project Inventory
 
+<p align="center"><a href="https://german-krasnikov.github.io/unity-biome-mcp/"><img height="28" src="https://img.shields.io/badge/Documentation-blue?style=for-the-badge&logo=readthedocs&logoColor=white&labelColor=2b2b2b" alt="Documentation"></a> <img height="28" src="https://img.shields.io/github/license/german-krasnikov/unity-biome-mcp?style=for-the-badge&labelColor=2b2b2b&color=46e6a6" alt="MIT license"> <img height="28" src="https://img.shields.io/github/v/release/german-krasnikov/unity-biome-mcp?style=for-the-badge&labelColor=2b2b2b&color=46e6a6&label=release" alt="Latest release"></p>
+
+<p align="center"><img height="28" src="https://img.shields.io/github/actions/workflow/status/german-krasnikov/unity-biome-mcp/ci-python.yml?branch=master&label=Python%20CI&style=for-the-badge&labelColor=2b2b2b&logo=python&logoColor=white" alt="Python CI"> <img height="28" src="https://img.shields.io/github/actions/workflow/status/german-krasnikov/unity-biome-mcp/unity-tests.yml?branch=master&job=EditMode%20Tests%20%28Linux%29&label=C%23%20Linux&style=for-the-badge&labelColor=2b2b2b&logo=linux&logoColor=white" alt="C# Linux EditMode"> <img height="28" src="https://img.shields.io/github/actions/workflow/status/german-krasnikov/unity-biome-mcp/unity-tests.yml?branch=master&job=EditMode%20Tests%20%28macOS%29&label=C%23%20macOS&style=for-the-badge&labelColor=2b2b2b&logo=apple&logoColor=white" alt="C# macOS EditMode"> <img height="28" src="https://img.shields.io/github/actions/workflow/status/german-krasnikov/unity-biome-mcp/unity-tests.yml?branch=master&job=EditMode%20Tests%20%28Windows%29&label=C%23%20Windows&style=for-the-badge&labelColor=2b2b2b&logo=windows&logoColor=white" alt="C# Windows EditMode"></p>
+
+<p align="center"><a href="https://app.codecov.io/gh/german-krasnikov/unity-biome-mcp?flags%5B0%5D=python"><img height="28" src="https://img.shields.io/codecov/c/github/german-krasnikov/unity-biome-mcp?flag=python&style=for-the-badge&labelColor=2b2b2b&logo=codecov&logoColor=white&label=py%20cov" alt="Python coverage"></a> <a href="https://app.codecov.io/gh/german-krasnikov/unity-biome-mcp?flags%5B0%5D=csharp"><img height="28" src="https://img.shields.io/codecov/c/github/german-krasnikov/unity-biome-mcp?flag=csharp&style=for-the-badge&labelColor=2b2b2b&logo=codecov&logoColor=white&label=C%23%20cov" alt="C# coverage"></a> <a href="https://sonarcloud.io/summary/overall?id=german-krasnikov_unity-biome-mcp"><img height="28" src="https://img.shields.io/sonar/quality_gate/german-krasnikov_unity-biome-mcp?server=https%3A%2F%2Fsonarcloud.io&style=for-the-badge&labelColor=2b2b2b&logo=sonarcloud&logoColor=white&label=quality%20gate" alt="SonarCloud Quality Gate"></a> <a href="docs/quality/REPORT.md"><img height="28" src="https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/german-krasnikov/unity-biome-mcp/master/.github/badges/quality.json&style=for-the-badge&labelColor=2b2b2b" alt="Tool quality score"></a></p>
+
+<p align="center"><img height="28" src="https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/german-krasnikov/unity-biome-mcp/master/.github/badges/tools.json&style=for-the-badge&labelColor=2b2b2b" alt="Registered MCP tools"> <img height="28" src="https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/german-krasnikov/unity-biome-mcp/master/.github/badges/tests.json&style=for-the-badge&labelColor=2b2b2b" alt="Discovered test inventory"> <a href="https://glama.ai/mcp/servers/german-krasnikov/unity-biome-mcp"><img height="28" src="https://glama.ai/mcp/servers/german-krasnikov/unity-biome-mcp/badges/score.svg" alt="unity-biome-mcp MCP server"></a></p>
+
 The values below are generated from registrations, pytest collection, Unity test discovery or source scanning, and package metadata. They are discovery counts, not a claim that every test was executed in the current checkout.
 
 <!-- README_STATS_START -->
-<img src="docs/assets/stats.svg" width="100%" alt="160 registered MCP tools. Test inventory: 17747 entries: 7321 regular Python, 511 Python stress, 658 live Python, and 9257 Unity source attributes. Unity count source: static source scan. Server package version: v3.0.3.">
+<img src="docs/assets/stats.svg" width="100%" alt="160 registered MCP tools. Test inventory: 17748 entries: 7321 regular Python, 511 Python stress, 658 live Python, and 9258 Unity source attributes. Unity count source: static source scan. Server package version: v3.0.3.">
 <!-- README_STATS_END -->
 
 ## Unity MCP Product Comparison

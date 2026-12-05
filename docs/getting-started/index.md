@@ -18,7 +18,8 @@ then return here for the appropriate first-connection check.
 
 The server package requires Python 3.14 or later, but `uvx` downloads and
 manages it for the standard package flow. Install Python separately only for a
-local source checkout or manual Python execution.
+local source checkout, manual Python execution, or optional Codex skill
+synchronization.
 
 The plugin starts on port `9500` by default and automatically selects another available port when necessary. You do not need to reserve port `9500`.
 
@@ -29,7 +30,7 @@ The plugin starts on port `9500` by default and automatically selects another av
 3. Enter:
 
    ```text
-   https://github.com/german-krasnikov/unity-biome-mcp.git?path=unity-plugin
+   https://github.com/german-krasnikov/unity-biome-mcp.git?path=unity-plugin#feature/core-abc-wiring
    ```
 
 4. Wait for Unity to import the package and finish compiling.
@@ -49,9 +50,11 @@ The package starts the Unity-side server and maintains these project-local clien
 | Codex | `.codex/config.toml` |
 | Junie | `.junie/mcp/mcp.json` |
 
-Each generated entry is pinned to the installed package version. Unity refreshes
-an entry only when its generated ownership marker is present; an unmarked or
-hand-edited Unity Biome MCP entry is preserved and reported in the Console.
+Generated entries normally pin the server to the installed package version
+tag. This feature branch still declares the same version as an earlier tag,
+so follow [the feature server setup](#use-the-feature-branch-server) before
+testing an external client. Unity checks generated ownership markers before
+refreshing a client entry and preserves unrelated server entries.
 
 The JSON clients discover the active Unity port at server startup and do not
 store `UNITY_MCP_PORT`. Codex TOML stores the current port explicitly. After
@@ -64,7 +67,22 @@ Open **MCP > Setup Wizard** to choose a backend and optionally install the
 bundled [AI skills and agents](../install/ai-skills.md). The Wizard configures
 clients; it does not test the connection.
 
-Use the flow that matches your client:
+Use the flow that matches your client.
+
+### Use the feature branch server
+
+After the Wizard configures an external client, edit only the server source
+in its Unity Biome MCP entry. Replace the URL after `--from` with:
+
+```text
+git+https://github.com/german-krasnikov/unity-biome-mcp.git@feature/core-abc-wiring#subdirectory=server
+```
+
+Keep the client’s existing configuration format and other arguments, then
+restart the client. If the client uses a settings UI, enter this URL in the
+command arguments there. A generated release-tag pin does not expose
+`get_scene_tree` yet. If you already have a source checkout, the local
+configuration command below can point the client at that checkout instead.
 
 ### Project-local configuration
 
@@ -91,37 +109,53 @@ For a backend configured through its own settings UI, the Wizard shows the requi
 
 ### Python CLI global configuration
 
-Use the packaged CLI when you prefer a user-level configuration or when the client does not discover the project-local file:
+Use the CLI from a source checkout when you prefer a user-level configuration
+or when the client does not discover the project-local file. From the root
+of a checkout on `feature/core-abc-wiring`, run:
 
 ```bash
-uvx --from git+https://github.com/german-krasnikov/unity-biome-mcp.git#subdirectory=server \
-  unity-biome-mcp configure --tool <client-key>
+uv run --project server unity-biome-mcp configure --tool claude-code
 ```
 
-Valid keys include `claude-desktop`, `claude-code`, `cursor`, `windsurf`, `vscode`, `codex`, `kimi`, `junie`, and `opencode`. The CLI writes the client-specific global path and format, preserving other configured servers.
+Replace `claude-code` with the key for your client. Valid keys include `claude-desktop`, `claude-code`, `cursor`, `windsurf`, `vscode`, `codex`, `kimi`, `junie`, and `opencode`. The CLI writes the client-specific global path and format, preserving other configured servers.
 
 ## 3. Verify the First Connection
 
 ### External MCP client
 
-1. Keep the Unity project open and compile-clean.
+1. Keep the Unity project open and compile-clean, and exit Prefab Mode.
 2. Restart or reload the external MCP client after configuration.
 3. Ask the client:
 
    ```text
-   Call get_scene_tree for the active Unity scene.
+   Read the hierarchy of the loaded Unity scenes at depth 2 and summarize their root GameObjects.
    ```
 
-A successful response contains the active scene's GameObject hierarchy. This first tool call is the connection check; the Setup Wizard does not perform one.
+The client calls `get_scene_tree(depth=2)` and reads the GameObject hierarchy of
+the loaded scenes, including additive scenes, without changing them. To narrow
+the result in a multi-scene setup, use `get_scene_tree(depth=2, scene="Main")`
+with your scene name. This is the connection check. The Setup Wizard does not
+perform one.
 
 ### In-Unity Chat
 
-1. Install and sign in to a supported CLI.
-2. Open **MCP > Chat** and select that backend.
-3. Send:
+Git-package installs pin the Chat relay to the package version tag. To run
+Chat from this feature branch:
+
+1. Clone the branch:
+
+   ```bash
+   git clone --branch feature/core-abc-wiring https://github.com/german-krasnikov/unity-biome-mcp.git
+   ```
+
+2. In Unity Package Manager, replace the Git package with **Add package from
+   disk** and select `unity-plugin/package.json` in the checkout. The local
+   package uses the server in the same checkout.
+3. Install and sign in to a supported CLI, then open **MCP > Chat** and select it.
+4. Send:
 
    ```text
-   Read the active Unity scene hierarchy and summarize its root objects.
+   Read the hierarchy of the loaded Unity scenes at depth 2 and summarize their root GameObjects.
    ```
 
 A successful turn shows a hierarchy tool call and a summary in the transcript.
@@ -130,15 +164,18 @@ an external client configuration. Continue with [Using MCP Chat](../chat/index.m
 
 ## Call Tools from a Terminal
 
-Use the CLI for quick checks and scripts. Keep the Unity project open with the plugin running. The examples assume `unity-biome-mcp` is on your `PATH`; otherwise use the `uvx --from ...` form shown above.
+Use the CLI for quick checks and scripts. Keep the Unity project open with the plugin running. The examples assume a build of this branch is on your `PATH`. Otherwise,
+prefix each command with `uvx --from '<feature-server-url>'` and substitute
+the [feature server URL](#use-the-feature-branch-server).
 
 ```bash
 unity-biome-mcp port                                  # print the active Unity port
 unity-biome-mcp list --grep hierarchy                 # find tools by name or description
 unity-biome-mcp describe get_scene_tree                # show one tool's parameters
 unity-biome-mcp get_scene_tree --help                  # same parameters, plus an example
-unity-biome-mcp call get_scene_tree depth=1 summary=true
-unity-biome-mcp call get_scene_tree depth=1 --dry-run  # print the parsed arguments only
+unity-biome-mcp call get_scene_tree summary=true     # summarize scene roots
+unity-biome-mcp call get_scene_tree depth=2            # read loaded scenes
+unity-biome-mcp call get_scene_tree depth=2 --dry-run   # parse arguments without Unity
 unity-biome-mcp uitk                                  # list every uitk_* tool
 printf 'get_scene_tree depth=1\nget_compile_errors\n' | unity-biome-mcp execute_batch --stdin
 unity-biome-mcp shell                                 # interactive prompt with tab completion
@@ -171,7 +208,7 @@ Start in Unity:
 For a deeper terminal check, run:
 
 ```bash
-uvx --from git+https://github.com/german-krasnikov/unity-biome-mcp.git#subdirectory=server \
+uvx --from 'git+https://github.com/german-krasnikov/unity-biome-mcp.git@feature/core-abc-wiring#subdirectory=server' \
   unity-biome-mcp doctor
 ```
 
