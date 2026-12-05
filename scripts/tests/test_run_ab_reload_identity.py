@@ -1,5 +1,5 @@
 """Offline tests for scripts/run_ab_reload_identity.py (Task 1 scaffold +
-Task 2 review SHOULDs). No Unity, no network. Covers: nonce fixture template
+Task 2 review SHOULDs). No Unity, loopback only. Covers: nonce fixture template
 rendering and unsafe-nonce rejection, file-mutation helpers (modify/inject/
 repair), the evidence receipt schema, and the owner-safety guards (canonical
 project path, disposable-marker fields, foreign-but-alive PID on a port
@@ -7,6 +7,7 @@ file). See Plans/N3-T3-T4-live-reload-identity.md Task 1/Task 2 Part 0.
 """
 import json
 import os
+import socket
 import subprocess
 import sys
 from pathlib import Path
@@ -272,57 +273,106 @@ def test_validate_ports_rejects_duplicate() -> None:
         owner_safety.validate_ports(9620, 9620)
 
 
-def test_validate_port_owned_by_accepts_launched_pid(tmp_path: Path) -> None:
-    ports_dir = tmp_path / "ports"
-    ports_dir.mkdir()
-    pid = os.getpid()  # alive (the test process itself)
-    (ports_dir / f"{pid}.port").write_text("9620\n/tmp/worker-a\n", encoding="utf-8")
-    owner_safety.validate_port_owned_by(9620, {pid}, ports_dir)
+@pytest.fixture
+def loopback_owner():
+    """Represent a live PID advertising an actual listener, not a guessed PID/port."""
+    with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as listener:
+        listener.bind(("127.0.0.1", 0))
+        listener.listen()
+        pid, port = os.getpid(), listener.getsockname()[1]
+        assert lockfile.is_pid_alive(pid)
+        yield pid, port
 
 
-def test_validate_port_owned_by_rejects_foreign_pid(tmp_path: Path) -> None:
+@pytest.fixture
+def other_launched_pid(loopback_owner):
+    """Supply a real, distinct live PID which the test harness owns."""
+    with subprocess.Popen(
+        [sys.executable, "-c", "import sys; sys.stdin.buffer.read()"],
+        stdin=subprocess.PIPE, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+    ) as worker:
+        assert worker.stdin is not None
+        try:
+            assert worker.pid != loopback_owner[0]
+            assert lockfile.is_pid_alive(worker.pid)
+            yield worker.pid
+        finally:
+            worker.stdin.close()
+            try:
+                worker.wait(timeout=5)
+            except subprocess.TimeoutExpired:
+                worker.kill()
+                worker.wait()
+
+
+def _advertise(ports_dir: Path, pid: int, port: int) -> None:
+    ports_dir.mkdir(exist_ok=True)
+    (ports_dir / f"{pid}.port").write_text(f"{port}\n{ports_dir.parent}\n", encoding="utf-8")
+
+
+def test_validate_port_owned_by_accepts_launched_pid(tmp_path: Path, loopback_owner) -> None:
     ports_dir = tmp_path / "ports"
-    ports_dir.mkdir()
-    foreign_pid = os.getpid()  # alive but not in launched_pids below
-    (ports_dir / f"{foreign_pid}.port").write_text("9620\n/tmp/worker-a\n", encoding="utf-8")
+    pid, port = loopback_owner
+    _advertise(ports_dir, pid, port)
+    owner_safety.validate_port_owned_by(port, {pid}, ports_dir)
+
+
+def test_validate_port_owned_by_rejects_foreign_pid(
+    tmp_path: Path, loopback_owner, other_launched_pid: int,
+) -> None:
+    ports_dir = tmp_path / "ports"
+    foreign_pid, port = loopback_owner
+    _advertise(ports_dir, foreign_pid, port)
     with pytest.raises(owner_safety.ABReloadIdentityError, match="foreign worker"):
-        owner_safety.validate_port_owned_by(9620, {4242}, ports_dir)
+        owner_safety.validate_port_owned_by(port, {other_launched_pid}, ports_dir)
 
 
-def test_validate_port_owned_by_rejects_missing_port_file(tmp_path: Path) -> None:
+def test_validate_port_owned_by_rejects_missing_port_file(tmp_path: Path, loopback_owner) -> None:
     ports_dir = tmp_path / "ports"
     ports_dir.mkdir()
+    pid, port = loopback_owner
     with pytest.raises(owner_safety.ABReloadIdentityError, match="No port file"):
-        owner_safety.validate_port_owned_by(9620, {4242}, ports_dir)
+        owner_safety.validate_port_owned_by(port, {pid}, ports_dir)
 
 
 def _finished_pid() -> int:
-    """A PID that surely does not exist: a subprocess launched and reaped."""
-    process = subprocess.Popen(["true"], stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL)
-    process.wait()
+    """Get a reaped real PID using the same interpreter on POSIX and Windows."""
+    process = subprocess.Popen([sys.executable, "-c", "pass"], stdin=subprocess.DEVNULL)
+    assert process.wait(timeout=5) == 0
+    assert not lockfile.is_pid_alive(process.pid)
     return process.pid
 
 
 def test_validate_port_owned_by_ignores_stale_dead_pid_but_still_rejects_live_foreign_pid(
-    tmp_path: Path,
+    tmp_path: Path, loopback_owner, other_launched_pid: int,
 ) -> None:
     ports_dir = tmp_path / "ports"
-    ports_dir.mkdir()
-    dead_pid = _finished_pid()
-    (ports_dir / f"{dead_pid}.port").write_text("9620\n/tmp/dead\n", encoding="utf-8")
-    live_foreign_pid = os.getpid()
-    (ports_dir / f"{live_foreign_pid}.port").write_text("9620\n/tmp/live\n", encoding="utf-8")
+    live_foreign_pid, port = loopback_owner
+    _advertise(ports_dir, _finished_pid(), port)
+    _advertise(ports_dir, live_foreign_pid, port)
     with pytest.raises(owner_safety.ABReloadIdentityError, match="foreign worker"):
-        owner_safety.validate_port_owned_by(9620, {4242}, ports_dir)
+        owner_safety.validate_port_owned_by(port, {other_launched_pid}, ports_dir)
 
 
-def test_validate_port_owned_by_treats_only_dead_pid_file_as_no_owner(tmp_path: Path) -> None:
+def test_validate_port_owned_by_treats_only_dead_pid_file_as_no_owner(
+    tmp_path: Path, loopback_owner,
+) -> None:
     ports_dir = tmp_path / "ports"
-    ports_dir.mkdir()
-    dead_pid = _finished_pid()
-    (ports_dir / f"{dead_pid}.port").write_text("9620\n/tmp/dead\n", encoding="utf-8")
+    pid, port = loopback_owner
+    _advertise(ports_dir, _finished_pid(), port)
     with pytest.raises(owner_safety.ABReloadIdentityError, match="No port file"):
-        owner_safety.validate_port_owned_by(9620, {4242}, ports_dir)
+        owner_safety.validate_port_owned_by(port, {pid}, ports_dir)
+
+
+def test_validate_port_owned_by_rejects_mixed_live_advertisements(
+    tmp_path: Path, loopback_owner, other_launched_pid: int,
+) -> None:
+    ports_dir = tmp_path / "ports"
+    pid, port = loopback_owner
+    _advertise(ports_dir, pid, port)
+    _advertise(ports_dir, other_launched_pid, port)
+    with pytest.raises(owner_safety.ABReloadIdentityError, match="foreign worker"):
+        owner_safety.validate_port_owned_by(port, {pid}, ports_dir)
 
 
 def test_pid_alive_delegates_to_lockfile_is_pid_alive(monkeypatch: pytest.MonkeyPatch) -> None:
