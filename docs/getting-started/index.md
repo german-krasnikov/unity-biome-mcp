@@ -18,7 +18,8 @@ then return here for the appropriate first-connection check.
 
 The server package requires Python 3.14 or later, but `uvx` downloads and
 manages it for the standard package flow. Install Python separately only for a
-local source checkout or manual Python execution.
+local source checkout, manual Python execution, or optional Codex skill
+synchronization.
 
 The plugin starts on port `9500` by default and automatically selects another available port when necessary. You do not need to reserve port `9500`.
 
@@ -109,10 +110,14 @@ Valid keys include `claude-desktop`, `claude-code`, `cursor`, `windsurf`, `vscod
 3. Ask the client:
 
    ```text
-   Call get_hierarchy for the active Unity scene.
+   Read the hierarchy of the loaded Unity scenes at depth 2 and summarize their root GameObjects.
    ```
 
-A successful response contains the active scene's GameObject hierarchy. This first tool call is the connection check; the Setup Wizard does not perform one.
+The client calls `get_hierarchy(depth=2)` and reads the GameObject hierarchy of
+the loaded scenes, including additive scenes, without changing them. To narrow
+the result in a multi-scene setup, use `get_hierarchy(depth=2, scene="Main")`
+with your scene name. This is the connection check. The Setup Wizard does not
+perform one.
 
 ### In-Unity Chat
 
@@ -121,7 +126,7 @@ A successful response contains the active scene's GameObject hierarchy. This fir
 3. Send:
 
    ```text
-   Read the active Unity scene hierarchy and summarize its root objects.
+   Read the hierarchy of the loaded Unity scenes at depth 2 and summarize their root GameObjects.
    ```
 
 A successful turn shows a hierarchy tool call and a summary in the transcript.
@@ -138,7 +143,8 @@ unity-biome-mcp list --grep hierarchy                 # find tools by name or de
 unity-biome-mcp describe get_hierarchy                # show one tool's parameters
 unity-biome-mcp get_hierarchy --help                  # same parameters, plus an example
 unity-biome-mcp call get_hierarchy depth=1 summary=true
-unity-biome-mcp call get_hierarchy depth=1 --dry-run  # print the parsed arguments only
+unity-biome-mcp call get_hierarchy depth=2          # read loaded scenes
+unity-biome-mcp call get_hierarchy depth=2 --dry-run # parse arguments without Unity
 unity-biome-mcp uitk                                  # list every uitk_* tool
 printf 'get_hierarchy depth=1\nget_compile_errors\n' | unity-biome-mcp batch --stdin
 unity-biome-mcp shell                                 # interactive prompt with tab completion
