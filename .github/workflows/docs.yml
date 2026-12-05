@@ -7,17 +7,24 @@ on:
       - 'docs/**'
       - 'mkdocs.yml'
       - 'scripts/generate_schema_page.py'
+      - 'scripts/verify_schema_page.py'
+      - 'server/src/unity_mcp/**'
+      - '.github/workflows/docs.yml'
+  pull_request:
+    paths:
+      - 'docs/**'
+      - 'mkdocs.yml'
+      - 'scripts/generate_schema_page.py'
+      - 'scripts/verify_schema_page.py'
       - 'server/src/unity_mcp/**'
       - '.github/workflows/docs.yml'
   workflow_dispatch:
 
 permissions:
   contents: read
-  pages: write
-  id-token: write
 
 concurrency:
-  group: pages
+  group: pages-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
 
 jobs:
@@ -49,12 +56,18 @@ jobs:
             --out docs/tools-schema/index.md
 
       - run: mkdocs build --strict
+      - run: python scripts/verify_schema_page.py --tools reports/tools-toolsmith.json site/tools-schema/index.html
 
-      - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9  # v5
+      - if: github.event_name != 'pull_request'
+        uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9  # v5
         with:
           path: site
 
   deploy:
+    if: github.event_name != 'pull_request'
+    permissions:
+      pages: write
+      id-token: write
     needs: build
     runs-on: ubuntu-latest
     timeout-minutes: 10

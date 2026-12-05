@@ -105,7 +105,7 @@ Valid keys include `claude-desktop`, `claude-code`, `cursor`, `windsurf`, `vscod
 
 ### External MCP client
 
-1. Keep the Unity project open and compile-clean.
+1. Keep the Unity project open and compile-clean, and exit Prefab Mode.
 2. Restart or reload the external MCP client after configuration.
 3. Ask the client:
 

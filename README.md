@@ -5,12 +5,12 @@ Run Play Mode tests and capture screenshots without leaving the same workflow.
 
 ## First result: read your scene hierarchy
 
-With Unity open and a client connected, ask:
+With Unity open outside Prefab Mode and a client connected, ask:
 
 > Read the hierarchy of the loaded Unity scenes at depth 2 and summarize their root GameObjects.
 
 The client calls `get_hierarchy(depth=2)` and reads the loaded scenes, including
-additive scenes, without changing them. To scope the read to one scene, pass its
+additive scenes, without changing them. To scope a multi-scene read to one loaded scene, pass its
 name with `get_hierarchy(depth=2, scene="Main")`.
 
 [Quick Start](#quick-start) · [Documentation](https://german-krasnikov.github.io/unity-biome-mcp/) · [Browser demos](https://german-krasnikov.github.io/biome-html/unity/) · [Releases](https://github.com/german-krasnikov/unity-biome-mcp/releases)

@@ -55,6 +55,7 @@ def git_changed_lines(base_ref: str, head_ref: str = "HEAD") -> dict[str, set[in
 @dataclass(frozen=True)
 class HotspotRow:
     method: MethodRecord
+    repo_file: str | None
     changed: bool
     coverage_fraction: float | None  # None => "unknown", never treated as 100%
     score: float
@@ -134,6 +135,7 @@ def rank_methods(
         scenario_key = f"{method.class_name}.{method.method_name}"
         rows.append(HotspotRow(
             method=method,
+            repo_file=_to_repo_relative(method.file, repo_root),
             changed=_is_changed(method, changed_lines, repo_root),
             coverage_fraction=coverage_fraction,
             score=score,
@@ -151,6 +153,7 @@ def render_markdown(rows: list[HotspotRow], meta: ReportMeta) -> str:
             f"current HEAD is `{meta.generated_for_sha}`; treat as historical, not this PR's coverage."
         )
         lines.append("")
+    lines.extend(["This snapshot describes the commit named below, not coverage of the current checkout.", ""])
     lines.append(f"_lane: {meta.lane} &middot; unity: {meta.unity_version} &middot; source: `{meta.source_sha}`_")
     lines.append("")
     lines.append("| # | Method | File | Changed | CC | Coverage | Score | Scenario |")
@@ -158,8 +161,10 @@ def render_markdown(rows: list[HotspotRow], meta: ReportMeta) -> str:
     for i, row in enumerate(rows, start=1):
         coverage = "unknown" if row.coverage_fraction is None else f"{row.coverage_fraction * 100:.1f}%"
         cc = row.method.cyclomatic_complexity if row.method.cyclomatic_complexity is not None else "?"
+        method_name = f"{row.method.class_name}.{row.method.method_name}".replace("|", r"\|")
+        file_label = f"`{row.repo_file}`" if row.repo_file is not None else "outside repository"
         lines.append(
-            f"| {i} | `{row.method.class_name}.{row.method.method_name}` | {row.method.file} | "
+            f"| {i} | `{method_name}` | {file_label} | "
             f"{'yes' if row.changed else ''} | {cc} | {coverage} | {row.score:.2f} | {row.scenario_ref} |"
         )
     return "\n".join(lines) + "\n"
@@ -178,7 +183,7 @@ def render_json(rows: list[HotspotRow], meta: ReportMeta) -> dict:
             {
                 "class_name": row.method.class_name,
                 "method_name": row.method.method_name,
-                "file": row.method.file,
+                "file": row.repo_file,
                 "changed": row.changed,
                 "cyclomatic_complexity": row.method.cyclomatic_complexity,
                 "coverage_fraction": row.coverage_fraction,

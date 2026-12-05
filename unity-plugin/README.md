@@ -29,11 +29,12 @@ The package starts the Unity-side server automatically. The default MCP port is
 
 ## Verify
 
-1. Keep the Unity project open and compile-clean.
+1. Keep the Unity project open and compile-clean, and exit Prefab Mode.
 2. Restart the configured external client.
-3. Ask it to call `get_hierarchy` for the active scene.
+3. Ask it to call `get_hierarchy(depth=2)` for the loaded scenes.
 
-A successful response contains the active scene hierarchy. If the connection
+A successful response contains a GameObject tree for the loaded scenes,
+including additive scenes. If the connection
 fails, open **MCP > Status > Diagnose**.
 
 ## Optional AI Skills

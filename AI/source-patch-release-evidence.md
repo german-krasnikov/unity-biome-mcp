@@ -73,8 +73,7 @@ asmdef `references`/`precompiledReferences` array and `unity-plugin/package.json
   `Microsoft.CodeAnalysis*` — this is the product's **own legitimate Roslyn
   compiler host** for `execute_code`, unrelated to any Cecil/MonoMod/FSR
   provider seam, and is not part of the optional-package boundary this item
-  is checking. Recorded here explicitly per the checklist's own carve-out
-  ("кроме нашего legitimate RoslynLoader").
+  is checking. This is the exception named in the original checklist.
 
 **Verdict: PASS.** No FSR/Harmony/MonoMod/provider-Cecil/provider-Roslyn name
 enters the base package, any asmdef, or a compiled reference; the one

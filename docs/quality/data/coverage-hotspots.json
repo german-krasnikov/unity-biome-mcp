@@ -10,7 +10,7 @@
     {
       "class_name": "UnityMCP.Editor.MCPServer",
       "method_name": "get_PluginVersion",
-      "file": "/home/runner/work/unity-biome-mcp/unity-biome-mcp/unity-plugin/Editor/MCPServer.cs",
+      "file": "unity-plugin/Editor/MCPServer.cs",
       "changed": true,
       "cyclomatic_complexity": 1,
       "coverage_fraction": 0.0,
@@ -20,7 +20,7 @@
     {
       "class_name": "UnityMCP.Editor.MCPServer",
       "method_name": "get_PluginVersion",
-      "file": "/home/runner/work/unity-biome-mcp/unity-biome-mcp/unity-plugin/Editor/MCPServer.cs",
+      "file": "unity-plugin/Editor/MCPServer.cs",
       "changed": true,
       "cyclomatic_complexity": 1,
       "coverage_fraction": 1.0,
@@ -30,7 +30,7 @@
     {
       "class_name": "UnityMCP.Editor.ToolMeta",
       "method_name": "Get",
-      "file": "/home/runner/work/unity-biome-mcp/unity-biome-mcp/unity-plugin/Editor/Generated/ToolMeta.g.cs",
+      "file": "unity-plugin/Editor/Generated/ToolMeta.g.cs",
       "changed": false,
       "cyclomatic_complexity": 299,
       "coverage_fraction": 0.0,
@@ -40,7 +40,7 @@
     {
       "class_name": "UnityMCP.Editor.TestRuns.TestRunReconciler",
       "method_name": "Reconcile",
-      "file": "/home/runner/work/unity-biome-mcp/unity-biome-mcp/unity-plugin/Editor/TestRuns/TestRunReconciler.cs",
+      "file": "unity-plugin/Editor/TestRuns/TestRunReconciler.cs",
       "changed": false,
       "cyclomatic_complexity": 208,
       "coverage_fraction": 0.0,
@@ -50,7 +50,7 @@
     {
       "class_name": "UnityMCP.Editor.PlaytestRunner",
       "method_name": "ExecuteStep",
-      "file": "/home/runner/work/unity-biome-mcp/unity-biome-mcp/unity-plugin/Editor/Playtest/PlaytestRunner.Steps.cs",
+      "file": "unity-plugin/Editor/Playtest/PlaytestRunner.Steps.cs",
       "changed": false,
       "cyclomatic_complexity": 186,
       "coverage_fraction": 0.0,
@@ -60,7 +60,7 @@
     {
       "class_name": "UnityMCP.Editor.ActionReads",
       "method_name": "IsRead",
-      "file": "/home/runner/work/unity-biome-mcp/unity-biome-mcp/unity-plugin/Editor/Generated/ActionReads.g.cs",
+      "file": "unity-plugin/Editor/Generated/ActionReads.g.cs",
       "changed": false,
       "cyclomatic_complexity": 109,
       "coverage_fraction": 0.0,
@@ -70,7 +70,7 @@
     {
       "class_name": "UnityMCP.Editor.TimelineHelper",
       "method_name": "Edit",
-      "file": "/home/runner/work/unity-biome-mcp/unity-biome-mcp/unity-plugin/Editor/TimelineHelper.cs",
+      "file": "unity-plugin/Editor/TimelineHelper.cs",
       "changed": false,
       "cyclomatic_complexity": 74,
       "coverage_fraction": 0.0,
@@ -80,7 +80,7 @@
     {
       "class_name": "UnityMCP.Editor.PlaytestRunner/<>c__DisplayClass23_0",
       "method_name": "<Run>g__Tick|3",
-      "file": "/home/runner/work/unity-biome-mcp/unity-biome-mcp/unity-plugin/Editor/Playtest/PlaytestRunner.cs",
+      "file": "unity-plugin/Editor/Playtest/PlaytestRunner.cs",
       "changed": false,
       "cyclomatic_complexity": 73,
       "coverage_fraction": 0.0,
@@ -90,7 +90,7 @@
     {
       "class_name": "UnityMCP.Editor.ClientConnectionHandler/<HandleClientAsync>d__17",
       "method_name": "MoveNext",
-      "file": "/home/runner/work/unity-biome-mcp/unity-biome-mcp/unity-plugin/Editor/ClientConnectionHandler.cs",
+      "file": "unity-plugin/Editor/ClientConnectionHandler.cs",
       "changed": false,
       "cyclomatic_complexity": 69,
       "coverage_fraction": 0.0,
@@ -100,7 +100,7 @@
     {
       "class_name": "UnityMCP.Editor.CommandRouter",
       "method_name": "ExecTimelineConsolidated",
-      "file": "/home/runner/work/unity-biome-mcp/unity-biome-mcp/unity-plugin/Editor/CommandRouter.MediaHandlers.cs",
+      "file": "unity-plugin/Editor/CommandRouter.MediaHandlers.cs",
       "changed": false,
       "cyclomatic_complexity": 60,
       "coverage_fraction": 0.0,
@@ -110,7 +110,7 @@
     {
       "class_name": "UnityMCP.Editor.CommandRouter",
       "method_name": "ExecAnimatorConsolidated",
-      "file": "/home/runner/work/unity-biome-mcp/unity-biome-mcp/unity-plugin/Editor/CommandRouter.MediaHandlers.cs",
+      "file": "unity-plugin/Editor/CommandRouter.MediaHandlers.cs",
       "changed": false,
       "cyclomatic_complexity": 57,
       "coverage_fraction": 0.0,
@@ -120,7 +120,7 @@
     {
       "class_name": "UnityMCP.Editor.PlaytestStepValidator",
       "method_name": "GetValidationError",
-      "file": "/home/runner/work/unity-biome-mcp/unity-biome-mcp/unity-plugin/Editor/Playtest/PlaytestStepValidator.cs",
+      "file": "unity-plugin/Editor/Playtest/PlaytestStepValidator.cs",
       "changed": false,
       "cyclomatic_complexity": 56,
       "coverage_fraction": 0.0,
@@ -130,7 +130,7 @@
     {
       "class_name": "UnityMCP.Editor.ToolActions",
       "method_name": "Names",
-      "file": "/home/runner/work/unity-biome-mcp/unity-biome-mcp/unity-plugin/Editor/Primitives/ToolActions.g.cs",
+      "file": "unity-plugin/Editor/Primitives/ToolActions.g.cs",
       "changed": false,
       "cyclomatic_complexity": 56,
       "coverage_fraction": 0.0,
@@ -140,7 +140,7 @@
     {
       "class_name": "UnityMCP.Editor.ValueParser",
       "method_name": "SetObjectReference",
-      "file": "/home/runner/work/unity-biome-mcp/unity-biome-mcp/unity-plugin/Editor/Core/Scene/ValueParser.cs",
+      "file": "unity-plugin/Editor/Core/Scene/ValueParser.cs",
       "changed": false,
       "cyclomatic_complexity": 55,
       "coverage_fraction": 0.0,
@@ -150,7 +150,7 @@
     {
       "class_name": "UnityMCP.Editor.Chat.SearchContextPlugin",
       "method_name": "ExtToCode",
-      "file": "/home/runner/work/unity-biome-mcp/unity-biome-mcp/unity-plugin/Editor/Chat/CLI/SearchContextPlugin.cs",
+      "file": "unity-plugin/Editor/Chat/CLI/SearchContextPlugin.cs",
       "changed": false,
       "cyclomatic_complexity": 54,
       "coverage_fraction": 0.0,
@@ -160,7 +160,7 @@
     {
       "class_name": "UnityMCP.Editor.Decisions.Guards.Policy/Decision_guardVerdict",
       "method_name": "Evaluate",
-      "file": "/home/runner/work/unity-biome-mcp/unity-biome-mcp/unity-plugin/Editor/Generated/Guards.g.cs",
+      "file": "unity-plugin/Editor/Generated/Guards.g.cs",
       "changed": false,
       "cyclomatic_complexity": 53,
       "coverage_fraction": 0.0,
@@ -170,7 +170,7 @@
     {
       "class_name": "UnityMCP.Editor.TestRuns.TestRunReconciler",
       "method_name": "Reconcile",
-      "file": "/home/runner/work/unity-biome-mcp/unity-biome-mcp/unity-plugin/Editor/TestRuns/TestRunReconciler.cs",
+      "file": "unity-plugin/Editor/TestRuns/TestRunReconciler.cs",
       "changed": false,
       "cyclomatic_complexity": 208,
       "coverage_fraction": 0.7524752475247525,
@@ -180,7 +180,7 @@
     {
       "class_name": "UnityMCP.Editor.Chat.AgentEventParser",
       "method_name": "MapKind",
-      "file": "/home/runner/work/unity-biome-mcp/unity-biome-mcp/unity-plugin/Editor/Chat/CLI/Generated/AgentEventParser.Map.g.cs",
+      "file": "unity-plugin/Editor/Chat/CLI/Generated/AgentEventParser.Map.g.cs",
       "changed": false,
       "cyclomatic_complexity": 51,
       "coverage_fraction": 0.0,
@@ -190,7 +190,7 @@
     {
       "class_name": "UnityMCP.Editor.TestRuns.TestRunService",
       "method_name": "StartCore",
-      "file": "/home/runner/work/unity-biome-mcp/unity-biome-mcp/unity-plugin/Editor/TestRuns/TestRunService.cs",
+      "file": "unity-plugin/Editor/TestRuns/TestRunService.cs",
       "changed": false,
       "cyclomatic_complexity": 49,
       "coverage_fraction": 0.0,
@@ -200,7 +200,7 @@
     {
       "class_name": "UnityMCP.Editor.Wizard.SkillsInstaller",
       "method_name": "InstallCore",
-      "file": "/home/runner/work/unity-biome-mcp/unity-biome-mcp/unity-plugin/Editor/Wizard/SkillsInstaller.cs",
+      "file": "unity-plugin/Editor/Wizard/SkillsInstaller.cs",
       "changed": false,
       "cyclomatic_complexity": 48,
       "coverage_fraction": 0.0,

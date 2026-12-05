@@ -106,6 +106,7 @@ nav:
   - Quality:
     - Tool Schema: tools-schema/index.md
     - Tool Quality Report: quality/REPORT.md
+    - Coverage Hotspots: quality/COVERAGE_HOTSPOTS.md
   - Develop:
     - plugins/index.md
     - Plugin API Reference: plugins/api-reference.md
