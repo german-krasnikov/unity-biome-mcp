@@ -10,7 +10,7 @@ hide:
 
 # Unity Biome MCP
 
-Control the Unity Editor from any MCP-compatible AI client — or from chat inside Unity.
+Inspect and edit a live Unity scene from an MCP client or from chat inside Unity.
 
 <div class="ubm-hero-actions">
   <a href="getting-started/" class="ubm-btn-primary">Get Started</a>
@@ -20,6 +20,19 @@ Control the Unity Editor from any MCP-compatible AI client — or from chat insi
 </div>
 
 </div>
+
+## First result: read your active scene
+
+Once your project is open and your client is connected, ask:
+
+> Read the active Unity scene hierarchy at depth 2 and summarize its root GameObjects.
+
+The client calls `get_hierarchy(depth=2)` and returns your open scene's hierarchy
+without changing it. [Get connected](getting-started/index.md) to try the prompt
+or make the same call from a terminal.
+
+The [browser demos](https://german-krasnikov.github.io/biome-html/unity/) are
+playable game builds. They do not connect to a Unity Editor or exercise MCP.
 
 <div class="ubm-features">
 
