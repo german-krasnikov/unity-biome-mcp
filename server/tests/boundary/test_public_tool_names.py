@@ -34,8 +34,13 @@ async def test_public_catalog_and_retired_mcp_names(monkeypatch):
 @pytest.mark.parametrize("command", ["rename_object", "client_hello", "set_tool_catalog"])
 async def test_rejects_nonpublic_commands_before_sending(monkeypatch, on_error, atomic, command):
     module = import_module("unity_mcp.tools.batch")
-    send = AsyncMock()
+    send = AsyncMock(return_value="[0] ok: Marker\nok:1")
     monkeypatch.setattr(module, "_send", send)
+    if not atomic:
+        result = await module.execute_batch(commands=f"create_node name=Marker\n{command}", on_error=on_error)
+        assert f"[1] err: Unknown tool '{command}'" in result
+        assert send.await_args.args[1]["commands"] == "create_node name=Marker"
+        return
     with pytest.raises(ToolError, match=f"Unknown tool '{command}'"):
         await module.execute_batch(
             commands=f"create_node name=Marker\n{command}",

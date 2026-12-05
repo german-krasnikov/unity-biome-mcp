@@ -642,3 +642,18 @@ class TestUnityAssetAdapter:
         core_adapters.register(FakeSend())
         a = core_adapters.get_asset_manager()
         assert isinstance(a, UnityAssetAdapter)
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("case,errors", [("live_target", 0), ("deleted_target", 1)])
+async def test_post_change_checks_references_and_compile_state(case, errors):
+    from biome_editor.reference_examples import check_verification_example
+
+    async def send(name, args):
+        if name == "compile_status":
+            return "idle|0.15"
+        assert name == "validate_references" and args["path"] == "/"
+        return {"missing_refs": errors, "errors": errors}
+
+    report = await UnityVerifyAdapter(send).verify_after_change()
+    check_verification_example(case, report, compile_state="idle", require_missing_refs=True)

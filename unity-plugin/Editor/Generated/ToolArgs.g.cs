@@ -1,5 +1,5 @@
 // Generated from dsl/tools.biome
-// source-sha256=75c7b93d85eabd3e4a271d24824956aef2edb686212a94a61548368ae88b29ec
+// source-sha256=9b7d54ea571406853b2abb51f21d7271956bf66a8beeaba7c994aaab4b0d1f7c
 // Edit the source, then run biome generate.
 
 // identifier = PascalCase of the wire key of dsl/tools.biome; LOCAL args have no accessor.
@@ -1093,6 +1093,7 @@ internal static class VerifyAfterChangeArgs
     internal static bool AutoPlay(string args) => JsonHelper.ExtractString(args, "auto_play") == "true";
     internal static bool RestartBetween(string args) => JsonHelper.ExtractString(args, "restart_between") == "true";
     internal static float SuiteTimeout(string args) => JsonHelper.ExtractFloat(args, "suite_timeout");
+    internal static string ReportFormat(string args) => JsonHelper.ExtractString(args, "report_format");
 }
 internal static class VfxIntentArgs
 {

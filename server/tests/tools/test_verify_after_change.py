@@ -19,6 +19,10 @@ _RUN_SUITE = "unity_mcp.tools.runtime.run_playtest_suite"
 MARK = "mark:1000.0"
 
 
+pytestmark = pytest.mark.usefixtures("native_change_observations")
+
+
+
 # ── _is_compile_clean unit tests ──────────────────────────────────────────────
 
 def test_is_compile_clean_variants():
@@ -346,7 +350,7 @@ async def test_verify_compile_only():
         patch(_GET_ERRORS, AsyncMock(return_value="")),
     ):
         result = await _v.verify_after_change()
-    assert result == "PASS(2/5): compile + errors_clean | SKIPPED: console, tests, playtests"
+    assert result == "PASS(3/6): compile + errors_clean + references | SKIPPED: console, tests, playtests"
 
 
 @pytest.mark.asyncio
@@ -524,18 +528,18 @@ async def test_verify_overflow_skips_remaining_gates():
 
 @pytest.mark.asyncio
 async def test_pass_includes_gate_fraction_compile_only():
-    """PASS(2/5) when only compile + errors_clean gates run (no optional gates)."""
+    """PASS(3/6) when only compile + errors_clean gates run (no optional gates)."""
     with (
         patch(_AWAIT_COMPILE, AsyncMock(return_value="compile clean (1s)")),
         patch(_GET_ERRORS, AsyncMock(return_value="")),
     ):
         result = await _v.verify_after_change()
-    assert result.startswith("PASS(2/5):"), f"Expected PASS(2/5): prefix, got: {result!r}"
+    assert result.startswith("PASS(3/6):"), f"Expected PASS(3/6): prefix, got: {result!r}"
 
 
 @pytest.mark.asyncio
 async def test_pass_includes_gate_fraction_all_gates():
-    """PASS(5/5) when all 5 gates run."""
+    """PASS(6/6) when all 5 gates run."""
     with (
         patch(_AWAIT_COMPILE, AsyncMock(return_value="compile clean (1s)")),
         patch(_GET_ERRORS, AsyncMock(return_value="")),
@@ -546,4 +550,26 @@ async def test_pass_includes_gate_fraction_all_gates():
         result = await _v.verify_after_change(
             mark_id=MARK, run_tests_mode="EditMode", playtests="Tests/*.playtest"
         )
-    assert result.startswith("PASS(5/5):"), f"Expected PASS(5/5): prefix, got: {result!r}"
+    assert result.startswith("PASS(6/6):"), f"Expected PASS(6/6): prefix, got: {result!r}"
+
+
+@pytest.mark.asyncio
+async def test_broken_scene_references_fail_public_gate(native_change_observations):
+    native_change_observations.return_value["references"] = {"missing_refs": 1, "errors": 1}
+    with (
+        patch(_AWAIT_COMPILE, AsyncMock(return_value="compile clean")),
+        patch(_GET_ERRORS, AsyncMock(return_value="")),
+    ):
+        result = json.loads(await _v.verify_after_change(report_format="json"))
+    assert not result["passed"] and "references gate failed" in result["summary"]
+    assert result["references"] == {"missing_refs": 1, "errors": 1}
+
+
+@pytest.mark.asyncio
+async def test_non_csharp_compiler_error_fails_verification():
+    with (
+        patch(_AWAIT_COMPILE, AsyncMock(return_value="compile clean")),
+        patch(_GET_ERRORS, AsyncMock(return_value="1 compilation error(s):\nGame.cs:1:0: error U0001: assembly rejected")),
+    ):
+        result = json.loads(await _v.verify_after_change(report_format="json"))
+    assert not result["passed"] and "U0001" in result["summary"]

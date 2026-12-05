@@ -86,3 +86,21 @@ async def test_batch_remap_line_start_fixed():
     # New: only line-start [0] remapped, embedded one preserved
     assert "[5] err: some error" in new
     assert "count=[0] items" in new
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("native, expected", [
+    ("[0] ok: active\nok:1", "[1] err: Unknown tool 'get_hierarchy'\n[2] skip\nok:1 err:1 skip:1"),
+    ("[0] ok: active\nok:1\n[REFLECT: check]", "[1] err: Unknown tool 'get_hierarchy'\n[2] skip\nok:1 err:1 skip:1\n[REFLECT: check]"),
+    ("[0] err: missing target\nok:0 err:1", "[1] skip\n[2] skip\nok:0 err:1 skip:2"),
+])
+async def test_stop_runs_only_the_prefix_before_a_retired_name(native, expected):
+    from unity_mcp.tools import batch
+
+    send = AsyncMock(return_value=native)
+    with patch.object(batch, "_send", send):
+        result = await batch._execute_batch_body(
+            "# change\nrename_node path=/A name=B\nget_hierarchy\nget_scene_tree", on_error="stop",
+        )
+    assert send.await_args.args[1]["commands"].splitlines() == ["# change", "rename_node path=/A name=B"]
+    assert result.endswith(expected)

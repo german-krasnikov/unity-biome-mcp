@@ -121,6 +121,7 @@ def _build_cli(cli_port: int | None = None):
     from biome_mcp.cli import BiomeCLI
     from biome_mcp.cli._constants import BUILTIN_DESCS, BUILTIN_USAGE
     from biome_mcp.cli.follow_policy import FollowPolicy
+    from biome_mcp.cli.generic import make_batch_handler
     from biome_mcp.cli.provider import MCPToolProvider
     from biome_mcp.cli.resolver import ConnectionResolver
     from biome_mcp.errors import BiomeError, ErrorCode
@@ -224,7 +225,8 @@ def _build_cli(cli_port: int | None = None):
         ),
     )
 
-    cli.add("execute_batch", cli.registry.pop("batch"))
+    cli.registry.pop("batch")
+    cli.add("execute_batch", make_batch_handler(cli.provider, prog="execute_batch"))
     generic_help = cli.registry["help"]
 
     def _help(argv):

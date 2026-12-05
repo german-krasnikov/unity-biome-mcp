@@ -209,10 +209,9 @@ input path; do not conflate them.
 | `get_compile_errors` | Current corroborated compile-error view |
 | `compile_preflight` | Check proposed C# content before applying it |
 | `await_compile` | Observe compilation/reload reconciliation that another action started |
-| `verify_after_change` | Additive compile, error, console, NUnit, and playtest gates |
+| `verify_after_change` | Compile, compiler diagnostics and active-scene reference checks, plus optional console, NUnit and playtest gates |
 
-Do not describe `verify_after_change` as running reference, scene-scan, or
-screenshot gates: those are not part of its current implementation.
+Use `report_format=json` for the observed compilation state, reference scope and error counts. The reference check covers visible active-scene roots and their descendants through depth 3, including the first 100 elements per array.
 
 ### Component reads
 

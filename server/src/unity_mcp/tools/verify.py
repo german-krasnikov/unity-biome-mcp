@@ -3,9 +3,10 @@
 Additive gates — only enabled ones run:
   1. await_compile  (always)
   2. get_compile_errors  (always)
-  3. get_console_logs_since mark_id  (if mark_id provided)
-  4. run_tests_wait mode filter  (if run_tests_mode provided)
-  5. run_playtest_suite paths  (if playtests provided)
+  3. validate_references on active scene roots (depth 3)
+  4. get_console_logs_since mark_id  (if mark_id provided)
+  5. run_tests_wait mode filter  (if run_tests_mode provided)
+  6. run_playtest_suite paths  (if playtests provided)
 
 Returns PASS when all enabled gates pass, FAIL at the first gate that fails.
 """
@@ -13,6 +14,9 @@ Returns PASS when all enabled gates pass, FAIL at the first gate that fails.
 import json
 import re
 
+from fastmcp.exceptions import ToolError
+
+from ..adapters.core_adapters import UnityVerifyAdapter
 from . import code_intel as _ci
 from . import console as _con
 from . import runtime as _rt
@@ -21,7 +25,7 @@ from ._common import bind
 from .generated.catalog_tools import verify_after_change  # noqa: F401
 
 _DROPPED_RE = re.compile(r"\[\+\d+ older problem entries dropped\]")
-_ALWAYS_GATES = ("compile", "errors_clean")
+_ALWAYS_GATES = ("compile", "errors_clean", "references")
 _ALL_OPTIONAL = ("console", "tests", "playtests")
 _TOTAL_GATES = len(_ALWAYS_GATES) + len(_ALL_OPTIONAL)
 
@@ -36,7 +40,7 @@ def _is_compile_clean(result: str) -> bool:
 
 def _is_errors_clean(result: str) -> bool:
     r = result.strip()
-    return not r or "error cs" not in r.lower()
+    return r.casefold() in {"", "no compilation errors", "no errors"}
 
 
 def _snapshot_count(snapshot: dict, *names: str) -> int | None:
@@ -233,7 +237,7 @@ async def _gate_playtests(
     return "", _fail("playtests", result, [])
 
 
-async def _run_gates(
+async def _optional_gates(
     mark_id: str,
     run_tests_mode: str,
     test_filter: str,
@@ -246,16 +250,6 @@ async def _run_gates(
 ) -> tuple[list[str], str]:
     """Run all enabled gates in order. Returns (passed_labels, fail_msg)."""
     passed: list[str] = []
-
-    label, err = await _gate_compile(timeout, optional_gates)
-    if err:
-        return passed, err
-    passed.append(label)
-
-    label, err = await _gate_errors(optional_gates)
-    if err:
-        return passed, err
-    passed.append(label)
 
     if mark_id:
         skip = [g for g in optional_gates if g != "console"]
@@ -290,14 +284,16 @@ async def _verify_after_change_body(
     auto_play: bool = False,
     restart_between: bool = False,
     suite_timeout: float = 300.0,
+    report_format: str = "text",
 ) -> str:
     """Single verification gate after code/scene changes.
     Gates are additive — only enabled ones run:
     1. await_compile (always)
     2. get_compile_errors (always)
-    3. get_console_logs_since mark_id (if mark_id provided)
-    4. run_tests_wait mode filter (if run_tests_mode provided)
-    5. run_playtest_suite paths (if playtests provided)
+    3. validate_references on active scene roots (depth 3)
+    4. get_console_logs_since mark_id (if mark_id provided)
+    5. run_tests_wait mode filter (if run_tests_mode provided)
+    6. run_playtest_suite paths (if playtests provided)
     Returns PASS only when ALL enabled gates pass.
     Failure includes which gate failed and recommended next command."""
     optional_gates = [
@@ -308,15 +304,48 @@ async def _verify_after_change_body(
         ]
         if flag
     ]
-    passed, err = await _run_gates(
-        mark_id, run_tests_mode, test_filter, playtests, timeout,
-        auto_play, restart_between, suite_timeout, optional_gates,
-    )
-    if err:
+    if report_format not in {"text", "json"}:
+        raise ToolError("report_format must be text or json")
+
+    passed = []
+    label, err = await _gate_compile(timeout, optional_gates)
+    if not err:
+        passed.append(label)
+        label, err = await _gate_errors(optional_gates)
+        if not err:
+            passed.append(label)
+
+    # In text mode retain fail-fast behaviour if the project cannot compile.
+    if err and report_format == "text":
         return err
+    try:
+        report = await UnityVerifyAdapter(_send).verify_after_change()
+    except Exception as exc:
+        failure = _fail("references", str(exc), optional_gates)
+        if report_format == "json":
+            raise ToolError(failure) from exc
+        return failure
+
+    refs = report["references"]
+    if not err:
+        state = report["compilation"]["state"]
+        if state != "idle":
+            err = _fail("compile", state, optional_gates)
+        elif refs["errors"]:
+            err = _fail("references", f"missing_refs={refs['missing_refs']} errors={refs['errors']}", optional_gates)
+        else:
+            passed.append("references")
+            optional, err = await _optional_gates(
+                mark_id, run_tests_mode, test_filter, playtests, timeout,
+                auto_play, restart_between, suite_timeout, optional_gates,
+            )
+            passed.extend(optional)
     skipped = [g for g in _ALL_OPTIONAL if g not in set(optional_gates)]
     suffix = f" | SKIPPED: {', '.join(skipped)}" if skipped else ""
-    return f"PASS({len(passed)}/{_TOTAL_GATES}): " + " + ".join(passed) + suffix
+    summary = err or (f"PASS({len(passed)}/{_TOTAL_GATES}): " + " + ".join(passed) + suffix)
+    if report_format == "json":
+        return json.dumps({**report, "passed": not err, "summary": summary}, ensure_ascii=False)
+    return summary
 
 
 def register(mcp, send, args):

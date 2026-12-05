@@ -3,9 +3,12 @@
 Guards the conditional gate ordering: compile → errors → console → tests → playtests.
 Each test verifies that a specific gate is skipped or triggered at the right point.
 """
+import pytest
 from unittest.mock import AsyncMock, patch
 
 import unity_mcp.tools.verify as _v
+
+pytestmark = pytest.mark.usefixtures("native_change_observations")
 
 _AWAIT_COMPILE = "unity_mcp.tools.code_intel.await_compile"
 _GET_ERRORS = "unity_mcp.tools.console.get_compile_errors"

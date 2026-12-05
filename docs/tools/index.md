@@ -65,7 +65,7 @@ registration does not receive isolated category gating.
 
 **Debug & Verify**
 - [doctor](diagnostics.md#doctor) — Health check with optional stale-file cleanup
-- [verify_after_change](diagnostics.md#verify_after_change) — 5-gate verification (compile, errors, console, tests, playtests)
+- [verify_after_change](diagnostics.md#verify_after_change) — 6-gate verification (compile, errors, references, console, tests, playtests)
 - [scan_scene](spatial.md#scan_scene) — Scene infrastructure audit
 - [scene_health](diagnostics.md#scene_health) — Hierarchy and health checks
 - [validate_references](diagnostics.md#validate_references) — ObjectReference field validation

@@ -1,5 +1,5 @@
 # Generated from dsl/tools.biome
-# source-sha256=75c7b93d85eabd3e4a271d24824956aef2edb686212a94a61548368ae88b29ec
+# source-sha256=9b7d54ea571406853b2abb51f21d7271956bf66a8beeaba7c994aaab4b0d1f7c
 # Edit the source, then run biome generate.
 
 from .. import _catalog_runtime as rt
@@ -4291,6 +4291,7 @@ tools.expect('verify_after_change', 'RW', "Single verification gate after code/s
     ('auto_play', bool, False),
     ('restart_between', bool, False),
     ('suite_timeout', float, 300.0),
+    ('report_format', str, "text"),
 ))
 tools.expect_body('verify_after_change', 'verify')
 
@@ -4306,16 +4307,19 @@ async def verify_after_change(
     auto_play: bool = False,
     restart_between: bool = False,
     suite_timeout: float = 300.0,
+    report_format: str = "text",
 ) -> str:
     ("Single verification gate after code/scene changes."
      "\n    Gates are additive — only enabled ones run:"
      "\n    1. await_compile (always)"
      "\n    2. get_compile_errors (always)"
-     "\n    3. get_console_logs_since mark_id (if mark_id provided)"
-     "\n    4. run_tests_wait mode filter (if run_tests_mode provided)"
-     "\n    5. run_playtest_suite paths (if playtests provided)"
+     "\n    3. validate_references on active scene roots (depth 3, always)"
+     "\n    4. get_console_logs_since mark_id (if mark_id provided)"
+     "\n    5. run_tests_wait mode filter (if run_tests_mode provided)"
+     "\n    6. run_playtest_suite paths (if playtests provided)"
      "\n    Returns PASS only when ALL enabled gates pass."
      "\n    Failure includes which gate failed and recommended next command."
+     "\n    Use report_format=json for compilation.state, references.missing_refs, references.errors, scope and the gate summary."
     )
     from .. import verify as _biome_body_mod
     return await _biome_body_mod._verify_after_change_body(
@@ -4328,6 +4332,7 @@ async def verify_after_change(
         auto_play=auto_play,
         restart_between=restart_between,
         suite_timeout=suite_timeout,
+        report_format=report_format,
     )
 
 

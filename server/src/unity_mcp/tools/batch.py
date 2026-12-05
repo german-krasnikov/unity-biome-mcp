@@ -172,6 +172,41 @@ def _preprocess_stop_mode(commands: str) -> str:
     return "\n".join(stripped_lines)
 
 
+def _stop_prefix(commands: str) -> tuple[str, tuple[int, str, int] | None]:
+    """Partition at the first public name that cannot be sent to the editor."""
+    lines = commands.splitlines()
+    operations = [(i, line.split()[0]) for i, line in enumerate(lines)
+                  if line.strip() and not line.lstrip().startswith("#")]
+    for index, (line, name) in enumerate(operations):
+        if error := batch_name_error(name):
+            if index == 0:
+                raise ToolError(error)
+            return "\n".join(lines[:line]), (index, error, len(operations))
+    return commands, None
+
+
+def _finish_stopped_prefix(result: str, index: int, error: str, total: int) -> str:
+    # Middleware may append readback or diagnostic lines after Unity's summary.
+    lines = result.splitlines()
+    for position in range(len(lines) - 1, -1, -1):
+        summary = _SUMMARY_RE.fullmatch(lines[position])
+        if summary:
+            break
+    else:
+        raise ToolError(f"Unable to confirm batch prefix before row {index}: {result}")
+    ok = int(summary["ok"])
+    errors = int(summary["err"] or 0)
+    skipped = int(summary["skip"] or 0)
+    reached = ok == index and not (errors or skipped or summary["timeout"])
+    suffix = [f"[{index}] err: {error}"] if reached else []
+    suffix.extend(f"[{i}] skip" for i in range(index + int(reached), total))
+    errors += int(reached)
+    skipped += total - index - int(reached)
+    counts = f"ok:{ok}" + (f" err:{errors}" if errors else "") + (f" skip:{skipped}" if skipped else "")
+    lines[position:position + 1] = [*suffix, counts + (summary["timeout"] or "")]
+    return "\n".join(lines)
+
+
 def _build_send_args(
     commands: str, on_error: str, timeout_ms: int, atomic: bool, validate_aliases: bool
 ) -> dict:
@@ -218,6 +253,9 @@ async def _execute_batch_body(commands: str, on_error: str = "continue", timeout
     """Execute multiple commands in one call. Use for 2+ ops — reads AND writes. commands: one per line (cmd key=value). on_error: continue|stop (default continue). timeout: seconds (default 75; inner soft-timeout capped at 60s). atomic: reverts prior Undo-recorded mutations on failure; external/file/asset/package/process effects may remain. PREFER over individual tool calls."""
     pre_errors: list[str] = []
     orig_indices: list[int] = []
+    stopped = None
+    if on_error == "stop" and not atomic:
+        commands, stopped = _stop_prefix(commands)
     if atomic:
         for line in commands.splitlines():
             tokens = line.strip().split(maxsplit=1)
@@ -231,6 +269,8 @@ async def _execute_batch_body(commands: str, on_error: str = "continue", timeout
     args = _build_send_args(commands, on_error, timeout_ms, atomic, validate_aliases)
     result = await _send("execute_batch", args, timeout=timeout)
     result = _check_completeness(commands, result)
+    if stopped:
+        return _finish_stopped_prefix(result, *stopped)
     if pre_errors:
         return _merge_pre_errors(result, pre_errors, orig_indices)
     return result

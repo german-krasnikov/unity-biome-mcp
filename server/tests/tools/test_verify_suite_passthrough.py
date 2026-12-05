@@ -5,6 +5,8 @@ Ensures auto_play, restart_between, and suite_timeout are forwarded correctly.
 import pytest
 from unittest.mock import AsyncMock, call, patch
 
+pytestmark = pytest.mark.usefixtures("native_change_observations")
+
 _AWAIT_COMPILE = "unity_mcp.tools.code_intel.await_compile"
 _GET_ERRORS = "unity_mcp.tools.console.get_compile_errors"
 _RUN_SUITE = "unity_mcp.tools.runtime.run_playtest_suite"

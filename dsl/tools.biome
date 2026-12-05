@@ -2292,11 +2292,13 @@ PYTOOL verify_after_change VERIFY RW "Single verification gate after code/scene 
   DOC "Gates are additive — only enabled ones run:"
   DOC "1. await_compile (always)"
   DOC "2. get_compile_errors (always)"
-  DOC "3. get_console_logs_since mark_id (if mark_id provided)"
-  DOC "4. run_tests_wait mode filter (if run_tests_mode provided)"
-  DOC "5. run_playtest_suite paths (if playtests provided)"
+  DOC "3. validate_references on active scene roots (depth 3, always)"
+  DOC "4. get_console_logs_since mark_id (if mark_id provided)"
+  DOC "5. run_tests_wait mode filter (if run_tests_mode provided)"
+  DOC "6. run_playtest_suite paths (if playtests provided)"
   DOC "Returns PASS only when ALL enabled gates pass."
   DOC "Failure includes which gate failed and recommended next command."
+  DOC "Use report_format=json for compilation.state, references.missing_refs, references.errors, scope and the gate summary."
   FLAG tier1
   TIMEOUT 600.0
   ARG changed_files str DEFAULT_TEXT ""
@@ -2308,6 +2310,7 @@ PYTOOL verify_after_change VERIFY RW "Single verification gate after code/scene 
   ARG auto_play bool DEFAULT False
   ARG restart_between bool DEFAULT False
   ARG suite_timeout float DEFAULT 300.0
+  ARG report_format str DEFAULT_TEXT "text"
   TAG reflect_silent
 END
 

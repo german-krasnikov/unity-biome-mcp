@@ -231,9 +231,10 @@ fresh mark instead of treating the absence of returned errors as a pass.
 
 1. wait for any current compile;
 2. read durable compile errors;
-3. inspect console entries after `mark_id`, when provided;
-4. run correlated Unity tests, when `run_tests_mode` is provided;
-5. run a `.playtest` suite, when `playtests` is provided.
+3. check active-scene references through depth 3 and the first 100 elements per array;
+4. inspect console entries after `mark_id`, when provided;
+5. run correlated Unity tests, when `run_tests_mode` is provided;
+6. run a `.playtest` suite, when `playtests` is provided.
 
 ```python
 mark = await mark_console(label="before-change")
@@ -247,8 +248,8 @@ result = await verify_after_change(
     timeout=300,
     restart_between=True,
 )
-# Returns: "PASS: compile + errors + console + tests + playtests"
-# or "PASS: compile + errors | SKIPPED: tests, playtests" if tests/playtests not requested
+# Request report_format="json" for compilation.state, references.missing_refs,
+# references.errors, scan scope, and the gate summary.
 ```
 
 The test and playtest gates can change Editor/runtime state. A playtest suite

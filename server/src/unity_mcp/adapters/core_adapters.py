@@ -30,7 +30,7 @@ from biome_editor.interfaces import (
     MaterialPropertyInfo,
     MaterialPropertyType,
 )
-from biome_editor.interfaces.verify import reference_report
+from biome_editor.interfaces.verify import reference_report, verification_report
 
 type SendFn = Callable[[str, dict[str, Any]], Coroutine[Any, Any, str]]
 
@@ -467,7 +467,13 @@ class UnityVerifyAdapter(IVerifySystem):
         return await self._send("scan_scene", {})
 
     async def verify_after_change(self) -> dict:
-        return await self._send("verify_after_change", {})
+        status = (await self._send("compile_status", {})).partition("|")[0]
+        state = {"idle": "idle", "idle-failed": "failed", "compiling": "compiling"}.get(status, "unavailable")
+        references = await self.validate_references()
+        return verification_report({
+            "compilation": {"state": state},
+            "references": {**references, "scope": "active_scene_visible_roots_depth_3_first_100_array_elements", "complete": True},
+        })
 
 
 class UnityTestingAdapter(ITestingSystem):

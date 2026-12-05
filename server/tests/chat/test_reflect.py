@@ -437,3 +437,9 @@ async def test_set_property_ampersand_ref_mismatch_detected():
     resp = "target = /Enemy/Body &abc\n---\n  target: /Enemy/Body &abc"
     result = await reflect("set_component_property", {"prop": "target", "value": "/Enemy/Head"}, resp, _dummy_send)
     assert isinstance(result, Mismatch)
+
+
+async def test_batch_reflects_native_rename_payload_without_its_summary():
+    from unity_mcp.reflect.rules_batch import _split_batch_response
+
+    assert _split_batch_response("[0] ok: /PrefixDone\nok:1") == ["/PrefixDone"]
