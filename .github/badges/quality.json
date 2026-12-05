@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
   "label": "tool quality",
-  "message": "82.7/100 \u00b7 0 errors",
-  "color": "green"
+  "message": "83.5/100 \u00b7 2 errors",
+  "color": "yellow"
 }

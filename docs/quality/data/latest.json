@@ -1,8 +1,8 @@
 {
   "date": "2026-12-05",
   "version": "3.0.3",
-  "commit": "8a18aa6",
-  "toolsmith_errors": 0,
-  "toolsmith_warnings": 434,
-  "toolsmith_avg_score": 82.69
+  "commit": "1b15c12",
+  "toolsmith_errors": 2,
+  "toolsmith_warnings": 414,
+  "toolsmith_avg_score": 83.5
 }
