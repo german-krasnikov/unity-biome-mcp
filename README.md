@@ -6,7 +6,7 @@ Build Unity scenes by asking Claude for the next change, or edit the open scene 
 
 **Claude Code** · “Make the cube spin.” Watch Claude attach a component and check that the cube actually turns in Play Mode.
 
-![Five requests turn an empty Unity scene into a toy shop with a spinning blue cube and a small house](docs/assets/claude-code-demo.svg)
+![Five requests turn an empty Unity scene into a toy shop with a spinning blue cube and a small house](docs/assets/claude-code-terminal.svg)
 
 **Claude Desktop** · Follow the same scene edits in an illustrated chat using the results Unity returned.
 
