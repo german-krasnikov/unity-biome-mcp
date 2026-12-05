@@ -26,7 +26,7 @@ House &axs
 <details>
 <summary>Watch five terminal tasks</summary>
 
-![Animated terminal session with five verified tasks](examples/terminal/terminal.svg)
+![Animated terminal session with five verified tasks](docs/assets/terminal-demo.svg)
 
 </details>
 
@@ -35,14 +35,14 @@ House &axs
 
 Illustrated conversations using recorded Unity tool results. The first response shows an excerpt.
 
-![Illustrated conversation using the captured results](examples/terminal/chat.svg)
+![Illustrated conversation using the captured results](docs/assets/chat-demo.svg)
 
 </details>
 
 <details>
 <summary>Copy the commands and read the complete output</summary>
 
-[Open the five text walkthroughs and their prerequisites](examples/terminal/README.md).
+[Open the five text walkthroughs and their prerequisites](docs/terminal/index.md).
 
 </details>
 
