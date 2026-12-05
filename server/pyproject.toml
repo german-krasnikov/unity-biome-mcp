@@ -14,7 +14,7 @@ classifiers = [
 ]
 requires-python = ">=3.14"
 dependencies = [
-    "biome-editor-core @ git+https://github.com/german-krasnikov/biome-game-engine-core-mcp.git@9cae9129979fe08708178f3419c90b9b6219b4a1",
+    "biome-editor-core @ git+https://github.com/german-krasnikov/biome-game-engine-core-mcp.git@cb23ff00a2217dc350dac202f7fab2cb4509190b",
     "pydantic>=2.0",
     "Pillow>=10.0",
 ]
