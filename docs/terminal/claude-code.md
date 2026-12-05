@@ -1,353 +1,108 @@
-# Build a scene with Claude Code
+# Build a toy shop with Claude Code
 
-These five tasks ran through **Claude Code 2.1.337 → Bash → `ubiome` → Unity 6000.0.83f1**. The animation selects commands and result lines from those tool calls. The expandable transcripts preserve their longer results, including the house batch that created its objects before reporting invalid transform values. Claude retried the transforms and verified the saved scene.
+Start with a scene name. By the fifth request, a blue cube spins beside a house with a pitched roof. Click any request below to see how Claude used the local CLI and what Unity returned.
 
-Use a disposable copy of the bundled Unity test project. Install the matching CLI and editor plugin, copy [DemoSpinner.cs](DemoSpinner.cs) into the project’s `Assets/` folder, and let Unity finish compiling. Connect Claude Code to the terminal with permission to run `ubiome`. Each task below starts from the saved result of the preceding task.
+To follow along, open a disposable Unity project with the matching editor plugin, install the [CLI](./index.md), and copy [DemoSpinner.cs](DemoSpinner.cs) into `Assets/`. Wait for compilation, then allow Claude Code to run `ubiome` from your terminal. Keep the same project open for all five requests.
 
-[Download the recorded commands and tool results](claude-code-capture.json).
+The gallery uses the original prompts and condensed replies. The Desktop illustration shows those same outcomes. The [machine-readable capture](claude-code-capture.json) pairs each selected command with its original result, including the retries during cube and house creation.
+
+### Start a new scene called Toyshop.
+
+Toyshop is saved with a Main Camera.
 
 <details markdown="1">
-<summary>Create and save a new scene</summary>
-
-Start a new scene, save it as Workshop and check which scene is active.
+<summary>Show Claude’s CLI calls and Unity’s replies</summary>
 
 ```sh
-ubiome scene action=new
+ubiome scene action=new && ubiome scene action=save path=Assets/Scenes/Toyshop.unity && ubiome get_scene_tree
 ```
 
 ```text
-(Bash completed with no output)
-```
-
-```sh
-ubiome scene action=save path=Assets/Scenes/Workshop.unity
-```
-
-```text
-Assets/Scenes/Workshop.unity
-```
-
-```sh
-ubiome scene action=list
-```
-
-```text
-* Workshop  Assets/Scenes/Workshop.unity  1 objs
+Assets/Scenes/Toyshop.unity
+Main Camera &4GFeHE
 ```
 
 </details>
 
-<details markdown="1">
-<summary>Create a cube and check its position</summary>
+### Add a camera and a display cube.
 
-Create a cube named Turntable, raise it one unit and verify its local position.
-
-```sh
-ubiome create_node name=Turntable primitive=Cube
-```
-
-```text
-Created /Turntable
-[next: get_scene_tree depth=1]
-```
-
-```sh
-ubiome set_component_property path=/Turntable component=Transform prop=m_LocalPosition value="(0,1,0)"
-```
-
-```text
-m_LocalPosition = (0, 1, 0) (was (0, 0, 0))
----
-m_LocalRotation: (0, 0, 0)
-m_LocalPosition: (0, 1, 0)
-m_LocalScale: (1, 1, 1)
-[next: get_console_logs level=Error]
-```
-
-```sh
-ubiome scene action=save
-```
-
-```text
-Assets/Scenes/Workshop.unity
-```
-
-```sh
-ubiome get_component path=/Turntable type=Transform fields=position
-```
-
-```text
-m_LocalPosition: (0, 1, 0)
-```
-
-</details>
+The scene already had its camera. Claude kept it, added a display cube named Spinner and saved both in one batch.
 
 <details markdown="1">
-<summary>Build a house from three cubes</summary>
-
-Create a House root with Walls, Roof and Door. Position the pieces and save the scene.
+<summary>Show Claude’s CLI calls and Unity’s replies</summary>
 
 ```sh
-ubiome execute_batch 'create_node name=House
-create_node name=Walls parent=/House primitive=Cube
-create_node name=Roof parent=/House primitive=Cube
-create_node name=Door parent=/House primitive=Cube
-set_component_property path=/House/Walls component=Transform prop=m_LocalPosition value=[0,1,0]
-set_component_property path=/House/Walls component=Transform prop=m_LocalScale value=[4,2,4]
-set_component_property path=/House/Roof component=Transform prop=m_LocalPosition value=[0,2.25,0]
-set_component_property path=/House/Roof component=Transform prop=m_LocalScale value=[4.4,0.5,4.4]
-set_component_property path=/House/Door component=Transform prop=m_LocalPosition value=[0,0.6,-2.05]
-set_component_property path=/House/Door component=Transform prop=m_LocalScale value=[0.8,1.2,0.1]' on_error=stop
+ubiome scene action=new; ubiome get_scene_tree
 ```
 
 ```text
-Exit code 2
-usage: execute_batch [--file FILE] [--stdin] [dsl]
-execute_batch: error: unrecognized arguments: on_error=stop
+Main Camera &4GFeF4
 ```
 
 ```sh
-ubiome execute_batch 'create_node name=House
-create_node name=Walls parent=/House primitive=Cube
-create_node name=Roof parent=/House primitive=Cube
-create_node name=Door parent=/House primitive=Cube
-set_component_property path=/House/Walls component=Transform prop=m_LocalPosition value=[0,1,0]
-set_component_property path=/House/Walls component=Transform prop=m_LocalScale value=[4,2,4]
-set_component_property path=/House/Roof component=Transform prop=m_LocalPosition value=[0,2.25,0]
-set_component_property path=/House/Roof component=Transform prop=m_LocalScale value=[4.4,0.5,4.4]
-set_component_property path=/House/Door component=Transform prop=m_LocalPosition value=[0,0.6,-2.05]
-set_component_property path=/House/Door component=Transform prop=m_LocalScale value=[0.8,1.2,0.1]'
+ubiome execute_batch commands='create_node name=Spinner primitive=Cube
+scene action=save path=Assets/Scenes/Toyshop.unity'; ubiome get_scene_tree; ubiome mcp_status
 ```
 
 ```text
 Exit code 1
-error: execute_batch[5]: set_component_property: VALIDATION: Expected 3 components but got 1: [0
-error: execute_batch[6]: set_component_property: VALIDATION: Expected 3 components but got 1: [4
-error: execute_batch[7]: set_component_property: VALIDATION: Expected 3 components but got 1: [0
-error: execute_batch[8]: set_component_property: VALIDATION: Expected 3 components but got 1: [4.4
-error: execute_batch[9]: set_component_property: VALIDATION: Expected 3 components but got 1: [0
-error: execute_batch[10]: set_component_property: VALIDATION: Expected 3 components but got 1: [0.8
-create_node: Created /House
-[next: get_scene_tree depth=1]
-create_node: Created /House/Walls
---- parent ---
-House &4GFeCy
-   └─ Walls &4GFeCo
-[next: get_scene_tree depth=1]
-create_node: Created /House/Roof
---- parent ---
-House &4GFeCy
-   ├─ Walls &4GFeCo
-   └─ Roof &4GFeC6
-[next: get_scene_tree depth=1]
-create_node: Created /House/Door
---- parent ---
-House &4GFeCy
-   ├─ Walls &4GFeCo
-   ├─ Roof &4GFeC6
-   └─ Door &4GFeBO
-[next: get_scene_tree depth=1]
+error: execute_batch: expected space after command name 'commands' (line 1)
+Main Camera &4GFeF4
+
+error: mcp_status: 'mcp_status' is a Python-only tool — use the MCP server (not direct TCP) to call it
 ```
 
 ```sh
-ubiome set_component_property path=/House/Walls component=Transform prop=m_LocalPosition value=[0,1,0] &&
-ubiome set_component_property path=/House/Walls component=Transform prop=m_LocalScale value=[4,2,4] &&
-ubiome set_component_property path=/House/Roof component=Transform prop=m_LocalPosition value=[0,2.25,0] &&
-ubiome set_component_property path=/House/Roof component=Transform prop=m_LocalScale value=[4.4,0.5,4.4] &&
-ubiome set_component_property path=/House/Door component=Transform prop=m_LocalPosition value=[0,0.6,-2.05] &&
-ubiome set_component_property path=/House/Door component=Transform prop=m_LocalScale value=[0.8,1.2,0.1]
+ubiome execute_batch 'create_node name=Spinner primitive=Cube
+scene action=save path=Assets/Scenes/Toyshop.unity'; ubiome get_scene_tree
 ```
 
 ```text
-Exit code 1
-(eval):1: no matches found: value=[0,1,0]
-```
-
-```sh
-ubiome set_component_property path=/House/Walls component=Transform prop=m_LocalPosition 'value=[0,1,0]' &&
-ubiome set_component_property path=/House/Walls component=Transform prop=m_LocalScale 'value=[4,2,4]' &&
-ubiome set_component_property path=/House/Roof component=Transform prop=m_LocalPosition 'value=[0,2.25,0]' &&
-ubiome set_component_property path=/House/Roof component=Transform prop=m_LocalScale 'value=[4.4,0.5,4.4]' &&
-ubiome set_component_property path=/House/Door component=Transform prop=m_LocalPosition 'value=[0,0.6,-2.05]' &&
-ubiome set_component_property path=/House/Door component=Transform prop=m_LocalScale 'value=[0.8,1.2,0.1]'
-```
-
-```text
-Exit code 1
-error: set_component_property: VALIDATION: Invalid float at index 0: [0,1,0]
-```
-
-```sh
-ubiome set_component_property path=/House/Walls component=Transform prop=m_LocalPosition value=0,1,0 &&
-ubiome set_component_property path=/House/Walls component=Transform prop=m_LocalScale value=4,2,4 &&
-ubiome set_component_property path=/House/Roof component=Transform prop=m_LocalPosition value=0,2.25,0 &&
-ubiome set_component_property path=/House/Roof component=Transform prop=m_LocalScale value=4.4,0.5,4.4 &&
-ubiome set_component_property path=/House/Door component=Transform prop=m_LocalPosition value=0,0.6,-2.05 &&
-ubiome set_component_property path=/House/Door component=Transform prop=m_LocalScale value=0.8,1.2,0.1
-```
-
-```text
-m_LocalPosition = (0, 1, 0) (was (0, 0, 0))
----
-m_LocalRotation: (0, 0, 0)
-m_LocalPosition: (0, 1, 0)
-m_LocalScale: (1, 1, 1)
-[next: get_console_logs level=Error]
-m_LocalScale = (4, 2, 4) (was (1, 1, 1))
----
-m_LocalRotation: (0, 0, 0)
-m_LocalPosition: (0, 1, 0)
-m_LocalScale: (4, 2, 4)
-[next: get_console_logs level=Error]
-m_LocalPosition = (0, 2.25, 0) (was (0, 0, 0))
----
-m_LocalRotation: (0, 0, 0)
-m_LocalPosition: (0, 2.25, 0)
-m_LocalScale: (1, 1, 1)
-[next: get_console_logs level=Error]
-m_LocalScale = (4.4, 0.5, 4.4) (was (1, 1, 1))
----
-m_LocalRotation: (0, 0, 0)
-m_LocalPosition: (0, 2.25, 0)
-m_LocalScale: (4.4, 0.5, 4.4)
-[next: get_console_logs level=Error]
-m_LocalPosition = (0, 0.6, -2.05) (was (0, 0, 0))
----
-m_LocalRotation: (0, 0, 0)
-m_LocalPosition: (0, 0.6, -2.05)
-m_LocalScale: (1, 1, 1)
-[next: get_console_logs level=Error]
-m_LocalScale = (0.8, 1.2, 0.1) (was (1, 1, 1))
----
-m_LocalRotation: (0, 0, 0)
-m_LocalPosition: (0, 0.6, -2.05)
-m_LocalScale: (0.8, 1.2, 0.1)
-[next: get_console_logs level=Error]
-```
-
-```sh
-ubiome get_scene_tree root=/House components=true && ubiome scene action=save
-```
-
-```text
-House [] &4GFeCy
-   ├─ Walls [MeshFilter,BoxCollider,MeshRenderer] &4GFeCo
-   ├─ Roof [MeshFilter,BoxCollider,MeshRenderer] &4GFeC6
-   └─ Door [MeshFilter,BoxCollider,MeshRenderer] &4GFeBO
-
-Assets/Scenes/Workshop.unity
+create_node: Created /Spinner
+[next: get_scene_tree depth=1]
+scene: Assets/Scenes/Toyshop.unity
+Main Camera &4GFeF4
+Spinner &4GFeDC
 ```
 
 </details>
 
-<details markdown="1">
-<summary>Reopen the scene and verify the front door</summary>
+### Make the cube spin.
 
-Save and reopen Workshop. Check that the house and the door placement survived.
-
-```sh
-ubiome get_component path=/House/Door type=Transform
-```
-
-```text
-m_LocalRotation: (0, 0, 0)
-m_LocalPosition: (0, 0.6, -2.05)
-m_LocalScale: (0.8, 1.2, 0.1)
-```
-
-```sh
-ubiome scene action=save && ubiome scene action=open path=Assets/Scenes/Workshop.unity && ubiome get_scene_tree root=/House components=true && ubiome get_component path=/House/Door type=Transform && ubiome editor action=state
-```
-
-```text
-Assets/Scenes/Workshop.unity
-Workshop
-House [] &bii
-   ├─ Walls [MeshFilter,BoxCollider,MeshRenderer] &bim
-   ├─ Roof [MeshFilter,BoxCollider,MeshRenderer] &biw
-   └─ Door [MeshFilter,BoxCollider,MeshRenderer] &biY
-
-m_LocalRotation: (0, 0, 0)
-m_LocalPosition: (0, 0.6, -2.05)
-m_LocalScale: (0.8, 1.2, 0.1)
-playing:False
-paused:False
-compiling:False
-scene:Assets/Scenes/Workshop.unity
-dirty:False
-play_epoch:0
-world_ready:False
-```
-
-</details>
+Claude attached DemoSpinner. Two Play Mode readings showed the cube turning from 45.56° to 263.4° on the Y axis.
 
 <details markdown="1">
-<summary>Attach rotation and measure it in Play Mode</summary>
-
-Attach DemoSpinner to Turntable, run the scene and read its rotation twice. Stop Play Mode.
+<summary>Show Claude’s CLI calls and Unity’s replies</summary>
 
 ```sh
-ubiome manage_component path=/Turntable type=DemoSpinner action=add
+ubiome manage_component path=/Spinner type=DemoSpinner action=add && ubiome scene action=save path=Assets/Scenes/Toyshop.unity && ubiome editor action=play
 ```
 
 ```text
 Added: DemoSpinner. Components: MeshFilter,BoxCollider,MeshRenderer,DemoSpinner
 [next: list_components]
-```
-
-```sh
-ubiome editor action=save
-```
-
-```text
-Exit code 1
-error: editor: VALIDATION: Unknown action 'save'. Valid: state|mutation_mode|play|pause|stop|select|project_path.
-```
-
-```sh
-ubiome scene action=save
-```
-
-```text
-Assets/Scenes/Workshop.unity
-```
-
-```sh
-ubiome editor action=play
-```
-
-```text
+Assets/Scenes/Toyshop.unity
 requested
 ```
 
 ```sh
-ubiome get_component path=/Turntable type=Transform fields=rotation
+ubiome get_component path=/Spinner type=Transform
 ```
 
 ```text
-m_LocalRotation: (0, 38.35, 0)
+m_LocalRotation: (0, 45.56, 0)
+m_LocalPosition: (0, 0, 0)
+m_LocalScale: (1, 1, 1)
 ```
 
 ```sh
-ubiome editor action=state
+ubiome get_component path=/Spinner type=Transform
 ```
 
 ```text
-playing:True
-paused:False
-compiling:False
-scene:Assets/Scenes/Workshop.unity
-dirty:False
-play_epoch:1
-world_ready:True
-```
-
-```sh
-ubiome get_component path=/Turntable type=Transform fields=rotation
-```
-
-```text
-m_LocalRotation: (0, 253.8, 0)
+m_LocalRotation: (0, 263.4, 0)
+m_LocalPosition: (0, 0, 0)
+m_LocalScale: (1, 1, 1)
 ```
 
 ```sh
@@ -358,18 +113,346 @@ ubiome editor action=stop
 ok
 ```
 
+</details>
+
+### Paint the cube blue.
+
+Spinner’s material is blue. Unity returned #2878FFFF and saved the scene.
+
+<details markdown="1">
+<summary>Show Claude’s CLI calls and Unity’s replies</summary>
+
 ```sh
-ubiome editor action=state
+ubiome scene action=open path=Assets/Scenes/Toyshop.unity && ubiome get_scene_tree
 ```
 
 ```text
-playing:False
-paused:False
-compiling:False
-scene:Assets/Scenes/Workshop.unity
-dirty:False
-play_epoch:1
-world_ready:False
+Toyshop
+Main Camera &b36
+Spinner &b3e
+```
+
+```sh
+ubiome set_material path=Spinner color=#2878FF && ubiome scene action=save && ubiome material action=get object_path=Spinner
+```
+
+```text
+shader=Universal Render Pipeline/Lit color=#2878FFFF
+Assets/Scenes/Toyshop.unity
+Shader: Universal Render Pipeline/Lit
+renderQueue: 2000
+_WorkflowMode: 1 [Float]
+_BaseMap:  [Texture]
+_BaseColor: RGBA(0.157, 0.471, 1.000, 1.000) [Color]
+_Cutoff: 0.5 [Float]
+_Smoothness: 0.5 [Float]
+_SmoothnessTextureChannel: 0 [Float]
+_Metallic: 0 [Float]
+_MetallicGlossMap:  [Texture]
+_SpecColor: RGBA(0.200, 0.200, 0.200, 1.000) [Color]
+_SpecGlossMap:  [Texture]
+_SpecularHighlights: 1 [Float]
+_EnvironmentReflections: 1 [Float]
+_BumpScale: 1 [Float]
+_BumpMap:  [Texture]
+_Parallax: 0.005 [Float]
+_ParallaxMap:  [Texture]
+_OcclusionStrength: 1 [Float]
+_OcclusionMap:  [Texture]
+_EmissionColor: RGBA(0.000, 0.000, 0.000, 1.000) [Color]
+_EmissionMap:  [Texture]
+_DetailMask:  [Texture]
+_DetailAlbedoMapScale: 1 [Float]
+_DetailAlbedoMap:  [Texture]
+_DetailNormalMapScale: 1 [Float]
+_DetailNormalMap:  [Texture]
+_ClearCoatMask: 0 [Float]
+_ClearCoatSmoothness: 0 [Float]
+_Surface: 0 [Float]
+_Blend: 0 [Float]
+_Cull: 2 [Float]
+_AlphaClip: 0 [Float]
+_SrcBlend: 1 [Float]
+_DstBlend: 0 [Float]
+_SrcBlendAlpha: 1 [Float]
+_DstBlendAlpha: 0 [Float]
+_ZWrite: 1 [Float]
+_BlendModePreserveSpecular: 1 [Float]
+_AlphaToMask: 0 [Float]
+_AddPrecomputedVelocity: 0 [Float]
+_ReceiveShadows: 1 [Float]
+_QueueOffset: 0 [Float]
+_MainTex:  [Texture]
+_Color: RGBA(0.157, 0.471, 1.000, 1.000) [Color]
+_GlossMapScale: 0 [Float]
+_Glossiness: 0 [Float]
+_GlossyReflections: 0 [Float]
+unity_Lightmaps:  [Texture]
+unity_LightmapsInd:  [Texture]
+unity_ShadowMasks:  [Texture]
+```
+
+</details>
+
+### Build a little house beside it.
+
+A house stands three units to the right of Spinner. The final batch positioned the walls, angled the roof and fitted a door. Claude read the transforms back from Unity.
+
+<details markdown="1">
+<summary>Show Claude’s CLI calls and Unity’s replies</summary>
+
+```sh
+ubiome execute_batch on_error=stop commands='create_node name=House
+set_properties path=/House props=Transform.m_LocalPosition=(3,0,0)
+create_node name=Walls parent=/House primitive=Cube
+set_properties path=/House/Walls props=Transform.m_LocalPosition=(0,0.75,0);Transform.m_LocalScale=(2,1.5,2)
+create_node name=Roof parent=/House primitive=Cube
+set_properties path=/House/Roof props=Transform.m_LocalPosition=(0,1.85,0);Transform.m_LocalRotation=(0,0,45);Transform.m_LocalScale=(1.5,1.5,2.2)
+create_node name=Door parent=/House primitive=Cube
+set_properties path=/House/Door props=Transform.m_LocalPosition=(0,0.45,-1.03);Transform.m_LocalScale=(0.5,0.9,0.05)'; ubiome list | grep -i "save"
+```
+
+```text
+usage: execute_batch [--file FILE] [--stdin] [dsl]
+execute_batch: error: unrecognized arguments: commands=create_node name=House
+set_properties path=/House props=Transform.m_LocalPosition=(3,0,0)
+create_node name=Walls parent=/House primitive=Cube
+set_properties path=/House/Walls props=Transform.m_LocalPosition=(0,0.75,0);Transform.m_LocalScale=(2,1.5,2)
+create_node name=Roof parent=/House primitive=Cube
+set_properties path=/House/Roof props=Transform.m_LocalPosition=(0,1.85,0);Transform.m_LocalRotation=(0,0,45);Transform.m_LocalScale=(1.5,1.5,2.2)
+create_node name=Door parent=/House primitive=Cube
+set_properties path=/House/Door props=Transform.m_LocalPosition=(0,0.45,-1.03);Transform.m_LocalScale=(0.5,0.9,0.05)
+list_skills       List all saved skills with descriptions and usage counts.
+save (3)
+save_session   Save current scene state to .claude/session-context.json for cold-start
+save_skill     Save a learned skill (C# code or batch commands) for reuse across sessio
+save_template  Save C# code as a reusable scene template in .claude/templates/.
+scene_diff         Compare scene with last snapshot. First call saves snapshot. Returns dif
+screenshot_baseline  Save screenshot as baseline for visual regression. name: file-safe ident
+screenshot_compare   Compare current screenshot with saved baseline.
+use_skill  Execute a previously saved skill. params: comma-separated key=value for
+```
+
+```sh
+ubiome execute_batch --stdin <<'EOF'
+create_node name=House
+set_properties path=/House props=Transform.m_LocalPosition=3,0,0
+create_node name=Walls parent=/House primitive=Cube
+set_properties path=/House/Walls props=Transform.m_LocalPosition=0,0.75,0;Transform.m_LocalScale=2,1.5,2
+create_node name=Roof parent=/House primitive=Cube
+set_properties path=/House/Roof props=Transform.m_LocalPosition=0,1.85,0;Transform.m_LocalRotation=0,0,45;Transform.m_LocalScale=1.2,1.2,2.2
+create_node name=Door parent=/House primitive=Cube
+set_properties path=/House/Door props=Transform.m_LocalPosition=0,0.45,-1.03;Transform.m_LocalScale=0.5,0.9,0.05
+EOF
+ubiome list | grep -E "^scene|^  scene"; ubiome describe scene 2>&1 | head -20
+```
+
+```text
+error: execute_batch: bad bare value 'Transform.m_LocalPosition=0,0.75,0;Transform.m_LocalScale=2,1.5,2'
+scene (5)
+scene              Scene management.
+scene_change_plan  Pre-flight + plan for safe scene edit.
+scene_diff         Compare scene with last snapshot. First call saves snapshot. Returns dif
+scene_environment  Read/write scene environment: ambient light, fog, skybox, reflections.
+scene_health       Scene hierarchy/health audit.
+== scene ==
+Scene management.
+path: required for open/open_additive/close/set_active/save_copy. For save,
+omit it to save to the current path; an untitled scene requires a path.
+scene: save/discard/save_copy target when multiple scenes loaded (identifies by name).
+include_unsaved: always True — save_copy always captures current in-memory state.
+action: new|open|save|discard|open_additive|close|set_active|list|
+save_copy (writes current dirty state to path as backup; active scene reference unchanged).
+Effect: delete
+
+Parameters:
+  action*           string
+  path              any
+  scene             any
+  include_unsaved   boolean
+
+Example: scene action=<string> path=<value> scene=<value> include_unsaved=true
+```
+
+```sh
+ubiome get_scene_tree
+```
+
+```text
+Main Camera &b36
+Spinner &b3e
+```
+
+```sh
+ubiome execute_batch --stdin <<'EOF'
+create_node name=House
+set_properties path=/House props=Transform.m_LocalPosition=3,0,0
+create_node name=Walls parent=/House primitive=Cube
+set_properties path=/House/Walls props=Transform.m_LocalPosition=0,0.75,0
+set_properties path=/House/Walls props=Transform.m_LocalScale=2,1.5,2
+create_node name=Roof parent=/House primitive=Cube
+set_properties path=/House/Roof props=Transform.m_LocalPosition=0,1.85,0
+set_properties path=/House/Roof props=Transform.m_LocalRotation=0,0,45
+set_properties path=/House/Roof props=Transform.m_LocalScale=1.2,1.2,2.2
+create_node name=Door parent=/House primitive=Cube
+set_properties path=/House/Door props=Transform.m_LocalPosition=0,0.45,-1.03
+set_properties path=/House/Door props=Transform.m_LocalScale=0.5,0.9,0.05
+EOF
+ubiome scene action=save path=Assets/Scenes/Toyshop.unity
+ubiome get_scene_tree
+ubiome inspect paths=/House,/House/Walls,/House/Roof,/House/Door components=Transform
+```
+
+```text
+error: execute_batch[2]: set_properties: 'set_properties' is a Python-only tool — use the MCP server (not direct TCP) to call it
+error: execute_batch[4]: set_properties: 'set_properties' is a Python-only tool — use the MCP server (not direct TCP) to call it
+error: execute_batch[5]: set_properties: 'set_properties' is a Python-only tool — use the MCP server (not direct TCP) to call it
+error: execute_batch[7]: set_properties: 'set_properties' is a Python-only tool — use the MCP server (not direct TCP) to call it
+error: execute_batch[8]: set_properties: 'set_properties' is a Python-only tool — use the MCP server (not direct TCP) to call it
+error: execute_batch[9]: set_properties: 'set_properties' is a Python-only tool — use the MCP server (not direct TCP) to call it
+error: execute_batch[11]: set_properties: 'set_properties' is a Python-only tool — use the MCP server (not direct TCP) to call it
+error: execute_batch[12]: set_properties: 'set_properties' is a Python-only tool — use the MCP server (not direct TCP) to call it
+create_node: Created /House
+[next: get_scene_tree depth=1]
+create_node: Created /House/Walls
+--- parent ---
+House &4GFeJ8
+   └─ Walls &4GFeIY
+[next: get_scene_tree depth=1]
+create_node: Created /House/Roof
+--- parent ---
+House &4GFeJ8
+   ├─ Walls &4GFeIY
+   └─ Roof &4GFeIG
+[next: get_scene_tree depth=1]
+create_node: Created /House/Door
+--- parent ---
+House &4GFeJ8
+   ├─ Walls &4GFeIY
+   ├─ Roof &4GFeIG
+   └─ Door &4GFeIo
+[next: get_scene_tree depth=1]
+Assets/Scenes/Toyshop.unity
+Main Camera &b36
+Spinner &b3e
+House &4GFeJ8
+   ├─ Walls &4GFeIY
+   ├─ Roof &4GFeIG
+   └─ Door &4GFeIo
+
+--- /House ---
+[Transform]
+m_LocalRotation: (0, 0, 0)
+m_LocalPosition: (0, 0, 0)
+m_LocalScale: (1, 1, 1)
+
+--- /House/Walls ---
+[Transform]
+m_LocalRotation: (0, 0, 0)
+m_LocalPosition: (0, 0, 0)
+m_LocalScale: (1, 1, 1)
+
+--- /House/Roof ---
+[Transform]
+m_LocalRotation: (0, 0, 0)
+m_LocalPosition: (0, 0, 0)
+m_LocalScale: (1, 1, 1)
+
+--- /House/Door ---
+[Transform]
+m_LocalRotation: (0, 0, 0)
+m_LocalPosition: (0, 0, 0)
+m_LocalScale: (1, 1, 1)
+```
+
+```sh
+ubiome execute_batch --stdin <<'EOF'
+set_component_property path=/House component=Transform prop=m_LocalPosition value=3,0,0
+set_component_property path=/House/Walls component=Transform prop=m_LocalPosition value=0,0.75,0
+set_component_property path=/House/Walls component=Transform prop=m_LocalScale value=2,1.5,2
+set_component_property path=/House/Roof component=Transform prop=m_LocalPosition value=0,1.85,0
+set_component_property path=/House/Roof component=Transform prop=m_LocalRotation value=0,0,45
+set_component_property path=/House/Roof component=Transform prop=m_LocalScale value=1.2,1.2,2.2
+set_component_property path=/House/Door component=Transform prop=m_LocalPosition value=0,0.45,-1.03
+set_component_property path=/House/Door component=Transform prop=m_LocalScale value=0.5,0.9,0.05
+EOF
+ubiome scene action=save path=Assets/Scenes/Toyshop.unity
+ubiome inspect paths=/House,/House/Walls,/House/Roof,/House/Door components=Transform
+```
+
+```text
+set_component_property: m_LocalPosition = (3, 0, 0) (was (0, 0, 0))
+---
+m_LocalRotation: (0, 0, 0)
+m_LocalPosition: (3, 0, 0)
+m_LocalScale: (1, 1, 1)
+[next: get_console_logs level=Error]
+set_component_property: m_LocalPosition = (0, 0.75, 0) (was (0, 0, 0))
+---
+m_LocalRotation: (0, 0, 0)
+m_LocalPosition: (0, 0.75, 0)
+m_LocalScale: (1, 1, 1)
+[next: get_console_logs level=Error]
+set_component_property: m_LocalScale = (2, 1.5, 2) (was (1, 1, 1))
+---
+m_LocalRotation: (0, 0, 0)
+m_LocalPosition: (0, 0.75, 0)
+m_LocalScale: (2, 1.5, 2)
+[next: get_console_logs level=Error]
+set_component_property: m_LocalPosition = (0, 1.85, 0) (was (0, 0, 0))
+---
+m_LocalRotation: (0, 0, 0)
+m_LocalPosition: (0, 1.85, 0)
+m_LocalScale: (1, 1, 1)
+[next: get_console_logs level=Error]
+set_component_property: m_LocalRotation = (0, 0, 45) (was (0, 0, 0))
+---
+m_LocalRotation: (0, 0, 45)
+m_LocalPosition: (0, 1.85, 0)
+m_LocalScale: (1, 1, 1)
+[next: get_console_logs level=Error]
+set_component_property: m_LocalScale = (1.2, 1.2, 2.2) (was (1, 1, 1))
+---
+m_LocalRotation: (0, 0, 45)
+m_LocalPosition: (0, 1.85, 0)
+m_LocalScale: (1.2, 1.2, 2.2)
+[next: get_console_logs level=Error]
+set_component_property: m_LocalPosition = (0, 0.45, -1.03) (was (0, 0, 0))
+---
+m_LocalRotation: (0, 0, 0)
+m_LocalPosition: (0, 0.45, -1.03)
+m_LocalScale: (1, 1, 1)
+[next: get_console_logs level=Error]
+set_component_property: m_LocalScale = (0.5, 0.9, 0.05) (was (1, 1, 1))
+---
+m_LocalRotation: (0, 0, 0)
+m_LocalPosition: (0, 0.45, -1.03)
+m_LocalScale: (0.5, 0.9, 0.05)
+[next: get_console_logs level=Error]
+Assets/Scenes/Toyshop.unity
+--- /House ---
+[Transform]
+m_LocalRotation: (0, 0, 0)
+m_LocalPosition: (3, 0, 0)
+m_LocalScale: (1, 1, 1)
+
+--- /House/Walls ---
+[Transform]
+m_LocalRotation: (0, 0, 0)
+m_LocalPosition: (0, 0.75, 0)
+m_LocalScale: (2, 1.5, 2)
+
+--- /House/Roof ---
+[Transform]
+m_LocalRotation: (0, 0, 45)
+m_LocalPosition: (0, 1.85, 0)
+m_LocalScale: (1.2, 1.2, 2.2)
+
+--- /House/Door ---
+[Transform]
+m_LocalRotation: (0, 0, 0)
+m_LocalPosition: (0, 0.45, -1.03)
+m_LocalScale: (0.5, 0.9, 0.05)
 ```
 
 </details>
