@@ -39,6 +39,6 @@ preflight, not a substitute for Unity's full compilation and domain reload.
 
 Unity coverage lives in
 `unity-plugin/Editor/Tests/Roslyn/CompilePreflightTests.cs`. Python wrapper and
-format fixtures live under `server/tests/`. Run the focused EditMode fixture
-through the repository's durable test runner, then run the relevant Python
-tests when the cross-language contract changes.
+format fixtures live under `server/tests/`. Run the focused fixture with the
+[durable EditMode test runner](../../../AI/testing.md), then run the relevant
+Python tests when the cross-language contract changes.

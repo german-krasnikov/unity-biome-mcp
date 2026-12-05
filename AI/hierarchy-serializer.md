@@ -63,7 +63,10 @@ no-op (refs survive unaffected). Prefer paths for durable examples and tests.
 
 ### Multi-scene output
 
-`SceneContext.Current` owns loaded-scene enumeration and filtering.
+`SceneContext.Current` owns loaded-scene enumeration and filtering. For an
+unscoped read in Prefab Mode, `HierarchySerializer` visits the prefab stage
+root before consulting `SceneContext`. The user-facing loaded-scene example
+therefore starts outside Prefab Mode.
 
 - One selected scene is emitted without a header.
 - Multiple selected scenes use `[SceneName]` headers.

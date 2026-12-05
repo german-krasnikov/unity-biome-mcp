@@ -212,3 +212,18 @@ def test_scenario_map_resolves_known_class_unknown_for_rest():
     by_name = {r.method.method_name: r for r in rows}
     assert by_name["Register"].scenario_ref == "A04"
     assert by_name["Method"].scenario_ref == "unknown"
+
+
+def test_reports_use_repository_relative_paths():
+    root = "/tmp/build/repository"
+    in_repo = _method(file=f"{root}/unity-plugin/Editor/Example.cs")
+    external = _method(file="/tmp/private/External.cs")
+    rows = ch.rank_methods([in_repo, external], {}, {}, repo_root=root)
+
+    md = ch.render_markdown(rows, _meta())
+    report = ch.render_json(rows, _meta())
+
+    assert "`unity-plugin/Editor/Example.cs`" in md
+    assert "outside repository" in md
+    assert "/tmp/" not in md
+    assert [row["file"] for row in report["rows"]] == ["unity-plugin/Editor/Example.cs", None]

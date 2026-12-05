@@ -26,7 +26,7 @@ hide:
 | [`attach_uitk`](#attach_uitk) | 🟡 76/100 | 🔴 high | Attach UIDocument (or PanelRenderer on Unity 6.4+) to a GameObject (use for U... |
 | [`auto_fix`](#auto_fix) | 🟢 94/100 | 🟢 low | Analyze recent Unity errors and ask MCP client sampling for a fix suggestion. |
 | [`auto_wire`](#auto_wire) | 🟢 89/100 | 🔴 high | Fill null ObjectReference fields on a GameObject by matching field name or ty... |
-| [`autofit_collider`](#autofit_collider) | 🟢 82/100 | 🟡 medium | Auto-fit collider to mesh/renderer bounds. type: box|sphere|capsule. |
+| [`autofit_collider`](#autofit_collider) | 🟢 82/100 | 🟡 medium | Auto-fit collider to mesh/renderer bounds. type: box&#124;sphere&#124;capsule. |
 | [`await_compile`](#await_compile) | 🟢 83/100 | 🟢 low | Block until Unity finishes compiling + reloading, then return compile errors. |
 | [`bake`](#bake) | 🟢 92/100 | 🟢 low | Bake operations. |
 | [`batch`](#batch) | 🟢 83/100 | 🔴 high | Execute multiple commands in one call. Use for 2+ ops — reads AND writes. com... |
@@ -42,7 +42,7 @@ hide:
 | [`configure_objects`](#configure_objects) | 🟢 92/100 | 🟡 medium | Configure multiple objects at once. |
 | [`console_mark`](#console_mark) | 🟡 78/100 | 🟡 medium | Create a console watermark. Returns mark_id encoding current timestamp. |
 | [`create_object`](#create_object) | 🟢 84/100 | 🟡 medium | Create new GameObject. components: comma-separated types to add on creation. ... |
-| [`create_ui`](#create_ui) | 🟡 65/100 | 🟡 medium | Create UI element with smart defaults. type: Canvas|Panel|Button|Text|Image|T... |
+| [`create_ui`](#create_ui) | 🟡 65/100 | 🟡 medium | Create UI element with smart defaults. type: Canvas&#124;Panel&#124;Button&#124;Text&#124;Image&#124;T... |
 | [`debug`](#debug) | 🟡 79/100 | 🟡 medium | AI-assisted scene debug: gather diagnostic context based on symptom (not comp... |
 | [`debug_animator`](#debug_animator) | 🟢 88/100 | 🟡 medium | [Play Mode] Read Animator state: layers, transitions, parameters (use `debug`... |
 | [`debug_physics`](#debug_physics) | 🟢 82/100 | 🟡 medium | [Play Mode] Read Rigidbody state, colliders, contacts, and nearby objects (us... |
@@ -102,7 +102,7 @@ hide:
 | [`navmesh_query`](#navmesh_query) | 🟡 70/100 | 🔴 high | NavMesh queries and management. Bakes or clears NavMesh data for bake/clear a... |
 | [`object_diff`](#object_diff) | 🟢 80/100 | 🟡 medium | Diff two GameObjects (components, properties, children). Cross-scene: 'SceneA... |
 | [`package`](#package) | 🟢 88/100 | 🔴 high | Package manager. Adds or removes packages. No confirmation required. |
-| [`particle`](#particle) | 🟡 76/100 | 🟡 medium | Particle System. module=main|emission|shape|colorOverLifetime|sizeOverLifetim... |
+| [`particle`](#particle) | 🟡 76/100 | 🟡 medium | Particle System. module=main&#124;emission&#124;shape&#124;colorOverLifetime&#124;sizeOverLifetim... |
 | [`permission_prompt`](#permission_prompt) | 🟢 80/100 | 🟢 low | Handle Claude permission prompts via MCP. |
 | [`ping_object`](#ping_object) | 🟢 88/100 | 🟡 medium | Highlight object in Hierarchy and Project, and select it. |
 | [`prefab`](#prefab) | 🟢 80/100 | 🔴 high | Prefab. Creates or modifies prefab assets. No confirmation required. |
@@ -133,7 +133,7 @@ hide:
 | [`scene_diff`](#scene_diff) | 🟢 94/100 | 🟢 low | Compare scene with last snapshot. First call saves snapshot. Returns diff: ad... |
 | [`scene_environment`](#scene_environment) | 🟢 84/100 | 🟡 medium | Read/write scene environment: ambient light, fog, skybox, reflections. |
 | [`scene_health`](#scene_health) | 🟢 87/100 | 🟢 low | Scene hierarchy/health audit. |
-| [`screenshot`](#screenshot) | 🟡 65/100 | 🟡 medium | Capture screenshot (file path); describe= -> Haiku text (15-100x fewer tokens... |
+| [`screenshot`](#screenshot) | 🟡 65/100 | 🟡 medium | Capture screenshot (file path); describe= -&gt; Haiku text (15-100x fewer tokens... |
 | [`screenshot_baseline`](#screenshot_baseline) | 🟡 75/100 | 🟡 medium | Save screenshot as baseline for visual regression. name: file-safe identifier. |
 | [`screenshot_compare`](#screenshot_compare) | 🟡 68/100 | 🟡 medium | Compare current screenshot with saved baseline. |
 | [`scriptable_object`](#scriptable_object) | 🟢 84/100 | 🟡 medium | ScriptableObject. get/set: path. set/create fields: \n-separated prop=value p... |
@@ -146,7 +146,7 @@ hide:
 | [`set_properties`](#set_properties) | 🟡 77/100 | 🟡 medium | Set multiple properties on ONE object. For multiple objects, use configure_ob... |
 | [`set_property`](#set_property) | 🟡 72/100 | 🟡 medium | Set component property (Edit Mode, SerializedObject — for Play Mode use `invo... |
 | [`set_property_delta`](#set_property_delta) | 🟡 75/100 | 🟡 medium | Apply delta to numeric property. delta: +5, -0.5, (+1,2,0). Returns: old → new. |
-| [`set_rect`](#set_rect) | 🟡 72/100 | 🟡 medium | Set RectTransform. anchor: stretch|center|top-left|top-right|bottom-left|bott... |
+| [`set_rect`](#set_rect) | 🟡 72/100 | 🟡 medium | Set RectTransform. anchor: stretch&#124;center&#124;top-left&#124;top-right&#124;bottom-left&#124;bott... |
 | [`set_sibling_index`](#set_sibling_index) | 🟡 74/100 | 🟡 medium | Set sibling index of a GameObject within its parent. index=0 moves to first c... |
 | [`setup_objects`](#setup_objects) | 🟢 83/100 | 🟡 medium | Create+configure multiple objects in one call. |
 | [`shader`](#shader) | 🔴 59/100 | 🔴 high | Read or write shader assets (.shader / .shadergraph). Creates or modifies sha... |
@@ -479,7 +479,7 @@ Animate GameObject properties via AnimationClip. Use when you need to read or au
 
 🔴 55/100 · Risk: 🔴 high
 
-Animator Controller — state machine. Modifies animator assets. No confirmation required. (use `animation` for keyframe clips, `timeline` for cinematics). params='Speed:float:0; Jump:trigger'. states='Idle:Idle.anim; Walk'. conditions='Speed>0.1; IsGrounded'. source/target=state names (*=AnyState). blend_type: 1d|2d_simple|2d_freeform|2d_cartesian|direct. param/param_y: blend parameters (auto-created as float if missing). children: '(1D) Idle:0; Walk:0.5; Run:1' or '(2D) Idle:0,0; Walk:0,1'. edit_action: add_child|remove_child|set_thresholds|set_param|set_type. layer: layer index (int) for add_state/add_transition/set_default, or name/index string for CRUD ops. weight: defaultWeight for add_layer/set_layer_weight (0.0–1.0). blending: Override|Additive for add_layer/set_layer_blending. action: get|add_param|add_state|add_transition|set_default|remove|add_blend_tree|edit_blend_tree|get_blend_tree| add_layer|remove_layer|rename_layer|set_layer_weight|set_layer_blending|set_state_speed (value = speed multiplier)| update_transition|set_avatar (avatar_path = asset path)|rename_state|rename_param.
+Animator Controller — state machine. Modifies animator assets. No confirmation required. (use `animation` for keyframe clips, `timeline` for cinematics). params='Speed:float:0; Jump:trigger'. states='Idle:Idle.anim; Walk'. conditions='Speed&gt;0.1; IsGrounded'. source/target=state names (*=AnyState). blend_type: 1d|2d_simple|2d_freeform|2d_cartesian|direct. param/param_y: blend parameters (auto-created as float if missing). children: '(1D) Idle:0; Walk:0.5; Run:1' or '(2D) Idle:0,0; Walk:0,1'. edit_action: add_child|remove_child|set_thresholds|set_param|set_type. layer: layer index (int) for add_state/add_transition/set_default, or name/index string for CRUD ops. weight: defaultWeight for add_layer/set_layer_weight (0.0–1.0). blending: Override|Additive for add_layer/set_layer_blending. action: get|add_param|add_state|add_transition|set_default|remove|add_blend_tree|edit_blend_tree|get_blend_tree| add_layer|remove_layer|rename_layer|set_layer_weight|set_layer_blending|set_state_speed (value = speed multiplier)| update_transition|set_avatar (avatar_path = asset path)|rename_state|rename_param.
 
 **Parameters:**
 
@@ -1505,7 +1505,7 @@ Auto-fit collider to mesh/renderer bounds. type: box|sphere|capsule.
 | Parameter | Type | Required | Description |
 |-----------|------|----------|-------------|
 | `path` | string | ✓ | Scene path to target GameObject (e.g. /Parent/Child) |
-| `type` | string |  | Collider shape to fit: box\|sphere\|capsule (default: `box`) |
+| `type` | string |  | Collider shape to fit: box&#124;sphere&#124;capsule (default: `box`) |
 
 <details>
 <summary>6 quality issues</summary>
@@ -1681,7 +1681,7 @@ Execute multiple commands in one call. Use for 2+ ops — reads AND writes. comm
 |-----------|------|----------|-------------|
 | `atomic` | boolean |  | On failure, revert prior Undo-recorded Unity mutations; external/file/asset/package/process effects may remain (default: `False`) |
 | `commands` | string | ✓ | One command per line (e.g. 'get_component path=/Player type=Transform') |
-| `on_error` | string |  | Error behavior: continue (default) \| stop — stop aborts remaining commands (default: `continue`) |
+| `on_error` | string |  | Error behavior: continue (default) &#124; stop — stop aborts remaining commands (default: `continue`) |
 | `timeout` | number |  | Total timeout in seconds (default 75) (default: `75.0`) |
 | `validate_aliases` | boolean |  | Dry-run alias validation before executing any mutations (default: `False`) |
 
@@ -1818,7 +1818,7 @@ Returns Haiku cost: session/cap/day/skipped features. Text format.
 
 🟢 90/100 · Risk: 🟡 medium
 
-Build player. target: StandaloneWindows64|StandaloneOSX|Android|iOS|WebGL (default: active). scenes: comma-sep asset paths (default: Build Settings list). path: output path (default: Builds/<target>). dev: development build flag. action: build.
+Build player. target: StandaloneWindows64|StandaloneOSX|Android|iOS|WebGL (default: active). scenes: comma-sep asset paths (default: Build Settings list). path: output path (default: Builds/&lt;target&gt;). dev: development build flag. action: build.
 
 **Parameters:**
 
@@ -1826,7 +1826,7 @@ Build player. target: StandaloneWindows64|StandaloneOSX|Android|iOS|WebGL (defau
 |-----------|------|----------|-------------|
 | `action` | string | ✓ | Operation to perform — see tool docstring for allowed values |
 | `dev` | boolean |  |  (default: `False`) |
-| `path` | any |  | Player build output file or directory (default Builds/<target>) |
+| `path` | any |  | Player build output file or directory (default Builds/&lt;target&gt;) |
 | `scenes` | any |  |  |
 | `target` | any |  |  |
 
@@ -2313,7 +2313,7 @@ Create new GameObject. components: comma-separated types to add on creation. pri
 | `name` | string | ✓ | Name for the new GameObject |
 | `parent` | any |  | Scene path of the parent (omit = scene root) |
 | `prefab_path` | any |  | Asset path to instantiate from prefab (e.g. Assets/Prefabs/Enemy.prefab) |
-| `primitive` | any |  | Primitive mesh type: Cube\|Sphere\|Cylinder\|Capsule\|Plane\|Quad |
+| `primitive` | any |  | Primitive mesh type: Cube&#124;Sphere&#124;Cylinder&#124;Capsule&#124;Plane&#124;Quad |
 | `scene` | any |  | Target scene name when multiple scenes are loaded (omit = active scene) |
 
 <details>
@@ -2438,7 +2438,7 @@ Create UI element with smart defaults. type: Canvas|Panel|Button|Text|Image|Togg
 | `render_mode` | any |  |  |
 | `size` | any |  |  |
 | `text` | any |  |  |
-| `type` | string | ✓ | uGUI element type: Canvas\|Panel\|Button\|Text\|Image\|Toggle\|Slider\|InputField\|ScrollView |
+| `type` | string | ✓ | uGUI element type: Canvas&#124;Panel&#124;Button&#124;Text&#124;Image&#124;Toggle&#124;Slider&#124;InputField&#124;ScrollView |
 
 <details>
 <summary>15 quality issues</summary>
@@ -2872,7 +2872,7 @@ Delete GameObject by instance ID or scene path. Deletes scene objects. No confir
 
 🟢 86/100 · Risk: 🟢 low
 
-Read Unity compile/reload fact-signals atomically; returns typed verdict. For scene symptom analysis, use `debug`. For runtime component state, use `debug_animator` or `debug_physics`. prev_mvid: MVID from before a sync operation. When provided, enables STALE-DOMAIN detection (unchanged MVID after intended recompile). Pass '' for standalone probing. expected_compile: True when a compile was explicitly triggered (default). False for Bee cache-hit / will_compile=false / reverted-edit probes — prevents false STALE-DOMAIN on legitimately-frozen MVID (A5/G27). Returns: CLEAN-LIVE / FAIL:<CS> / STALE-DOMAIN / WEDGE-ENGINE / WEDGE-STATE /          BUILD-FAILED-WEDGE / STALE-CACHE / TESTS-INVISIBLE / REBUILDING /          NO-OP / UNKNOWN
+Read Unity compile/reload fact-signals atomically; returns typed verdict. For scene symptom analysis, use `debug`. For runtime component state, use `debug_animator` or `debug_physics`. prev_mvid: MVID from before a sync operation. When provided, enables STALE-DOMAIN detection (unchanged MVID after intended recompile). Pass '' for standalone probing. expected_compile: True when a compile was explicitly triggered (default). False for Bee cache-hit / will_compile=false / reverted-edit probes — prevents false STALE-DOMAIN on legitimately-frozen MVID (A5/G27). Returns: CLEAN-LIVE / FAIL:&lt;CS&gt; / STALE-DOMAIN / WEDGE-ENGINE / WEDGE-STATE /          BUILD-FAILED-WEDGE / STALE-CACHE / TESTS-INVISIBLE / REBUILDING /          NO-OP / UNKNOWN
 
 **Parameters:**
 
@@ -3691,7 +3691,7 @@ Recent console logs. For C# compile errors use get_compile_errors instead. keywo
 | `count_only` | boolean |  |  (default: `False`) |
 | `first` | integer |  | Skip the first N entries (pagination offset) (default: `0`) |
 | `keyword` | any |  |  |
-| `level` | any |  | Filter by level: log\|warning\|error\|exception\|assert (omit = all) |
+| `level` | any |  | Filter by level: log&#124;warning&#124;error&#124;exception&#124;assert (omit = all) |
 | `since` | any |  |  |
 
 <details>
@@ -5110,7 +5110,7 @@ Diagnose uGUI problems: missing EventSystem, Canvas without GraphicRaycaster. Us
 
 🟢 88/100 · Risk: 🟡 medium
 
-Validate a UXML or USS file for structural errors and broken references (use `get_compile_errors` for C# compile errors, use `verify_after_change` for multi-gate scene verification after mutations). Checks: A1 malformed UXML; A2 broken <Style src>; A3 missing <Template src>; A4 unnamed interactive elements; A5 duplicate USS selectors; A6 empty USS rules. fix: reserved for compatibility. True is unsupported and never changes the file. path: Assets/ path to UXML or USS file.
+Validate a UXML or USS file for structural errors and broken references (use `get_compile_errors` for C# compile errors, use `verify_after_change` for multi-gate scene verification after mutations). Checks: A1 malformed UXML; A2 broken &lt;Style src&gt;; A3 missing &lt;Template src&gt;; A4 unnamed interactive elements; A5 duplicate USS selectors; A6 empty USS rules. fix: reserved for compatibility. True is unsupported and never changes the file. path: Assets/ path to UXML or USS file.
 
 **Parameters:**
 
@@ -6679,7 +6679,7 @@ Profile CPU/GPU/memory over time. mode: burst (auto-stop after duration) | manua
 
 🟢 86/100 · Risk: 🔴 high
 
-Project settings. Modifies project settings when action=set. No confirmation required. action: get|set. target: tags|layers|sorting_layers|quality|physics|time|player|graphics|audio|input. tags set: prop=remove value=<tag> to remove; else adds. quality set prop=currentLevel: calls SetQualityLevel(). player set prop=ScriptingBackend: needs build_target (Standalone|iOS|Android|etc) + value (Mono2x|IL2CPP).
+Project settings. Modifies project settings when action=set. No confirmation required. action: get|set. target: tags|layers|sorting_layers|quality|physics|time|player|graphics|audio|input. tags set: prop=remove value=&lt;tag&gt; to remove; else adds. quality set prop=currentLevel: calls SetQualityLevel(). player set prop=ScriptingBackend: needs build_target (Standalone|iOS|Android|etc) + value (Mono2x|IL2CPP).
 
 **Parameters:**
 
@@ -7009,7 +7009,7 @@ References. action: get (outgoing refs)|find_to (reverse search)|remap (remap re
 
 🟢 82/100 · Risk: 🔴 high
 
-Delete (or preview) all objects whose XZ pivot is inside the polygon region. Deletes scene objects when dry_run=False. No confirmation required. vertices: CSV polygon 'x1,z1;x2,z2;...' (>=3 pairs). dry_run: True = list objects that WOULD be deleted (safe default). False = delete them. filter: optional name-pattern substring; only matching objects are affected. cap: max objects processed (default 50, hard max 200).
+Delete (or preview) all objects whose XZ pivot is inside the polygon region. Deletes scene objects when dry_run=False. No confirmation required. vertices: CSV polygon 'x1,z1;x2,z2;...' (&gt;=3 pairs). dry_run: True = list objects that WOULD be deleted (safe default). False = delete them. filter: optional name-pattern substring; only matching objects are affected. cap: max objects processed (default 50, hard max 200).
 
 **Parameters:**
 
@@ -7101,7 +7101,7 @@ Run release readiness checks: status, aliases, compile. Returns PASS/FAIL summar
 
 🟢 87/100 · Risk: 🟡 medium
 
-Rename a GameObject. Returns new scene path after rename. path: current scene path, &ref (e.g. &1) or $hexId (legacy), #instanceID (legacy). name: new name (non-empty). Note: all subsequent MCP calls must use the new path.
+Rename a GameObject. Returns new scene path after rename. path: current scene path, &amp;ref (e.g. &amp;1) or $hexId (legacy), #instanceID (legacy). name: new name (non-empty). Note: all subsequent MCP calls must use the new path.
 
 **Parameters:**
 
@@ -8128,7 +8128,7 @@ Scene management. path: required for open/open_additive/close/set_active/save_co
 
 | Parameter | Type | Required | Description |
 |-----------|------|----------|-------------|
-| `action` | string | ✓ | Operation: new\|open\|save\|discard\|open_additive\|close\|set_active\|list\|save_copy |
+| `action` | string | ✓ | Operation: new&#124;open&#124;save&#124;discard&#124;open_additive&#124;close&#124;set_active&#124;list&#124;save_copy |
 | `include_unsaved` | boolean |  |  (default: `True`) |
 | `path` | any |  | Asset path — required for open/save/open_additive/close/set_active |
 | `scene` | any |  | Scene name for save/discard when multiple scenes are loaded |
@@ -8399,16 +8399,16 @@ Scene hierarchy/health audit. focus: all | hierarchy | naming | duplicates | ori
 
 🟡 65/100 · Risk: 🟡 medium
 
-Capture screenshot (file path); describe= -> Haiku text (15-100x fewer tokens), raw=True forces path. camera: scene_view|scene_view_frame|multi_view|single_view|overview|overview_game. angle (single_view): front|left|top|iso|ex,ey,ez. zoom: higher=closer. angles: per-view Euler "ex,ey,ez|..." (_=skip). supersample 1-4. offset/fixed_size: framing. highlight: paths[:#RRGGBB] for bbox. show_colliders: wireframes. annotation_id: frame + highlight annotation by id (auto sets camera=annotation_frame). warn:ScreenSpaceOverlay canvas not captured in Edit Mode (bypasses camera pipeline). Workarounds: switch to ScreenSpace-Camera, use Play Mode, or camera=scene_view.
+Capture screenshot (file path); describe= -&gt; Haiku text (15-100x fewer tokens), raw=True forces path. camera: scene_view|scene_view_frame|multi_view|single_view|overview|overview_game. angle (single_view): front|left|top|iso|ex,ey,ez. zoom: higher=closer. angles: per-view Euler "ex,ey,ez|..." (_=skip). supersample 1-4. offset/fixed_size: framing. highlight: paths[:#RRGGBB] for bbox. show_colliders: wireframes. annotation_id: frame + highlight annotation by id (auto sets camera=annotation_frame). warn:ScreenSpaceOverlay canvas not captured in Edit Mode (bypasses camera pipeline). Workarounds: switch to ScreenSpace-Camera, use Play Mode, or camera=scene_view.
 
 **Parameters:**
 
 | Parameter | Type | Required | Description |
 |-----------|------|----------|-------------|
-| `angle` | any |  | Euler angle for single_view: front\|left\|top\|iso\|ex,ey,ez |
-| `angles` | any |  | Per-view Euler angles: 'ex,ey,ez\|...' (underscore = skip this view) |
+| `angle` | any |  | Euler angle for single_view: front&#124;left&#124;top&#124;iso&#124;ex,ey,ez |
+| `angles` | any |  | Per-view Euler angles: 'ex,ey,ez&#124;...' (underscore = skip this view) |
 | `annotation_id` | any |  | Frame + highlight annotation by ID (auto-sets camera=annotation_frame) |
-| `camera` | any |  | View type: scene_view\|scene_view_frame\|multi_view\|single_view\|overview\|overview_game |
+| `camera` | any |  | View type: scene_view&#124;scene_view_frame&#124;multi_view&#124;single_view&#124;overview&#124;overview_game |
 | `describe` | any |  | Haiku prompt for AI text description instead of returning file path (15-100x fewer tokens) |
 | `fixed_size` | any |  | Fixed framing size override |
 | `height` | integer |  | Image height in pixels (default 480) (default: `480`) |
@@ -8718,7 +8718,7 @@ Save screenshot as baseline for visual regression. name: file-safe identifier.
 
 🟡 68/100 · Risk: 🟡 medium
 
-Compare current screenshot with saved baseline. mode: auto (pixel->escalate), pixel (local), structural (general),       targeted (needs question=), ui_layout|animation|color|position|regression. Model-assisted modes require configured sampling. Cached by image hashes.
+Compare current screenshot with saved baseline. mode: auto (pixel-&gt;escalate), pixel (local), structural (general),       targeted (needs question=), ui_layout|animation|color|position|regression. Model-assisted modes require configured sampling. Cached by image hashes.
 
 **Parameters:**
 
@@ -9397,7 +9397,7 @@ Set multiple properties on ONE object. For multiple objects, use configure_objec
 
 🟡 72/100 · Risk: 🟡 medium
 
-Set component property (Edit Mode, SerializedObject — for Play Mode use `invoke_method` or `execute_code`). find_type: component type — bulk-sets prop on all matching objects without specifying paths. For GO rename use rename_object(). ObjectReference: scene path (/Player), asset path (Assets/X.mat), sub-asset (Assets/X.fbx::ClipName), &ref (e.g. &1) or $hexId (legacy), #instanceID (legacy), or 'null'. dry_run=True shows what would change without applying. ref_component_type: when value is a plain scene path and the field expects a specific Component type (e.g. 'BoxCollider'), appends '::TypeName' to the value so C# resolves the correct component. Ignored when value already contains '::'. effects: mutates scene via SerializedObject, creates an undo entry. Verify with get_component after.
+Set component property (Edit Mode, SerializedObject — for Play Mode use `invoke_method` or `execute_code`). find_type: component type — bulk-sets prop on all matching objects without specifying paths. For GO rename use rename_object(). ObjectReference: scene path (/Player), asset path (Assets/X.mat), sub-asset (Assets/X.fbx::ClipName), &amp;ref (e.g. &amp;1) or $hexId (legacy), #instanceID (legacy), or 'null'. dry_run=True shows what would change without applying. ref_component_type: when value is a plain scene path and the field expects a specific Component type (e.g. 'BoxCollider'), appends '::TypeName' to the value so C# resolves the correct component. Ignored when value already contains '::'. effects: mutates scene via SerializedObject, creates an undo entry. Verify with get_component after.
 
 **Parameters:**
 
@@ -9409,7 +9409,7 @@ Set component property (Edit Mode, SerializedObject — for Play Mode use `invok
 | `path` | any |  | Scene path to the GameObject (e.g. /Player/Body) |
 | `prop` | string |  | Property name as shown in Inspector (e.g. 'mass', 'localPosition.x') (default: ``) |
 | `ref_component_type` | any |  |  |
-| `value` | any |  | New value. ObjectReference: scene path (/Player), asset path (Assets/X.mat), sub-asset (Assets/X.fbx::ClipName), &ref... |
+| `value` | any |  | New value. ObjectReference: scene path (/Player), asset path (Assets/X.mat), sub-asset (Assets/X.fbx::ClipName), &amp;ref... |
 
 <details>
 <summary>8 quality issues</summary>
@@ -10329,7 +10329,7 @@ Capture or compare object state.  path: Object path ("/Enemy_01") label: Snapsho
 
 🟢 84/100 · Risk: 🟡 medium
 
-Spatial queries. action: nearest (find closest object (optionally filtered by component name))| in_front_of (position in front of object at distance)| objects_in_radius (list all objects within radius; path is optional when center='x,y,z' is given)| bounds_info (detailed bounds/dimensions of object)| raycast (cast ray from path/pos to target, returns hits sorted by distance)| spatial_map (ASCII grid map of objects in XZ plane; cell_size in meters)| objects_in_polygon (objects whose XZ pivot is inside a polygon; vertices='x1,z1;x2,z2;...' (>=3 pairs) or a previously defined region_id (always validated); cap=max results (default 50)).
+Spatial queries. action: nearest (find closest object (optionally filtered by component name))| in_front_of (position in front of object at distance)| objects_in_radius (list all objects within radius; path is optional when center='x,y,z' is given)| bounds_info (detailed bounds/dimensions of object)| raycast (cast ray from path/pos to target, returns hits sorted by distance)| spatial_map (ASCII grid map of objects in XZ plane; cell_size in meters)| objects_in_polygon (objects whose XZ pivot is inside a polygon; vertices='x1,z1;x2,z2;...' (&gt;=3 pairs) or a previously defined region_id (always validated); cap=max results (default 50)).
 
 **Parameters:**
 
@@ -10752,7 +10752,7 @@ Unity Timeline (PlayableDirector / TimelineAsset). Use for multi-track cinematic
 | `track` | any |  |  |
 | `track_type` | any |  |  |
 | `tracks` | any |  |  |
-| `value` | any |  | Action-specific Timeline value; set_track_offset accepts auto\|transform\|scene |
+| `value` | any |  | Action-specific Timeline value; set_track_offset accepts auto&#124;transform&#124;scene |
 
 <details>
 <summary>19 quality issues</summary>
@@ -11554,7 +11554,7 @@ Generate a UXML + USS file pair from a natural-language UI description. Side eff
 | `attach_to` | any |  |  |
 | `dry_run` | boolean |  | Preview changes without applying them (default: `False`) |
 | `intent` | string | ✓ |  |
-| `name` | string | ✓ | Base asset filename without extension (for <name>.uxml and <name>.uss) |
+| `name` | string | ✓ | Base asset filename without extension (for &lt;name&gt;.uxml and &lt;name&gt;.uss) |
 | `path` | string |  | Project asset output folder for the generated UXML/USS pair (default Assets/UI) (default: `Assets/UI`) |
 | `template` | any |  |  |
 
@@ -12275,7 +12275,7 @@ Convert NL intent to Unity VFX setup. Presets bypass Haiku entirely. kind: parti
 
 🟡 68/100 · Risk: 🔴 high
 
-[Play Mode] Manage watches. Registers or removes watches. No confirmation required. action: add|remove|clear|reset. add: needs path/component/field. condition: '< 10','> 0','== null'. trigger_action: 'log' or 'pause'. remove/reset: needs watch_id.
+[Play Mode] Manage watches. Registers or removes watches. No confirmation required. action: add|remove|clear|reset. add: needs path/component/field. condition: '&lt; 10','&gt; 0','== null'. trigger_action: 'log' or 'pause'. remove/reset: needs watch_id.
 
 **Parameters:**
 

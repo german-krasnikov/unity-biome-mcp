@@ -23,13 +23,12 @@ Inspect and edit live Unity scenes from an MCP client or from chat inside Unity.
 
 ## First result: read your scene hierarchy
 
-Once your project is open and your client is connected, ask:
+Once your project is open outside Prefab Mode and your client is connected, ask:
 
 > Read the hierarchy of the loaded Unity scenes at depth 2 and summarize their root GameObjects.
 
 The client calls `get_hierarchy(depth=2)` and reads the loaded scenes, including
-additive scenes, without changing them. Pass `scene="Main"` to read only that
-scene. [Get connected](getting-started/index.md) to try the prompt
+additive scenes, without changing them. Pass `scene="Main"` to read only that loaded scene in a multi-scene setup. [Get connected](getting-started/index.md) to try the prompt
 or make the same call from a terminal.
 
 The [browser demos](https://german-krasnikov.github.io/biome-html/unity/) are
