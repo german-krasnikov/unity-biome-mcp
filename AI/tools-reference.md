@@ -157,9 +157,9 @@ test suite rather than comparing two naive name sets.
 Run the focused checks from `server/`:
 
 ```bash
-uv run pytest tests/test_toolspec_v2_parity.py tests/test_surface_parity.py \
-  tests/test_registration_parity.py tests/test_catalog.py \
-  tests/test_deferred_schema.py tests/test_schema_parity.py -q
+uv run pytest tests/boundary/test_toolspec_v2_parity.py tests/boundary/test_surface_parity.py \
+  tests/boundary/test_registration_parity.py tests/dsl/test_catalog.py \
+  tests/dsl/test_deferred_schema.py tests/boundary/test_schema_parity.py -q
 ```
 
 ## Change Checklist

@@ -264,7 +264,7 @@ remaining SETUP, main, or TEARDOWN steps run. This is broader than a per-step
 
 **snapshot_on_failure:** If True, appends current `$sigil` values and recent console errors to each FAIL/ERR line in the report. Costs extra reads per failure but makes root-cause obvious without a follow-up `query_state`.
 
-**fresh:** If True, reload the active scene before the first playtest step.
+**fresh:** If True, stop any existing Play Mode session, enter Play Mode, and wait for the world to be ready before dispatching the playtest.
 
 **before_hook / after_hook:** Optional C# snippets executed through
 `CodeExecutor`. The before hook runs immediately before the runner starts. The
@@ -555,7 +555,7 @@ must treat the value as opaque and pass it back unchanged.
 
 **RO Annotation:** Read-only.
 
-## verify_after_change(changed_files="", test_filter="", run_tests_mode="", playtests="", mark_id="", timeout=300.0, restart_between=False)
+## verify_after_change(changed_files="", test_filter="", run_tests_mode="", playtests="", mark_id="", timeout=300.0, auto_play=False, restart_between=False, suite_timeout=300.0, report_format="text")
 
 **Purpose:** Single call verification pipeline after any code or scene change. Additive gates — only the ones you enable run.
 
@@ -570,15 +570,24 @@ must treat the value as opaque and pass it back unchanged.
 6. `run_playtest_suite(pattern=playtests)` — if `playtests` provided
 
 `changed_files` is currently accepted for API compatibility but is not used to
-select gates. `restart_between=True` is forwarded to the suite together with
-`auto_play=True`; the suite owns and observes the stop/play transitions. The
-playtest gate passes only for an exact `SUITE: X/X passed (...)` first line with
+select gates. The suite receives `auto_play` and `restart_between` independently.
+Use `auto_play=True` to enter Play Mode before the first file. Add
+`restart_between=True` to reset an already-running session before that file and
+restart Play Mode between later files. Without `auto_play`, `restart_between`
+does not enter Play Mode before the first file. `suite_timeout` is the suite
+deadline in seconds. The playtest gate passes only for a valid `SUITE: X/X passed (...)` first line with
 `X > 0` and no failure marker. Empty, malformed, partial, or transition-failed
 suites fail closed.
 
 **Console filtering (v1.15.0):** The gate automatically filters synthetic console lines that report dropped-message counts, preventing stale counts from the prior session from failing the gate. Real error/warning/log entries are not filtered.
 
-**Returns:** `"PASS: gate1 + gate2 + ..."` or `"FAIL: <gate> gate failed\n  <detail>\nnext gates skipped: ..."`.
+**Returns:** Text success starts with `PASS(n/6):` and names the passed gates.
+Unrequested optional gates are listed under `SKIPPED:`. A failure identifies
+its gate and any skipped downstream gates. With `report_format="json"`, the
+result contains compilation and reference observations, `passed`, and `summary`.
+JSON mode can still collect reference evidence after a compile failure without
+changing the failed verdict. It raises a tool error if reference evidence cannot
+be read.
 
 **RW Annotation:** Mutating (runs tests/playtests may alter state).
 

@@ -227,7 +227,7 @@ fresh mark instead of treating the absence of returned errors as a pass.
 
 ### `verify_after_change` {#verify_after_change}
 
-`verify_after_change` runs enabled gates in order and stops at the first failure:
+`verify_after_change` evaluates the enabled gates in order and reports the first failure:
 
 1. wait for any current compile;
 2. read durable compile errors;
@@ -246,6 +246,7 @@ result = await verify_after_change(
     test_filter="InventoryTests",
     playtests="Playtests/inventory/*.playtest",
     timeout=300,
+    auto_play=True,
     restart_between=True,
 )
 # Request report_format="json" for compilation.state, references.missing_refs,
@@ -253,21 +254,23 @@ result = await verify_after_change(
 ```
 
 The test and playtest gates can change Editor/runtime state. A playtest suite
-stops Play Mode when it finishes. With `restart_between=True`, verification
-first stops Play Mode, enters it automatically for the first file, and restarts
-it between later files. With the default `False`, enter Play Mode before the
-playtest gate.
+stops Play Mode when it finishes. `auto_play=True` enters Play Mode for the first
+file. Use it with `restart_between=True` to reset an already-running session
+before the first file and restart between later files. With `auto_play=False`,
+enter Play Mode yourself before the first Play Mode file.
 
 The result includes a `SKIPPED:` suffix when optional gates (console, tests, playtests)
 are not requested, so you can see which gates were omitted from the test plan.
 
 `timeout` limits the compile wait (capped at 120 seconds) and the Unity test
 gate; it is not one wall-clock deadline for the entire workflow and does not set
-the per-playtest timeout. `changed_files` is informational context and does not
-select a gate.
+the per-playtest timeout. `suite_timeout` limits the suite itself. `changed_files`
+is accepted for compatibility and does not select a gate. In JSON mode, the
+verifier can still capture reference evidence after an earlier compile failure.
 
 This verifier is additive, not atomic. It does not create a checkpoint, roll
-back failures, validate scene references, or save the scene. For a guarded scene
+back failures, or save the scene. The reference gate is a bounded active-scene
+scan, not exhaustive project validation. For a guarded scene
 mutation with atomic batch behavior and save gating, use
 [`scene_change_plan` and `apply_scene_change`](scene.md#apply-a-guarded-scene-change).
 
