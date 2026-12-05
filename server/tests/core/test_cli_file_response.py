@@ -13,6 +13,7 @@ def test_call_execute_code_retains_offloaded_path(monkeypatch, capsys, tmp_path,
     output_path = str(tmp_path / "Temp" / "MCP" / "output.txt")
     code = "return 42;"
     calls = []
+    closed = []
 
     class FakeTcpSession:
         _unity_patched = True
@@ -21,8 +22,11 @@ def test_call_execute_code_retains_offloaded_path(monkeypatch, capsys, tmp_path,
             assert port == 9500
             assert on_connect is cli._on_connect
 
-        async def _connect(self):
-            pass
+        async def __aenter__(self):
+            return self
+
+        async def __aexit__(self, *_exc):
+            closed.append(self)
 
         async def call(self, payload, *, timeout):
             calls.append(json.loads(payload))
@@ -36,6 +40,7 @@ def test_call_execute_code_retains_offloaded_path(monkeypatch, capsys, tmp_path,
 
     assert exited.value.code == 0
     assert len(calls) == 1
+    assert len(closed) == 1
     assert calls[0]["cmd"] == "execute_code"
     assert calls[0]["args"]["code"] == code
     expected = f"Data saved to: {output_path}"

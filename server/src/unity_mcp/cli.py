@@ -191,7 +191,9 @@ def _build_cli(cli_port: int | None = None):
             if session is not None:
                 raw = await session.call(payload, timeout=30.0)
             else:
-                async with _persistent.TcpSession(self._spec.host, self._spec.port) as session:
+                async with _persistent.TcpSession(
+                    self._spec.host, self._spec.port, on_connect=_on_connect,
+                ) as session:
                     raw = await session.call(payload, timeout=30.0)
             resp = json.loads(raw)
             if not resp.get("ok"):
