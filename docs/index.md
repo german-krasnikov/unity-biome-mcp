@@ -10,7 +10,7 @@ hide:
 
 # Unity Biome MCP
 
-Inspect and edit a live Unity scene from an MCP client or from chat inside Unity.
+Inspect and edit live Unity scenes from an MCP client or from chat inside Unity.
 
 <div class="ubm-hero-actions">
   <a href="getting-started/" class="ubm-btn-primary">Get Started</a>
@@ -21,14 +21,15 @@ Inspect and edit a live Unity scene from an MCP client or from chat inside Unity
 
 </div>
 
-## First result: read your active scene
+## First result: read your scene hierarchy
 
 Once your project is open and your client is connected, ask:
 
-> Read the active Unity scene hierarchy at depth 2 and summarize its root GameObjects.
+> Read the hierarchy of the loaded Unity scenes at depth 2 and summarize their root GameObjects.
 
-The client calls `get_hierarchy(depth=2)` and returns your open scene's hierarchy
-without changing it. [Get connected](getting-started/index.md) to try the prompt
+The client calls `get_hierarchy(depth=2)` and reads the loaded scenes, including
+additive scenes, without changing them. Pass `scene="Main"` to read only that
+scene. [Get connected](getting-started/index.md) to try the prompt
 or make the same call from a terminal.
 
 The [browser demos](https://german-krasnikov.github.io/biome-html/unity/) are

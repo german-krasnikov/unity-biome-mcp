@@ -1,16 +1,17 @@
 # Unity Biome MCP
 
-Inspect and edit a live Unity scene from an MCP client or from chat inside Unity.
+Inspect and edit live Unity scenes from an MCP client or from chat inside Unity.
 Run Play Mode tests and capture screenshots without leaving the same workflow.
 
-## First result: read your active scene
+## First result: read your scene hierarchy
 
 With Unity open and a client connected, ask:
 
-> Read the active Unity scene hierarchy at depth 2 and summarize its root GameObjects.
+> Read the hierarchy of the loaded Unity scenes at depth 2 and summarize their root GameObjects.
 
-The client calls `get_hierarchy(depth=2)` and returns the hierarchy of your open
-scene without changing it. The objects in the result depend on your project.
+The client calls `get_hierarchy(depth=2)` and reads the loaded scenes, including
+additive scenes, without changing them. To scope the read to one scene, pass its
+name with `get_hierarchy(depth=2, scene="Main")`.
 
 [Quick Start](#quick-start) · [Documentation](https://german-krasnikov.github.io/unity-biome-mcp/) · [Browser demos](https://german-krasnikov.github.io/biome-html/unity/) · [Releases](https://github.com/german-krasnikov/unity-biome-mcp/releases)
 
@@ -28,7 +29,7 @@ separately for source development or optional Codex skill synchronization.
 2. Wait for the package to compile. Open **MCP > Setup Wizard**, choose your client,
    and follow its instructions. Restart or reload the client when prompted. The
    Wizard does not perform an end-to-end connection test.
-3. Keep the Unity project open and send the [first prompt](#first-result-read-your-active-scene).
+3. Keep the Unity project open and send the [first prompt](#first-result-read-your-scene-hierarchy).
    If it fails, open **MCP > Status > Diagnose** in Unity.
 
 For manual setup, see the [client guides](docs/install/index.md). For in-editor

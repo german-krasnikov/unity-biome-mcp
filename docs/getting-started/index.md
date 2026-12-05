@@ -110,12 +110,14 @@ Valid keys include `claude-desktop`, `claude-code`, `cursor`, `windsurf`, `vscod
 3. Ask the client:
 
    ```text
-   Read the active Unity scene hierarchy at depth 2 and summarize its root GameObjects.
+   Read the hierarchy of the loaded Unity scenes at depth 2 and summarize their root GameObjects.
    ```
 
-The client calls `get_hierarchy(depth=2)` and returns the active scene's
-GameObject hierarchy without changing it. This is the connection check. The
-Setup Wizard does not perform one.
+The client calls `get_hierarchy(depth=2)` and reads the GameObject hierarchy of
+the loaded scenes, including additive scenes, without changing them. To narrow
+the result in a multi-scene setup, use `get_hierarchy(depth=2, scene="Main")`
+with your scene name. This is the connection check. The Setup Wizard does not
+perform one.
 
 ### In-Unity Chat
 
@@ -124,7 +126,7 @@ Setup Wizard does not perform one.
 3. Send:
 
    ```text
-   Read the active Unity scene hierarchy at depth 2 and summarize its root GameObjects.
+   Read the hierarchy of the loaded Unity scenes at depth 2 and summarize their root GameObjects.
    ```
 
 A successful turn shows a hierarchy tool call and a summary in the transcript.
@@ -141,7 +143,7 @@ unity-biome-mcp list --grep hierarchy                 # find tools by name or de
 unity-biome-mcp describe get_hierarchy                # show one tool's parameters
 unity-biome-mcp get_hierarchy --help                  # same parameters, plus an example
 unity-biome-mcp call get_hierarchy depth=1 summary=true
-unity-biome-mcp call get_hierarchy depth=2          # read the active scene
+unity-biome-mcp call get_hierarchy depth=2          # read loaded scenes
 unity-biome-mcp call get_hierarchy depth=2 --dry-run # parse arguments without Unity
 unity-biome-mcp uitk                                  # list every uitk_* tool
 printf 'get_hierarchy depth=1\nget_compile_errors\n' | unity-biome-mcp batch --stdin
