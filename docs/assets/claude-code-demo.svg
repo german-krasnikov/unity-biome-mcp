@@ -1,0 +1,186 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 810 379" role="img" aria-labelledby="title description">
+<title id="title">Claude Code  /  Bash → Unity CLI</title>
+<desc id="description">Five tasks recorded against a live editor. See the accompanying text transcripts for all five tasks.</desc>
+<style>.heading{font:600 16px system-ui,sans-serif;fill:#edf5fa}@media(prefers-reduced-motion:no-preference){
+@keyframes frame0{0.00000%{opacity:0}0.00000%{opacity:1}13.23954%{opacity:1}13.24858%{opacity:0}100.00000%{opacity:0}}
+.frame0{animation:frame0 44.284s linear infinite}
+@keyframes line0_0{0.00000%{clip-path:inset(0 100% 0 0)}0.54196%{clip-path:inset(0 100% 0 0);animation-timing-function:steps(29,end)}1.91717%{clip-path:inset(0 0 0 0)}100.00000%{clip-path:inset(0 0 0 0)}}
+.line0_0{animation:line0_0 44.284s linear infinite}
+@keyframes line0_1{0.00000%{opacity:0}2.10911%{opacity:0}2.47042%{opacity:1}100.00000%{opacity:1}}
+.line0_1{animation:line0_1 44.284s linear infinite}
+@keyframes line0_2{0.00000%{clip-path:inset(0 100% 0 0)}2.66236%{clip-path:inset(0 100% 0 0);animation-timing-function:steps(64,end)}5.69732%{clip-path:inset(0 0 0 0)}100.00000%{clip-path:inset(0 0 0 0)}}
+.line0_2{animation:line0_2 44.284s linear infinite}
+@keyframes line0_3{0.00000%{opacity:0}5.88926%{opacity:0}6.25056%{opacity:1}100.00000%{opacity:1}}
+.line0_3{animation:line0_3 44.284s linear infinite}
+@keyframes line0_4{0.00000%{clip-path:inset(0 100% 0 0)}6.44251%{clip-path:inset(0 100% 0 0);animation-timing-function:steps(30,end)}7.86514%{clip-path:inset(0 0 0 0)}100.00000%{clip-path:inset(0 0 0 0)}}
+.line0_4{animation:line0_4 44.284s linear infinite}
+@keyframes line0_5{0.00000%{opacity:0}8.05709%{opacity:0}8.41839%{opacity:1}100.00000%{opacity:1}}
+.line0_5{animation:line0_5 44.284s linear infinite}
+@keyframes frame1{0.00000%{opacity:0}13.46310%{opacity:0}13.46536%{opacity:1}32.20802%{opacity:1}32.21705%{opacity:0}100.00000%{opacity:0}}
+.frame1{animation:frame1 44.284s linear infinite}
+@keyframes line1_0{0.00000%{clip-path:inset(0 100% 0 0)}14.00732%{clip-path:inset(0 100% 0 0);animation-timing-function:steps(54,end)}16.56806%{clip-path:inset(0 0 0 0)}100.00000%{clip-path:inset(0 0 0 0)}}
+.line1_0{animation:line1_0 44.284s linear infinite}
+@keyframes line1_1{0.00000%{opacity:0}16.76000%{opacity:0}17.12131%{opacity:1}100.00000%{opacity:1}}
+.line1_1{animation:line1_1 44.284s linear infinite}
+@keyframes line1_2{0.00000%{clip-path:inset(0 100% 0 0)}17.31325%{clip-path:inset(0 100% 0 0);animation-timing-function:steps(72,end)}20.72758%{clip-path:inset(0 0 0 0)}100.00000%{clip-path:inset(0 0 0 0)}}
+.line1_2{animation:line1_2 44.284s linear infinite}
+@keyframes line1_3{0.00000%{clip-path:inset(0 100% 0 0)}20.91952%{clip-path:inset(0 100% 0 0);animation-timing-function:steps(36,end)}22.62668%{clip-path:inset(0 0 0 0)}100.00000%{clip-path:inset(0 0 0 0)}}
+.line1_3{animation:line1_3 44.284s linear infinite}
+@keyframes line1_4{0.00000%{opacity:0}22.81863%{opacity:0}23.17993%{opacity:1}100.00000%{opacity:1}}
+.line1_4{animation:line1_4 44.284s linear infinite}
+@keyframes line1_5{0.00000%{clip-path:inset(0 100% 0 0)}23.37187%{clip-path:inset(0 100% 0 0);animation-timing-function:steps(73,end)}26.83362%{clip-path:inset(0 0 0 0)}100.00000%{clip-path:inset(0 0 0 0)}}
+.line1_5{animation:line1_5 44.284s linear infinite}
+@keyframes line1_6{0.00000%{opacity:0}27.02556%{opacity:0}27.38687%{opacity:1}100.00000%{opacity:1}}
+.line1_6{animation:line1_6 44.284s linear infinite}
+@keyframes frame2{0.00000%{opacity:0}32.43158%{opacity:0}32.43384%{opacity:1}51.52425%{opacity:1}51.53329%{opacity:0}100.00000%{opacity:0}}
+.frame2{animation:frame2 44.284s linear infinite}
+@keyframes line2_0{0.00000%{clip-path:inset(0 100% 0 0)}32.97579%{clip-path:inset(0 100% 0 0);animation-timing-function:steps(50,end)}35.34685%{clip-path:inset(0 0 0 0)}100.00000%{clip-path:inset(0 0 0 0)}}
+.line2_0{animation:line2_0 44.284s linear infinite}
+@keyframes line2_1{0.00000%{clip-path:inset(0 100% 0 0)}35.53880%{clip-path:inset(0 100% 0 0);animation-timing-function:steps(57,end)}38.24180%{clip-path:inset(0 0 0 0)}100.00000%{clip-path:inset(0 0 0 0)}}
+.line2_1{animation:line2_1 44.284s linear infinite}
+@keyframes line2_2{0.00000%{clip-path:inset(0 100% 0 0)}38.43375%{clip-path:inset(0 100% 0 0);animation-timing-function:steps(56,end)}41.08933%{clip-path:inset(0 0 0 0)}100.00000%{clip-path:inset(0 0 0 0)}}
+.line2_2{animation:line2_2 44.284s linear infinite}
+@keyframes line2_3{0.00000%{clip-path:inset(0 100% 0 0)}41.28128%{clip-path:inset(0 100% 0 0);animation-timing-function:steps(56,end)}43.93686%{clip-path:inset(0 0 0 0)}100.00000%{clip-path:inset(0 0 0 0)}}
+.line2_3{animation:line2_3 44.284s linear infinite}
+@keyframes line2_4{0.00000%{opacity:0}44.12880%{opacity:0}44.49011%{opacity:1}100.00000%{opacity:1}}
+.line2_4{animation:line2_4 44.284s linear infinite}
+@keyframes line2_5{0.00000%{opacity:0}44.68205%{opacity:0}45.04336%{opacity:1}100.00000%{opacity:1}}
+.line2_5{animation:line2_5 44.284s linear infinite}
+@keyframes line2_6{0.00000%{opacity:0}45.23530%{opacity:0}45.59660%{opacity:1}100.00000%{opacity:1}}
+.line2_6{animation:line2_6 44.284s linear infinite}
+@keyframes line2_7{0.00000%{opacity:0}45.78855%{opacity:0}46.14985%{opacity:1}100.00000%{opacity:1}}
+.line2_7{animation:line2_7 44.284s linear infinite}
+@keyframes line2_8{0.00000%{opacity:0}46.34179%{opacity:0}46.70310%{opacity:1}100.00000%{opacity:1}}
+.line2_8{animation:line2_8 44.284s linear infinite}
+@keyframes frame3{0.00000%{opacity:0}51.74781%{opacity:0}51.75007%{opacity:1}64.56056%{opacity:1}64.56960%{opacity:0}100.00000%{opacity:0}}
+.frame3{animation:frame3 44.284s linear infinite}
+@keyframes line3_0{0.00000%{clip-path:inset(0 100% 0 0)}52.29202%{clip-path:inset(0 100% 0 0);animation-timing-function:steps(72,end)}55.70635%{clip-path:inset(0 0 0 0)}100.00000%{clip-path:inset(0 0 0 0)}}
+.line3_0{animation:line3_0 44.284s linear infinite}
+@keyframes line3_1{0.00000%{clip-path:inset(0 100% 0 0)}55.89829%{clip-path:inset(0 100% 0 0);animation-timing-function:steps(11,end)}56.41993%{clip-path:inset(0 0 0 0)}100.00000%{clip-path:inset(0 0 0 0)}}
+.line3_1{animation:line3_1 44.284s linear infinite}
+@keyframes line3_2{0.00000%{opacity:0}56.61187%{opacity:0}56.97317%{opacity:1}100.00000%{opacity:1}}
+.line3_2{animation:line3_2 44.284s linear infinite}
+@keyframes line3_3{0.00000%{opacity:0}57.16512%{opacity:0}57.52642%{opacity:1}100.00000%{opacity:1}}
+.line3_3{animation:line3_3 44.284s linear infinite}
+@keyframes line3_4{0.00000%{opacity:0}57.71836%{opacity:0}58.07967%{opacity:1}100.00000%{opacity:1}}
+.line3_4{animation:line3_4 44.284s linear infinite}
+@keyframes line3_5{0.00000%{opacity:0}58.27161%{opacity:0}58.63291%{opacity:1}100.00000%{opacity:1}}
+.line3_5{animation:line3_5 44.284s linear infinite}
+@keyframes line3_6{0.00000%{opacity:0}58.82486%{opacity:0}59.18616%{opacity:1}100.00000%{opacity:1}}
+.line3_6{animation:line3_6 44.284s linear infinite}
+@keyframes line3_7{0.00000%{opacity:0}59.37810%{opacity:0}59.73941%{opacity:1}100.00000%{opacity:1}}
+.line3_7{animation:line3_7 44.284s linear infinite}
+@keyframes frame4{0.00000%{opacity:0}64.78412%{opacity:0}64.78638%{opacity:1}76.77265%{opacity:1}76.78168%{opacity:0}100.00000%{opacity:0}}
+.frame4{animation:frame4 44.284s linear infinite}
+@keyframes line4_0{0.00000%{clip-path:inset(0 100% 0 0)}65.32834%{clip-path:inset(0 100% 0 0);animation-timing-function:steps(58,end)}68.07876%{clip-path:inset(0 0 0 0)}100.00000%{clip-path:inset(0 0 0 0)}}
+.line4_0{animation:line4_0 44.284s linear infinite}
+@keyframes line4_1{0.00000%{opacity:0}68.27071%{opacity:0}68.63201%{opacity:1}100.00000%{opacity:1}}
+.line4_1{animation:line4_1 44.284s linear infinite}
+@keyframes line4_2{0.00000%{opacity:0}68.82395%{opacity:0}69.18526%{opacity:1}100.00000%{opacity:1}}
+.line4_2{animation:line4_2 44.284s linear infinite}
+@keyframes line4_3{0.00000%{opacity:0}69.37720%{opacity:0}69.73851%{opacity:1}100.00000%{opacity:1}}
+.line4_3{animation:line4_3 44.284s linear infinite}
+@keyframes line4_4{0.00000%{opacity:0}69.93045%{opacity:0}70.29175%{opacity:1}100.00000%{opacity:1}}
+.line4_4{animation:line4_4 44.284s linear infinite}
+@keyframes line4_5{0.00000%{opacity:0}70.48370%{opacity:0}70.84500%{opacity:1}100.00000%{opacity:1}}
+.line4_5{animation:line4_5 44.284s linear infinite}
+@keyframes line4_6{0.00000%{opacity:0}71.03694%{opacity:0}71.39825%{opacity:1}100.00000%{opacity:1}}
+.line4_6{animation:line4_6 44.284s linear infinite}
+@keyframes line4_7{0.00000%{opacity:0}71.59019%{opacity:0}71.95149%{opacity:1}100.00000%{opacity:1}}
+.line4_7{animation:line4_7 44.284s linear infinite}
+@keyframes frame5{0.00000%{opacity:0}76.99621%{opacity:0}76.99846%{opacity:1}99.77418%{opacity:1}99.78322%{opacity:0}100.00000%{opacity:0}}
+.frame5{animation:frame5 44.284s linear infinite}
+@keyframes line5_0{0.00000%{clip-path:inset(0 100% 0 0)}77.54042%{clip-path:inset(0 100% 0 0);animation-timing-function:steps(73,end)}81.00217%{clip-path:inset(0 0 0 0)}100.00000%{clip-path:inset(0 0 0 0)}}
+.line5_0{animation:line5_0 44.284s linear infinite}
+@keyframes line5_1{0.00000%{opacity:0}81.19411%{opacity:0}81.55542%{opacity:1}100.00000%{opacity:1}}
+.line5_1{animation:line5_1 44.284s linear infinite}
+@keyframes line5_2{0.00000%{opacity:0}81.74736%{opacity:0}82.10866%{opacity:1}100.00000%{opacity:1}}
+.line5_2{animation:line5_2 44.284s linear infinite}
+@keyframes line5_3{0.00000%{clip-path:inset(0 100% 0 0)}82.30061%{clip-path:inset(0 100% 0 0);animation-timing-function:steps(31,end)}83.77066%{clip-path:inset(0 0 0 0)}100.00000%{clip-path:inset(0 0 0 0)}}
+.line5_3{animation:line5_3 44.284s linear infinite}
+@keyframes line5_4{0.00000%{opacity:0}83.96261%{opacity:0}84.32391%{opacity:1}100.00000%{opacity:1}}
+.line5_4{animation:line5_4 44.284s linear infinite}
+@keyframes line5_5{0.00000%{clip-path:inset(0 100% 0 0)}84.51585%{clip-path:inset(0 100% 0 0);animation-timing-function:steps(73,end)}87.97760%{clip-path:inset(0 0 0 0)}100.00000%{clip-path:inset(0 0 0 0)}}
+.line5_5{animation:line5_5 44.284s linear infinite}
+@keyframes line5_6{0.00000%{opacity:0}88.16954%{opacity:0}88.53085%{opacity:1}100.00000%{opacity:1}}
+.line5_6{animation:line5_6 44.284s linear infinite}
+@keyframes line5_7{0.00000%{clip-path:inset(0 100% 0 0)}88.72279%{clip-path:inset(0 100% 0 0);animation-timing-function:steps(73,end)}92.18454%{clip-path:inset(0 0 0 0)}100.00000%{clip-path:inset(0 0 0 0)}}
+.line5_7{animation:line5_7 44.284s linear infinite}
+@keyframes line5_8{0.00000%{opacity:0}92.37648%{opacity:0}92.73778%{opacity:1}100.00000%{opacity:1}}
+.line5_8{animation:line5_8 44.284s linear infinite}
+@keyframes line5_9{0.00000%{clip-path:inset(0 100% 0 0)}92.92973%{clip-path:inset(0 100% 0 0);animation-timing-function:steps(31,end)}94.39978%{clip-path:inset(0 0 0 0)}100.00000%{clip-path:inset(0 0 0 0)}}
+.line5_9{animation:line5_9 44.284s linear infinite}
+@keyframes line5_10{0.00000%{opacity:0}94.59173%{opacity:0}94.95303%{opacity:1}100.00000%{opacity:1}}
+.line5_10{animation:line5_10 44.284s linear infinite}
+}</style>
+<rect width="810" height="379" rx="14" fill="#141b24"/>
+<text x="24" y="32" fill="#a5bdc9" font-family="system-ui,sans-serif" font-size="17">Claude Code  /  Bash → Unity CLI</text>
+<path d="M24 49h762" stroke="#394857"/>
+<g class="frame0" opacity="1">
+<text x="24" y="77" class="heading">Create and save a new scene</text>
+<svg x="24" y="92" width="280.85" height="23"><svg class="line0_0" width="100%" height="100%"><text y="17" font-size="16" font-family="monospace" textLength="279.85" lengthAdjust="spacingAndGlyphs" fill="#a0e3c9" xml:space="preserve">Bash  ubiome scene action=new</text></svg></svg>
+<svg x="24" y="115" width="319.45" height="23"><svg class="line0_1" width="100%" height="100%"><text y="17" font-size="16" font-family="monospace" textLength="318.45" lengthAdjust="spacingAndGlyphs" fill="#cddee7" xml:space="preserve">  (Bash completed with no output)</text></svg></svg>
+<svg x="24" y="138" width="618.60" height="23"><svg class="line0_2" width="100%" height="100%"><text y="17" font-size="16" font-family="monospace" textLength="617.60" lengthAdjust="spacingAndGlyphs" fill="#a0e3c9" xml:space="preserve">Bash  ubiome scene action=save path=Assets/Scenes/Workshop.unity</text></svg></svg>
+<svg x="24" y="161" width="290.50" height="23"><svg class="line0_3" width="100%" height="100%"><text y="17" font-size="16" font-family="monospace" textLength="289.50" lengthAdjust="spacingAndGlyphs" fill="#cddee7" xml:space="preserve">  Assets/Scenes/Workshop.unity</text></svg></svg>
+<svg x="24" y="184" width="290.50" height="23"><svg class="line0_4" width="100%" height="100%"><text y="17" font-size="16" font-family="monospace" textLength="289.50" lengthAdjust="spacingAndGlyphs" fill="#a0e3c9" xml:space="preserve">Bash  ubiome scene action=list</text></svg></svg>
+<svg x="24" y="207" width="483.50" height="23"><svg class="line0_5" width="100%" height="100%"><text y="17" font-size="16" font-family="monospace" textLength="482.50" lengthAdjust="spacingAndGlyphs" fill="#cddee7" xml:space="preserve">  * Workshop  Assets/Scenes/Workshop.unity  1 objs</text></svg></svg>
+</g>
+<g class="frame1" opacity="0">
+<text x="24" y="77" class="heading">Create a cube and check its position</text>
+<svg x="24" y="92" width="522.10" height="23"><svg class="line1_0" width="100%" height="100%"><text y="17" font-size="16" font-family="monospace" textLength="521.10" lengthAdjust="spacingAndGlyphs" fill="#a0e3c9" xml:space="preserve">Bash  ubiome create_node name=Turntable primitive=Cube</text></svg></svg>
+<svg x="24" y="115" width="194.00" height="23"><svg class="line1_1" width="100%" height="100%"><text y="17" font-size="16" font-family="monospace" textLength="193.00" lengthAdjust="spacingAndGlyphs" fill="#cddee7" xml:space="preserve">  Created /Turntable</text></svg></svg>
+<svg x="24" y="138" width="695.80" height="23"><svg class="line1_2" width="100%" height="100%"><text y="17" font-size="16" font-family="monospace" textLength="694.80" lengthAdjust="spacingAndGlyphs" fill="#a0e3c9" xml:space="preserve">Bash  ubiome set_component_property path=/Turntable component=Transform </text></svg></svg>
+<svg x="24" y="161" width="348.40" height="23"><svg class="line1_3" width="100%" height="100%"><text y="17" font-size="16" font-family="monospace" textLength="347.40" lengthAdjust="spacingAndGlyphs" fill="#a0e3c9" xml:space="preserve">prop=m_LocalPosition value=&quot;(0,1,0)&quot;</text></svg></svg>
+<svg x="24" y="184" width="435.25" height="23"><svg class="line1_4" width="100%" height="100%"><text y="17" font-size="16" font-family="monospace" textLength="434.25" lengthAdjust="spacingAndGlyphs" fill="#cddee7" xml:space="preserve">  m_LocalPosition = (0, 1, 0) (was (0, 0, 0))</text></svg></svg>
+<svg x="24" y="207" width="705.45" height="23"><svg class="line1_5" width="100%" height="100%"><text y="17" font-size="16" font-family="monospace" textLength="704.45" lengthAdjust="spacingAndGlyphs" fill="#a0e3c9" xml:space="preserve">Bash  ubiome get_component path=/Turntable type=Transform fields=position</text></svg></svg>
+<svg x="24" y="230" width="271.20" height="23"><svg class="line1_6" width="100%" height="100%"><text y="17" font-size="16" font-family="monospace" textLength="270.20" lengthAdjust="spacingAndGlyphs" fill="#cddee7" xml:space="preserve">  m_LocalPosition: (0, 1, 0)</text></svg></svg>
+</g>
+<g class="frame2" opacity="0">
+<text x="24" y="77" class="heading">Build a house from three cubes</text>
+<svg x="24" y="92" width="483.50" height="23"><svg class="line2_0" width="100%" height="100%"><text y="17" font-size="16" font-family="monospace" textLength="482.50" lengthAdjust="spacingAndGlyphs" fill="#a0e3c9" xml:space="preserve">Bash  ubiome execute_batch &#x27;create_node name=House</text></svg></svg>
+<svg x="24" y="115" width="551.05" height="23"><svg class="line2_1" width="100%" height="100%"><text y="17" font-size="16" font-family="monospace" textLength="550.05" lengthAdjust="spacingAndGlyphs" fill="#a0e3c9" xml:space="preserve">Bash  create_node name=Walls parent=/House primitive=Cube</text></svg></svg>
+<svg x="24" y="138" width="541.40" height="23"><svg class="line2_2" width="100%" height="100%"><text y="17" font-size="16" font-family="monospace" textLength="540.40" lengthAdjust="spacingAndGlyphs" fill="#a0e3c9" xml:space="preserve">Bash  create_node name=Roof parent=/House primitive=Cube</text></svg></svg>
+<svg x="24" y="161" width="541.40" height="23"><svg class="line2_3" width="100%" height="100%"><text y="17" font-size="16" font-family="monospace" textLength="540.40" lengthAdjust="spacingAndGlyphs" fill="#a0e3c9" xml:space="preserve">Bash  create_node name=Door parent=/House primitive=Cube</text></svg></svg>
+<svg x="24" y="184" width="502.80" height="23"><svg class="line2_4" width="100%" height="100%"><text y="17" font-size="16" font-family="monospace" textLength="501.80" lengthAdjust="spacingAndGlyphs" fill="#92aab5" xml:space="preserve">  … batch excerpt; transform values required a retry</text></svg></svg>
+<svg x="24" y="207" width="280.85" height="23"><svg class="line2_5" width="100%" height="100%"><text y="17" font-size="16" font-family="monospace" textLength="279.85" lengthAdjust="spacingAndGlyphs" fill="#cddee7" xml:space="preserve">  create_node: Created /House</text></svg></svg>
+<svg x="24" y="230" width="338.75" height="23"><svg class="line2_6" width="100%" height="100%"><text y="17" font-size="16" font-family="monospace" textLength="337.75" lengthAdjust="spacingAndGlyphs" fill="#cddee7" xml:space="preserve">  create_node: Created /House/Walls</text></svg></svg>
+<svg x="24" y="253" width="329.10" height="23"><svg class="line2_7" width="100%" height="100%"><text y="17" font-size="16" font-family="monospace" textLength="328.10" lengthAdjust="spacingAndGlyphs" fill="#cddee7" xml:space="preserve">  create_node: Created /House/Roof</text></svg></svg>
+<svg x="24" y="276" width="329.10" height="23"><svg class="line2_8" width="100%" height="100%"><text y="17" font-size="16" font-family="monospace" textLength="328.10" lengthAdjust="spacingAndGlyphs" fill="#cddee7" xml:space="preserve">  create_node: Created /House/Door</text></svg></svg>
+</g>
+<g class="frame3" opacity="0">
+<text x="24" y="77" class="heading">Build a house from three cubes</text>
+<svg x="24" y="92" width="695.80" height="23"><svg class="line3_0" width="100%" height="100%"><text y="17" font-size="16" font-family="monospace" textLength="694.80" lengthAdjust="spacingAndGlyphs" fill="#a0e3c9" xml:space="preserve">Bash  ubiome get_scene_tree root=/House components=true &amp;&amp; ubiome scene </text></svg></svg>
+<svg x="24" y="115" width="107.15" height="23"><svg class="line3_1" width="100%" height="100%"><text y="17" font-size="16" font-family="monospace" textLength="106.15" lengthAdjust="spacingAndGlyphs" fill="#a0e3c9" xml:space="preserve">action=save</text></svg></svg>
+<svg x="24" y="138" width="174.70" height="23"><svg class="line3_2" width="100%" height="100%"><text y="17" font-size="16" font-family="monospace" textLength="173.70" lengthAdjust="spacingAndGlyphs" fill="#cddee7" xml:space="preserve">  House [] &amp;4GFeCy</text></svg></svg>
+<svg x="24" y="161" width="570.35" height="23"><svg class="line3_3" width="100%" height="100%"><text y="17" font-size="16" font-family="monospace" textLength="569.35" lengthAdjust="spacingAndGlyphs" fill="#cddee7" xml:space="preserve">     ├─ Walls [MeshFilter,BoxCollider,MeshRenderer] &amp;4GFeCo</text></svg></svg>
+<svg x="24" y="184" width="560.70" height="23"><svg class="line3_4" width="100%" height="100%"><text y="17" font-size="16" font-family="monospace" textLength="559.70" lengthAdjust="spacingAndGlyphs" fill="#cddee7" xml:space="preserve">     ├─ Roof [MeshFilter,BoxCollider,MeshRenderer] &amp;4GFeC6</text></svg></svg>
+<svg x="24" y="207" width="560.70" height="23"><svg class="line3_5" width="100%" height="100%"><text y="17" font-size="16" font-family="monospace" textLength="559.70" lengthAdjust="spacingAndGlyphs" fill="#cddee7" xml:space="preserve">     └─ Door [MeshFilter,BoxCollider,MeshRenderer] &amp;4GFeBO</text></svg></svg>
+<svg x="24" y="230" width="20.30" height="23"><svg class="line3_6" width="100%" height="100%"><text y="17" font-size="16" font-family="monospace" textLength="19.30" lengthAdjust="spacingAndGlyphs" fill="#cddee7" xml:space="preserve">  </text></svg></svg>
+<svg x="24" y="253" width="290.50" height="23"><svg class="line3_7" width="100%" height="100%"><text y="17" font-size="16" font-family="monospace" textLength="289.50" lengthAdjust="spacingAndGlyphs" fill="#cddee7" xml:space="preserve">  Assets/Scenes/Workshop.unity</text></svg></svg>
+</g>
+<g class="frame4" opacity="0">
+<text x="24" y="77" class="heading">Reopen the scene and verify the front door</text>
+<svg x="24" y="92" width="560.70" height="23"><svg class="line4_0" width="100%" height="100%"><text y="17" font-size="16" font-family="monospace" textLength="559.70" lengthAdjust="spacingAndGlyphs" fill="#a0e3c9" xml:space="preserve">Bash  ubiome get_component path=/House/Door type=Transform</text></svg></svg>
+<svg x="24" y="115" width="271.20" height="23"><svg class="line4_1" width="100%" height="100%"><text y="17" font-size="16" font-family="monospace" textLength="270.20" lengthAdjust="spacingAndGlyphs" fill="#cddee7" xml:space="preserve">  m_LocalRotation: (0, 0, 0)</text></svg></svg>
+<svg x="24" y="138" width="329.10" height="23"><svg class="line4_2" width="100%" height="100%"><text y="17" font-size="16" font-family="monospace" textLength="328.10" lengthAdjust="spacingAndGlyphs" fill="#cddee7" xml:space="preserve">  m_LocalPosition: (0, 0.6, -2.05)</text></svg></svg>
+<svg x="24" y="161" width="300.15" height="23"><svg class="line4_3" width="100%" height="100%"><text y="17" font-size="16" font-family="monospace" textLength="299.15" lengthAdjust="spacingAndGlyphs" fill="#cddee7" xml:space="preserve">  m_LocalScale: (0.8, 1.2, 0.1)</text></svg></svg>
+<svg x="24" y="184" width="367.70" height="23"><svg class="line4_4" width="100%" height="100%"><text y="17" font-size="16" font-family="monospace" textLength="366.70" lengthAdjust="spacingAndGlyphs" fill="#92aab5" xml:space="preserve">After save and reopen · result excerpt</text></svg></svg>
+<svg x="24" y="207" width="97.50" height="23"><svg class="line4_5" width="100%" height="100%"><text y="17" font-size="16" font-family="monospace" textLength="96.50" lengthAdjust="spacingAndGlyphs" fill="#cddee7" xml:space="preserve">  Workshop</text></svg></svg>
+<svg x="24" y="230" width="329.10" height="23"><svg class="line4_6" width="100%" height="100%"><text y="17" font-size="16" font-family="monospace" textLength="328.10" lengthAdjust="spacingAndGlyphs" fill="#cddee7" xml:space="preserve">  m_LocalPosition: (0, 0.6, -2.05)</text></svg></svg>
+<svg x="24" y="253" width="300.15" height="23"><svg class="line4_7" width="100%" height="100%"><text y="17" font-size="16" font-family="monospace" textLength="299.15" lengthAdjust="spacingAndGlyphs" fill="#cddee7" xml:space="preserve">  m_LocalScale: (0.8, 1.2, 0.1)</text></svg></svg>
+</g>
+<g class="frame5" opacity="0">
+<text x="24" y="77" class="heading">Attach rotation and measure it in Play Mode</text>
+<svg x="24" y="92" width="705.45" height="23"><svg class="line5_0" width="100%" height="100%"><text y="17" font-size="16" font-family="monospace" textLength="704.45" lengthAdjust="spacingAndGlyphs" fill="#a0e3c9" xml:space="preserve">Bash  ubiome manage_component path=/Turntable type=DemoSpinner action=add</text></svg></svg>
+<svg x="24" y="115" width="329.10" height="23"><svg class="line5_1" width="100%" height="100%"><text y="17" font-size="16" font-family="monospace" textLength="328.10" lengthAdjust="spacingAndGlyphs" fill="#cddee7" xml:space="preserve">  Added: DemoSpinner. Components: </text></svg></svg>
+<svg x="24" y="138" width="454.55" height="23"><svg class="line5_2" width="100%" height="100%"><text y="17" font-size="16" font-family="monospace" textLength="453.55" lengthAdjust="spacingAndGlyphs" fill="#cddee7" xml:space="preserve">MeshFilter,BoxCollider,MeshRenderer,DemoSpinner</text></svg></svg>
+<svg x="24" y="161" width="300.15" height="23"><svg class="line5_3" width="100%" height="100%"><text y="17" font-size="16" font-family="monospace" textLength="299.15" lengthAdjust="spacingAndGlyphs" fill="#a0e3c9" xml:space="preserve">Bash  ubiome editor action=play</text></svg></svg>
+<svg x="24" y="184" width="107.15" height="23"><svg class="line5_4" width="100%" height="100%"><text y="17" font-size="16" font-family="monospace" textLength="106.15" lengthAdjust="spacingAndGlyphs" fill="#cddee7" xml:space="preserve">  requested</text></svg></svg>
+<svg x="24" y="207" width="705.45" height="23"><svg class="line5_5" width="100%" height="100%"><text y="17" font-size="16" font-family="monospace" textLength="704.45" lengthAdjust="spacingAndGlyphs" fill="#a0e3c9" xml:space="preserve">Bash  ubiome get_component path=/Turntable type=Transform fields=rotation</text></svg></svg>
+<svg x="24" y="230" width="309.80" height="23"><svg class="line5_6" width="100%" height="100%"><text y="17" font-size="16" font-family="monospace" textLength="308.80" lengthAdjust="spacingAndGlyphs" fill="#cddee7" xml:space="preserve">  m_LocalRotation: (0, 38.35, 0)</text></svg></svg>
+<svg x="24" y="253" width="705.45" height="23"><svg class="line5_7" width="100%" height="100%"><text y="17" font-size="16" font-family="monospace" textLength="704.45" lengthAdjust="spacingAndGlyphs" fill="#a0e3c9" xml:space="preserve">Bash  ubiome get_component path=/Turntable type=Transform fields=rotation</text></svg></svg>
+<svg x="24" y="276" width="309.80" height="23"><svg class="line5_8" width="100%" height="100%"><text y="17" font-size="16" font-family="monospace" textLength="308.80" lengthAdjust="spacingAndGlyphs" fill="#cddee7" xml:space="preserve">  m_LocalRotation: (0, 253.8, 0)</text></svg></svg>
+<svg x="24" y="299" width="300.15" height="23"><svg class="line5_9" width="100%" height="100%"><text y="17" font-size="16" font-family="monospace" textLength="299.15" lengthAdjust="spacingAndGlyphs" fill="#a0e3c9" xml:space="preserve">Bash  ubiome editor action=stop</text></svg></svg>
+<svg x="24" y="322" width="39.60" height="23"><svg class="line5_10" width="100%" height="100%"><text y="17" font-size="16" font-family="monospace" textLength="38.60" lengthAdjust="spacingAndGlyphs" fill="#cddee7" xml:space="preserve">  ok</text></svg></svg>
+</g>
+</svg>
