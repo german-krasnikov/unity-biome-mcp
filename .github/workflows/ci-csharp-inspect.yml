@@ -62,7 +62,7 @@ jobs:
           key: upm-Linux-${{ hashFiles('unity-test-project/Packages/packages-lock.json') }}
           restore-keys: upm-Linux-
 
-      - uses: buildalon/unity-setup@18c7d51d061b76c0a24598b6d422e7e9b770d9bb  # v3.0.4
+      - uses: buildalon/unity-setup@453f9a30d71fe80e98ebadb5dd75249fd8694c42  # v3.0.6
         id: unity-setup
         if: env.HAS_UNITY_SECRETS == 'true'
         timeout-minutes: 60
@@ -71,7 +71,7 @@ jobs:
           build-targets: StandaloneLinux64
           cache-installation: true
 
-      - uses: buildalon/activate-unity-license@6f45c821251dd3f15b68c1947fa19dd164fb26e6  # v3.0.2
+      - uses: buildalon/activate-unity-license@38058846eff1bd04b5b2a5a05239d61be2af2352  # v3.0.3
         if: env.HAS_UNITY_SECRETS == 'true'
         with:
           license: 'Personal'
@@ -80,7 +80,7 @@ jobs:
 
       - name: Generate .sln and .csproj
         if: env.HAS_UNITY_SECRETS == 'true'
-        uses: buildalon/unity-action@a9d19e1bc9e9881dae7e2fb33895384c22858e4c  # v4.0.2
+        uses: buildalon/unity-action@0eed4b7672826a833d59e773873d0c38ed17a4f8  # v4.0.3
         with:
           build-target: StandaloneLinux64
           editor-path: ${{ steps.unity-setup.outputs.unity-editor-path }}
