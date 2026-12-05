@@ -1,8 +1,7 @@
 """Tests for thin BiomeCLI layer in unity_mcp.cli."""
 import asyncio
 import json
-import sys
-from unittest.mock import AsyncMock, MagicMock, call, patch
+from unittest.mock import MagicMock, patch
 
 import pytest
 
@@ -32,7 +31,9 @@ def test_build_cli_has_builtin_list_registered():
     assert "list" in cli._registry
 
 
-def test_batch_script_subcommand_uses_the_canonical_name(capsys):
+def test_batch_script_subcommand_uses_the_canonical_name(capsys, monkeypatch):
+    from biome_mcp.transport import persistent
+
     from unity_mcp.cli import _build_cli
 
     cli = _build_cli()
@@ -45,12 +46,40 @@ def test_batch_script_subcommand_uses_the_canonical_name(capsys):
     assert cli.dispatch_one(["help", "batch"]) == 1
     assert cli.dispatch_one(["help", "execute_batch"]) == 0
 
+    commands_dispatched = []
+    closed_sessions = []
+
+    class LoopBoundSession:
+        def __init__(self, *_args, **_kwargs):
+            pass
+
+        async def __aenter__(self):
+            self.event_loop = asyncio.get_running_loop()
+            return self
+
+        async def call(self, payload, **_kwargs):
+            assert asyncio.get_running_loop() is self.event_loop
+            commands_dispatched.append(json.loads(payload)["cmd"])
+            return b'{"ok":true,"data":"fixture"}'
+
+        async def __aexit__(self, *_exc):
+            assert asyncio.get_running_loop() is self.event_loop
+            closed_sessions.append(self)
+
+    monkeypatch.setattr(persistent, "TcpSession", LoopBoundSession)
+    assert cli.dispatch_one(["execute_batch", "get_scene_tree depth=1\nget_compile_errors"]) == 0
+    assert commands_dispatched == ["get_hierarchy", "get_compile_errors"]
+    assert len(closed_sessions) == 2
+    assert cli.dispatch_one(["execute_batch", "client_hello"]) != 0
+    assert len(closed_sessions) == 2
+
+
 
 def test_build_cli_wires_on_connect_into_tcp_session():
     """TcpSession in biome_mcp.transport.persistent must have on_connect wired."""
     import biome_mcp.transport.persistent as _p
 
-    from unity_mcp.cli import _build_cli, _on_connect
+    from unity_mcp.cli import _build_cli
     _build_cli()
     # After _build_cli(), TcpSession is subclassed and injects _on_connect by default
     assert getattr(_p.TcpSession, "_unity_patched", False)

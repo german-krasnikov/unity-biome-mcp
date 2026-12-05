@@ -124,6 +124,7 @@ def _build_cli(cli_port: int | None = None):
     from biome_mcp.cli.provider import MCPToolProvider
     from biome_mcp.cli.resolver import ConnectionResolver
     from biome_mcp.errors import BiomeError, ErrorCode
+    from biome_mcp.models.result import CommandStatus
 
     from unity_mcp import __version__
     from unity_mcp.server import mcp as server_mcp
@@ -148,27 +149,15 @@ def _build_cli(cli_port: int | None = None):
         _persistent.TcpSession = _TcpSessionWithHello
 
     class _UnityProvider(MCPToolProvider):
-        """MCPToolProvider that routes call/batch via persistent TCP to Unity.
+        """Route CLI commands over Unity’s local TCP connection.
 
         list_tools/get_tool use the MCP catalog (metadata only).
-        call_tool_sync/async use a persistent TcpSession with auto-reconnect
-        and client_hello handshake on each (re)connect (P4: transport = native).
+        Asynchronous follow calls share a TCP session. Each synchronous call
+        owns its event loop and closes its socket before that loop shuts down.
         """
         def __init__(self, mcp, spec):
             super().__init__(mcp)
             self._spec = spec
-            self._session: _persistent.TcpSession | None = None
-
-        async def _ensure_session(self) -> _persistent.TcpSession:
-            w = getattr(self._session, '_writer', None) if self._session else None
-            if w is None or w.is_closing():
-                if self._session:
-                    await self._session._close()
-                self._session = _persistent.TcpSession(
-                    self._spec.host, self._spec.port, on_connect=_on_connect,
-                )
-                await self._session._connect()
-            return self._session
 
         @staticmethod
         def _validate_batch(name, args):
@@ -181,10 +170,10 @@ def _build_cli(cli_port: int | None = None):
                     raise BiomeError(ErrorCode.COMMAND_NOT_FOUND, error)
 
         def call_tool_sync(self, name, args):
-            if is_retired_name(name) or self.get_tool(name) is None:
-                raise BiomeError(ErrorCode.COMMAND_NOT_FOUND, f"Unknown tool '{name}'")
-            self._validate_batch(name, args)
-            return super().call_tool_sync(name, args)
+            result = super().call_tool_sync(name, args)
+            if result.status is not CommandStatus.OK:
+                raise BiomeError(result.error_code or ErrorCode.INTERNAL_ERROR, result.text)
+            return result
 
         async def _call_async(self, name, args):
             import json
@@ -195,11 +184,15 @@ def _build_cli(cli_port: int | None = None):
             self._validate_batch(name, args)
             public_command = name
             name, args = editor_payload(name, args)
-            session = await self._ensure_session()
             msg_id = f"cli-{uuid.uuid4().hex[:8]}"
             payload = json.dumps({"id": msg_id, "cmd": name, "args": args},
                                  ensure_ascii=False).encode("utf-8")
-            raw = await session.call(payload, timeout=30.0)
+            session = _persistent.get_active_session()
+            if session is not None:
+                raw = await session.call(payload, timeout=30.0)
+            else:
+                async with _persistent.TcpSession(self._spec.host, self._spec.port) as session:
+                    raw = await session.call(payload, timeout=30.0)
             resp = json.loads(raw)
             if not resp.get("ok"):
                 raise RuntimeError(resp.get("err", "unknown error"))

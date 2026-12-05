@@ -204,7 +204,7 @@ def test_stale_agent_tool_via_tools_key(tmp_path):
 def test_stale_agent_tool_valid_tool_no_finding(tmp_path):
     text = "---\nname: x\ntools:\n  - mcp__unity-biome-mcp__execute_batch\n---\n"
     agent = make_agent(tmp_path, text)
-    tools = frozenset(["batch"])
+    tools = frozenset(["execute_batch"])
     findings = check_stale_agent_tools([agent], tools)
     assert findings == []
 
@@ -384,7 +384,7 @@ def test_end_to_end_with_fixture(tmp_path):
     # Create tool_specs.py
     specs_dir = tmp_path / "server" / "src" / "unity_mcp" / "tools"
     specs_dir.mkdir(parents=True)
-    (specs_dir / "tool_specs.py").write_text(TOOL_SPEC_TEXT, encoding="utf-8")
+    (specs_dir / "tool_specs.py").write_text(TOOL_SPEC_TEXT.replace("'batch'", "'execute_batch'"), encoding="utf-8")
 
     # CLAUDE.md
     (tmp_path / "CLAUDE.md").write_text("Skills: my-skill, other-skill", encoding="utf-8")
@@ -393,7 +393,7 @@ def test_end_to_end_with_fixture(tmp_path):
     claude_skills = tmp_path / ".claude" / "skills"
     claude_skills.mkdir(parents=True)
     (claude_skills / "my-skill.md").write_text(
-        "---\nname: my-skill\ndescription: does stuff\n---\nUse `batch` for multi-op.\n",
+        "---\nname: my-skill\ndescription: does stuff\n---\nUse `execute_batch` for multi-op.\n",
         encoding="utf-8",
     )
 

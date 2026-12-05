@@ -82,16 +82,16 @@ line unity-test-project/Assets/Playtests/UIToolkit/uitk-read.playtest:4 ASSERT $
 line unity-test-project/Assets/Playtests/UIToolkit/uitk-wait.playtest:3 VAL $hud /HUD|UIDocument
 line unity-test-project/Assets/Playtests/UIToolkit/uitk-wait.playtest:4 WAIT_UNTIL $hud|score|value > 10 TIMEOUT 5
 line unity-test-project/Assets/Playtests/biome_smoke.playtest:6 SETUP
-line unity-test-project/Assets/Playtests/biome_smoke.playtest:7 MCP create_node name=pt_$RUN_ID primitive=Cube
-line unity-test-project/Assets/Playtests/biome_smoke.playtest:8 MCP get_scene_tree depth=2 INTO $tree
+line unity-test-project/Assets/Playtests/biome_smoke.playtest:7 MCP create_object name=pt_$RUN_ID primitive=Cube
+line unity-test-project/Assets/Playtests/biome_smoke.playtest:8 MCP get_hierarchy depth=2 INTO $tree
 line unity-test-project/Assets/Playtests/biome_smoke.playtest:9 ASSERT $tree contains pt_$RUN_ID
 line unity-test-project/Assets/Playtests/biome_smoke.playtest:10 ASSERT /pt_$RUN_ID|activeSelf
-line unity-test-project/Assets/Playtests/biome_smoke.playtest:11 MCP set_component_property path=/pt_$RUN_ID component=Transform prop=position value=1,2,3
+line unity-test-project/Assets/Playtests/biome_smoke.playtest:11 MCP set_property path=/pt_$RUN_ID component=Transform prop=position value=1,2,3
 line unity-test-project/Assets/Playtests/biome_smoke.playtest:12 ASSERT /pt_$RUN_ID|Transform|localPosition.x == 1
 line unity-test-project/Assets/Playtests/biome_smoke.playtest:13 ASSERT /pt_$RUN_ID|Transform|localPosition.y == 2
 line unity-test-project/Assets/Playtests/biome_smoke.playtest:14 ASSERT /pt_$RUN_ID|Transform|localPosition.z == 3
 line unity-test-project/Assets/Playtests/biome_smoke.playtest:15 TEARDOWN
-line unity-test-project/Assets/Playtests/biome_smoke.playtest:16 MCP delete_node path=/pt_$RUN_ID
+line unity-test-project/Assets/Playtests/biome_smoke.playtest:16 MCP delete_object path=/pt_$RUN_ID
 line unity-test-project/Assets/StreamingAssets/Playtests/player_ci_bounds.playtest:2 LOG Player PlayTest CI bounds
 line unity-test-project/Assets/StreamingAssets/Playtests/player_ci_bounds.playtest:3 TIMESCALE 10
 line unity-test-project/Assets/StreamingAssets/Playtests/player_ci_bounds.playtest:4 INVOKE /GridPlayer GridPlayer ResetState

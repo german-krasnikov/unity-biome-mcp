@@ -7,6 +7,7 @@ namespace UnityMCP.Decisions.Tests
     // Shared catalog parsing for the TEMPLATE csargs oracle (ToolArgsAccessorTests) and its PascalCase
     // collision scan (ToolArgsPascalCaseTests): one TOOL/PYTOOL/INTERNAL block of dsl/tools.biome, with
     // every non-LOCAL ARG's source key (the WIRE rename when present, else the catalog ARG name).
+    // Native TOOL accessor classes use WIRE_NAME when present. PYTOOL classes use the public name.
     //
     // ToPascalCase is an INDEPENDENT re-implementation of the toolchain's case-transform filter
     // (biome-dsl commit e9d718f4, packages/kit/src/names.ts toPascalCase, wired into TEMPLATE refs by
@@ -18,7 +19,8 @@ namespace UnityMCP.Decisions.Tests
     // generated identifier starts with a letter.
     internal static class CatalogToolBlocks
     {
-        private static readonly Regex HeadRe = new Regex(@"^(?:TOOL|PYTOOL|INTERNAL) ([a-z][a-z0-9_]*)\b", RegexOptions.Multiline);
+        private static readonly Regex HeadRe = new Regex(@"^(TOOL|PYTOOL|INTERNAL) ([a-z][a-z0-9_]*)\b[^\r\n]*", RegexOptions.Multiline);
+        private static readonly Regex WireNameRe = new Regex(@"\sWIRE_NAME ([a-z][a-z0-9_]*)\s*\z");
         private static readonly Regex ArgRe = new Regex(@"^  ARG ([A-Za-z][A-Za-z0-9_]*) (?:str|ostr|int|oint|float|ofloat|bool|obool|Any)\b(.*)$", RegexOptions.Multiline);
         private static readonly Regex SplitRe = new Regex("[^a-zA-Z0-9]+");
 
@@ -39,10 +41,13 @@ namespace UnityMCP.Decisions.Tests
             internal readonly string Name;
             internal readonly List<ArgKey> Args;
 
-            internal ToolBlock(string name, List<ArgKey> args)
+            internal readonly string AccessorClassName;
+
+            internal ToolBlock(string name, string accessorKey, List<ArgKey> args)
             {
                 Name = name;
                 Args = args;
+                AccessorClassName = ToPascalCase(accessorKey) + "Args";
             }
         }
 
@@ -56,8 +61,12 @@ namespace UnityMCP.Decisions.Tests
             var blocks = new List<ToolBlock>();
             for (var i = 0; i < heads.Count; i++)
             {
-                var name = heads[i].Groups[1].Value;
-                var blockStart = heads[i].Index;
+                var head = heads[i];
+                var name = head.Groups[2].Value;
+                var wireName = WireNameRe.Match(head.Value);
+                var accessorKey = head.Groups[1].Value == "TOOL" && wireName.Success
+                    ? wireName.Groups[1].Value : name;
+                var blockStart = head.Index;
                 var blockEnd = i + 1 < heads.Count ? heads[i + 1].Index : source.Length;
                 var block = source.Substring(blockStart, blockEnd - blockStart);
                 var args = ArgRe.Matches(block).Cast<Match>()
@@ -68,7 +77,7 @@ namespace UnityMCP.Decisions.Tests
                         return wire.Success ? new ArgKey(wire.Groups[1].Value, true) : new ArgKey(m.Groups[1].Value, false);
                     })
                     .ToList();
-                blocks.Add(new ToolBlock(name, args));
+                blocks.Add(new ToolBlock(name, accessorKey, args));
             }
             return blocks;
         }

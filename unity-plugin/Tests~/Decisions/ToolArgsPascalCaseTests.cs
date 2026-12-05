@@ -87,7 +87,7 @@ namespace UnityMCP.Decisions.Tests
         [Test]
         public void RealCatalog_noTwoToolsPascalCaseToTheSameClassName()
         {
-            var byClass = CatalogToolBlocks.Parse(Catalog()).GroupBy(b => CatalogToolBlocks.ToPascalCase(b.Name) + "Args");
+            var byClass = CatalogToolBlocks.Parse(Catalog()).GroupBy(b => b.AccessorClassName);
             var violations = byClass.Where(g => g.Count() > 1)
                 .Select(g => $"{g.Key}: {string.Join(", ", g.Select(b => b.Name))}").ToArray();
             Assert.That(violations, Is.Empty, string.Join("\n", violations));
@@ -107,7 +107,7 @@ namespace UnityMCP.Decisions.Tests
         public void RealCatalog_noMethodNamePascalCasesToItsOwnEnclosingClassName()
         {
             var violations = CatalogToolBlocks.Parse(Catalog())
-                .SelectMany(b => b.Args.Select(a => (ClassName: CatalogToolBlocks.ToPascalCase(b.Name) + "Args", b.Name, a.SourceKey, Method: CatalogToolBlocks.ToPascalCase(a.SourceKey))))
+                .SelectMany(b => b.Args.Select(a => (ClassName: b.AccessorClassName, b.Name, a.SourceKey, Method: CatalogToolBlocks.ToPascalCase(a.SourceKey))))
                 .Where(x => x.Method == x.ClassName)
                 .Select(x => $"{x.Name}: {x.SourceKey} -> {x.Method} == class {x.ClassName}").ToArray();
             Assert.That(violations, Is.Empty, string.Join("\n", violations));
@@ -119,7 +119,7 @@ namespace UnityMCP.Decisions.Tests
             var violations = new List<string>();
             foreach (var block in CatalogToolBlocks.Parse(Catalog()))
             {
-                var className = CatalogToolBlocks.ToPascalCase(block.Name) + "Args";
+                var className = block.AccessorClassName;
                 if (className.Length == 0 || !char.IsLetter(className[0]))
                     violations.Add($"class for tool {block.Name}: '{className}'");
                 foreach (var a in block.Args)
@@ -130,6 +130,18 @@ namespace UnityMCP.Decisions.Tests
                 }
             }
             Assert.That(violations, Is.Empty, string.Join("\n", violations));
+        }
+
+        [TestCase("TOOL execute_batch CORE RW \"batch\" WIRE_NAME batch", "execute_batch", "BatchArgs")]
+        [TestCase("PYTOOL mark_console RUNTIME RO \"mark\" WIRE_NAME console_mark", "mark_console", "MarkConsoleArgs")]
+        [TestCase("TOOL scene SCENE RO \"text WIRE_NAME fake\"", "scene", "SceneArgs")]
+        [TestCase("INTERNAL get_status SYSTEM RO \"status\"", "get_status", "GetStatusArgs")]
+        public void AccessorClassUsesNativeWireNameOnly(string head, string publicName, string className)
+        {
+            var block = CatalogToolBlocks.Parse(head + "\n  ARG path str\nEND\n").Single();
+            Assert.That(block.Name, Is.EqualTo(publicName));
+            Assert.That(block.AccessorClassName, Is.EqualTo(className));
+            Assert.That(block.Args.Single().SourceKey, Is.EqualTo("path"));
         }
 
         // Double-red proof: the four checks above pass today because dsl/tools.biome has zero violations,
@@ -152,7 +164,7 @@ namespace UnityMCP.Decisions.Tests
         {
             const string snippet = "TOOL foo_bar CORE RO \"fixture\"\nTOOL foo__bar CORE RO \"fixture\"\n";
             var blocks = CatalogToolBlocks.Parse(snippet);
-            var byClass = blocks.GroupBy(b => CatalogToolBlocks.ToPascalCase(b.Name) + "Args").Where(g => g.Count() > 1).ToArray();
+            var byClass = blocks.GroupBy(b => b.AccessorClassName).Where(g => g.Count() > 1).ToArray();
             Assert.That(byClass, Is.Not.Empty, "foo_bar and foo__bar (collapsed separators) must both PascalCase to FooBarArgs");
             Assert.That(byClass[0].Key, Is.EqualTo("FooBarArgs"));
         }
@@ -171,7 +183,7 @@ namespace UnityMCP.Decisions.Tests
         {
             const string snippet = "TOOL x CORE RO \"fixture\"\n  ARG x_args str DEFAULT None\n";
             var block = CatalogToolBlocks.Parse(snippet).Single();
-            var className = CatalogToolBlocks.ToPascalCase(block.Name) + "Args";
+            var className = block.AccessorClassName;
             var hit = block.Args.Select(a => CatalogToolBlocks.ToPascalCase(a.SourceKey)).Where(m => m == className).ToArray();
             Assert.That(hit, Is.EquivalentTo(new[] { "XArgs" }));
         }

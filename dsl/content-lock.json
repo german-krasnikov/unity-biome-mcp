@@ -183,7 +183,7 @@
     "dsl/playtest/compare.mjs": "7f084f031bb1160467167be824ed7b77b373f8d06d6fa062db03814c76f2140a",
     "dsl/playtest/gen.mjs": "297a63d4d1434025ee52b057d0667fa5394aa7cab8eecc8aaa50348ae66616ca",
     "dsl/playtest/gen.test.mjs": "80c775d14b0b91ee02d6f998a4660fe5512975f79400f0e5abf99be3b6a077cf",
-    "dsl/playtest/oracle.rows": "e67e04ff36a3c6582cd680712b9b2b8e0849c15fa142f7d5575a2ccc34f122d9",
+    "dsl/playtest/oracle.rows": "cdca331e38e4bc7e44b43b7825857317c4cbcc4730dcc8148ed8c59d5a8426ba",
     "dsl/playtest/reader.rows": "9bb948c02bce8f409a6fa630c7a0077135e4144a384cb1628bde8c0a82f621d2",
     "dsl/playtest/surface.mjs": "2a20eb9484a720555d97f59c61d01182950ab5552e90f88612b47065ca059690",
     "dsl/plugins.biome": "a79bd4eef11dc61d954309c92a4627c176a4eb77992725b8e5eeb72fe9bec65c",
