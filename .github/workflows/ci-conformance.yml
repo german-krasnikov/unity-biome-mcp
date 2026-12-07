@@ -161,7 +161,7 @@ jobs:
           restore-keys: |
             conformance-upm-${{ runner.os }}-
 
-      - uses: buildalon/unity-setup@18c7d51d061b76c0a24598b6d422e7e9b770d9bb  # v3.0.4
+      - uses: buildalon/unity-setup@f8b5cb66673eea106a96e46e41d7eb52b1716366  # v3.0.7
         id: unity-setup
         if: (github.event_name != 'pull_request' || matrix.name == 'Linux') && env.HAS_UNITY_SECRETS == 'true'
         timeout-minutes: 30
@@ -170,7 +170,7 @@ jobs:
           build-targets: ${{ matrix.build-target }}
           cache-installation: ${{ runner.os != 'Windows' }}
 
-      - uses: buildalon/activate-unity-license@6f45c821251dd3f15b68c1947fa19dd164fb26e6  # v3.0.2
+      - uses: buildalon/activate-unity-license@bb8b70683e26c18170b7866f933af35c306b6253  # v3.0.4
         if: (github.event_name != 'pull_request' || matrix.name == 'Linux') && env.HAS_UNITY_SECRETS == 'true'
         with:
           license: 'Personal'
