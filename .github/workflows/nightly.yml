@@ -69,20 +69,20 @@ jobs:
           restore-keys: |
             upm-Linux-
 
-      - uses: buildalon/unity-setup@18c7d51d061b76c0a24598b6d422e7e9b770d9bb  # v3.0.4
+      - uses: buildalon/unity-setup@f8b5cb66673eea106a96e46e41d7eb52b1716366  # v3.0.7
         id: unity-setup
         timeout-minutes: 30
         with:
           unity-version: 6000.0.83f1
           build-targets: StandaloneLinux64
 
-      - uses: buildalon/activate-unity-license@6f45c821251dd3f15b68c1947fa19dd164fb26e6  # v3.0.2
+      - uses: buildalon/activate-unity-license@bb8b70683e26c18170b7866f933af35c306b6253  # v3.0.4
         with:
           license: 'Personal'
           username: ${{ secrets.UNITY_EMAIL }}
           password: ${{ secrets.UNITY_PASSWORD }}
 
-      - uses: buildalon/unity-action@a9d19e1bc9e9881dae7e2fb33895384c22858e4c  # v4.0.2
+      - uses: buildalon/unity-action@d78a5421be94dc48e672d3b5b753aa70a5d2a351  # v4.0.4
         name: Run ALL EditMode Tests (no filter)
         with:
           build-target: StandaloneLinux64
