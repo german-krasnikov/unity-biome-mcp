@@ -127,7 +127,7 @@ jobs:
             unity-test-project/Library/StateCache
           key: unity-library-${{ runner.os }}-${{ hashFiles('unity-test-project/Packages/packages-lock.json', 'unity-test-project/ProjectSettings/**', 'unity-plugin/Editor/**/*.cs', 'unity-test-project/Assets/**/*.cs') }}
 
-      - uses: buildalon/unity-setup@18c7d51d061b76c0a24598b6d422e7e9b770d9bb  # v3.0.4
+      - uses: buildalon/unity-setup@97f4caae8042388e32a2d8978d52d02d7eecd87a  # v3.0.8
         id: unity-setup
         if: (github.event_name != 'pull_request' || matrix.name == 'Linux') && env.HAS_UNITY_SECRETS == 'true'
         timeout-minutes: 60
@@ -136,14 +136,14 @@ jobs:
           build-targets: ${{ matrix.build-target }}
           cache-installation: ${{ runner.os != 'Windows' }}
 
-      - uses: buildalon/activate-unity-license@6f45c821251dd3f15b68c1947fa19dd164fb26e6  # v3.0.2
+      - uses: buildalon/activate-unity-license@3c5417a3e9d1bf1b1369e6b7c9288bb0f39fce5e  # v3.0.5
         if: (github.event_name != 'pull_request' || matrix.name == 'Linux') && env.HAS_UNITY_SECRETS == 'true'
         with:
           license: 'Personal'
           username: ${{ secrets.UNITY_EMAIL }}
           password: ${{ secrets.UNITY_PASSWORD }}
 
-      - uses: buildalon/unity-action@a9d19e1bc9e9881dae7e2fb33895384c22858e4c  # v4.0.2
+      - uses: buildalon/unity-action@d78a5421be94dc48e672d3b5b753aa70a5d2a351  # v4.0.4
         name: Open Unity project (compile + UPM warmup)
         if: (github.event_name != 'pull_request' || matrix.name == 'Linux') && env.HAS_UNITY_SECRETS == 'true'
         timeout-minutes: 20
@@ -157,7 +157,7 @@ jobs:
             -quit
             -logFile ${{ github.workspace }}/artifacts/unity-warmup.log
 
-      - uses: buildalon/unity-action@a9d19e1bc9e9881dae7e2fb33895384c22858e4c  # v4.0.2
+      - uses: buildalon/unity-action@d78a5421be94dc48e672d3b5b753aa70a5d2a351  # v4.0.4
         name: Run EditMode Tests
         if: (github.event_name != 'pull_request' || matrix.name == 'Linux') && env.HAS_UNITY_SECRETS == 'true'
         with:
@@ -179,7 +179,7 @@ jobs:
         shell: bash
         run: test -f artifacts/editmode-results.xml && echo "exists=true" >> "$GITHUB_OUTPUT" || echo "exists=false" >> "$GITHUB_OUTPUT"
 
-      - uses: dorny/test-reporter@d1b5dff021aa968b288b02285a8bf47471c5928a  # v3.2.0
+      - uses: dorny/test-reporter@cfe4f467e06cc05e761e95598cef167f4cdde525  # v3.3.1
         if: always() && steps.check-results.outputs.exists == 'true'
         with:
           name: NUnit Results (${{ matrix.name }})
@@ -296,7 +296,7 @@ jobs:
             unity-test-project/Library/StateCache
           key: unity-library-${{ runner.os }}-${{ hashFiles('unity-test-project/Packages/packages-lock.json', 'unity-test-project/ProjectSettings/**', 'unity-plugin/Editor/**/*.cs', 'unity-test-project/Assets/**/*.cs') }}
 
-      - uses: buildalon/unity-setup@18c7d51d061b76c0a24598b6d422e7e9b770d9bb  # v3.0.4
+      - uses: buildalon/unity-setup@97f4caae8042388e32a2d8978d52d02d7eecd87a  # v3.0.8
         id: unity-setup
         if: env.HAS_UNITY_SECRETS == 'true'
         timeout-minutes: 30
@@ -305,14 +305,14 @@ jobs:
           build-targets: StandaloneLinux64
           cache-installation: true
 
-      - uses: buildalon/activate-unity-license@6f45c821251dd3f15b68c1947fa19dd164fb26e6  # v3.0.2
+      - uses: buildalon/activate-unity-license@3c5417a3e9d1bf1b1369e6b7c9288bb0f39fce5e  # v3.0.5
         if: env.HAS_UNITY_SECRETS == 'true'
         with:
           license: 'Personal'
           username: ${{ secrets.UNITY_EMAIL }}
           password: ${{ secrets.UNITY_PASSWORD }}
 
-      - uses: buildalon/unity-action@a9d19e1bc9e9881dae7e2fb33895384c22858e4c  # v4.0.2
+      - uses: buildalon/unity-action@d78a5421be94dc48e672d3b5b753aa70a5d2a351  # v4.0.4
         name: Run PlayMode Tests
         if: env.HAS_UNITY_SECRETS == 'true'
         with:
@@ -334,7 +334,7 @@ jobs:
         shell: bash
         run: test -f artifacts/playmode-results.xml && echo "exists=true" >> "$GITHUB_OUTPUT" || echo "exists=false" >> "$GITHUB_OUTPUT"
 
-      - uses: dorny/test-reporter@d1b5dff021aa968b288b02285a8bf47471c5928a  # v3.2.0
+      - uses: dorny/test-reporter@cfe4f467e06cc05e761e95598cef167f4cdde525  # v3.3.1
         if: always() && steps.check-results.outputs.exists == 'true'
         with:
           name: PlayMode Tests (Play-bound corpus)
