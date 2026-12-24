@@ -8,7 +8,9 @@ namespace UnityMCP.Editor.Chat.Turn
 {
     /// <summary>A message is the View's intent: <see cref="ChatTurnIntent"/>.</summary>
     /// <summary>Effects are data: Update only describes them, the host runs them.</summary>
-    public enum ChatTurnEffectKind { LockReload, UndoStart, UnlockReload, CancelAsks, UndoClose, SyncAssets, RefreshResolver, NoteProcessExited, NoteTimedOut, FinalizeAssistant, ErrorChip, AfterAnswer, RestoreButton, OfferApprove, RestartBackend, ResetTurn }
+    public enum ChatTurnEffectKind { LockReload, UndoStart, UnlockReload, CancelAsks, UndoClose, SyncAssets,
+        RefreshResolver, NoteProcessExited, NoteTimedOut, FinalizeAssistant, ErrorChip, AfterAnswer, RestoreButton,
+        OfferApprove, RestartBackend, ResetTurn }
 
     public readonly struct ChatTurnEffect
     {

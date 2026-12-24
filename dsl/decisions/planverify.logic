@@ -9,7 +9,9 @@ END
 DECISION lineVerdict DEFAULT ok
   forbidden AT 10 WHEN NOT line.allowed -> forbidden
   missingKey AT 20 WHEN line.missingRequired > 0 -> missing_key
-  unknownPath AT 30 WHEN NOT line.isCreate AND line.hasPath AND NOT line.pathDeclared -> unknown_path
+  unknownPath AT 30
+    WHEN NOT line.isCreate AND line.hasPath AND NOT line.pathDeclared
+    -> unknown_path
 END
 
 # fixGate: is one repair round asked of Haiku (executor.py:39-41). Only a partial batch with a sampling service and 1..5 failed lines.

@@ -24,5 +24,7 @@ END
 
 # errorOnDisk: is the member a CS error complains about already in the file. Real error wins (never hide a live error): that is the DEFAULT.
 DECISION errorOnDisk DEFAULT matches
-  fixedOnDisk AT 10 WHEN err.complete AND err.fileReadable AND err.typeFound AND err.memberInCode -> staleOnDisk
+  fixedOnDisk AT 10
+    WHEN err.complete AND err.fileReadable AND err.typeFound AND err.memberInCode
+    -> staleOnDisk
 END

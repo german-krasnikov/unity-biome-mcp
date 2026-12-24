@@ -1,5 +1,5 @@
 # Generated from dsl/decisions/busysignal.logic
-# source-sha256=475f882276cb0ff6777413df62324fe970e49deac95ec47df2a4a1b9c40eaeb8
+# source-sha256=353c247c760c8f56831dceed1d2be9384fa7e72282cdb48dafc7897320588834
 # Edit the source, then run biome generate.
 
 from __future__ import annotations

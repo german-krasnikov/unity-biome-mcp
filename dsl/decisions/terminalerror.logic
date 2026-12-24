@@ -16,13 +16,25 @@ DECISION terminalError DEFAULT ok
   invalidOutcome AT 50 WHEN NOT terminal.outcomeValid -> invalidTerminalOutcome
   utfGuidMissing AT 60 WHEN NOT terminal.utfGuidPresent -> utfGuidMissing
   utfXmlScopeMissing AT 70 WHEN NOT terminal.utfXmlScopeValid -> utfXmlScopeMissing
-  expectedInvalidType AT 80 WHEN terminal.hasExpected AND terminal.expectedCountCase == invalidType -> expectedCountInvalid
-  zeroMatchMetachar AT 81 WHEN terminal.hasExpected AND terminal.expectedCountCase == zero AND terminal.filterHasMetachar -> runZeroMatchMetachar
-  zeroMatchFilter AT 82 WHEN terminal.hasExpected AND terminal.expectedCountCase == zero -> runZeroMatchFilter
-  expectedNegative AT 83 WHEN terminal.hasExpected AND terminal.expectedCountCase == negative -> expectedCountInvalid
-  countInvariantBroken AT 84 WHEN terminal.hasExpected AND terminal.expectedCountCase == invariantBroken -> terminalCountInvariant
+  expectedInvalidType AT 80
+    WHEN terminal.hasExpected AND terminal.expectedCountCase == invalidType
+    -> expectedCountInvalid
+  zeroMatchMetachar AT 81
+    WHEN terminal.hasExpected AND terminal.expectedCountCase == zero AND terminal.filterHasMetachar
+    -> runZeroMatchMetachar
+  zeroMatchFilter AT 82
+    WHEN terminal.hasExpected AND terminal.expectedCountCase == zero
+    -> runZeroMatchFilter
+  expectedNegative AT 83
+    WHEN terminal.hasExpected AND terminal.expectedCountCase == negative
+    -> expectedCountInvalid
+  countInvariantBroken AT 84
+    WHEN terminal.hasExpected AND terminal.expectedCountCase == invariantBroken
+    -> terminalCountInvariant
   statusCountInvalid AT 90 WHEN NOT terminal.statusCountsValid -> terminalStatusCountInvalid
-  statusTotalMismatch AT 100 WHEN terminal.hasExpected AND terminal.statusTotal != terminal.expectedCountValue -> terminalStatusTotalMismatch
+  statusTotalMismatch AT 100
+    WHEN terminal.hasExpected AND terminal.statusTotal != terminal.expectedCountValue
+    -> terminalStatusTotalMismatch
   issuesInvalid AT 110 WHEN NOT terminal.issuesValid -> issuesEvidenceInvalid
   infrastructureError AT 111 WHEN terminal.hasInfrastructureError -> infrastructureErrors
 END

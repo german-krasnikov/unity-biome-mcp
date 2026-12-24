@@ -1,5 +1,5 @@
 # Generated from dsl/decisions/sourcepatchblock.logic
-# source-sha256=447b271d8c7e5d5c8b1c46efadf44e37c24965357a745302f58012840638b39d
+# source-sha256=8e2239c81e3fa72aa035ea8fbd3624dac7d62d4e93f7390aa8e543ba35268734
 # Edit the source, then run biome generate.
 
 from __future__ import annotations

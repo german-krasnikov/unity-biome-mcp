@@ -49,7 +49,8 @@ namespace UnityMCP.Editor.Chat.Turn
         public ChatTurnViewModel(ChatTurnPhase phase, int asks) { Phase = phase; Asks = asks; }
     }
 
-    public enum ChatTurnIntentType { Send, FirstToken, AskRaised, AskAnswered, TurnDone, Fail, DeadProcess, Timeout, Cancel, Abort, ResetSession, Disable }
+    public enum ChatTurnIntentType { Send, FirstToken, AskRaised, AskAnswered, TurnDone, Fail, DeadProcess, Timeout,
+        Cancel, Abort, ResetSession, Disable }
     public readonly struct ChatTurnIntent
     {
         public readonly ChatTurnIntentType Type;

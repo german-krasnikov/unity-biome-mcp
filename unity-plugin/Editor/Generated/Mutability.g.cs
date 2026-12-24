@@ -1,5 +1,5 @@
 // Generated from dsl/decisions/mutability.logic
-// source-sha256=bbb7f17ec975588d28322ea95ba3d8df008e3a102e89e7d2f7426afbf7ef3722
+// source-sha256=e06befeeedb6495b3d20c38a2013c3518a71bf509dc703f04fba11b72f1748a6
 // Edit the source, then run biome generate.
 
 #nullable enable

@@ -1,5 +1,5 @@
 # Generated from dsl/decisions/hinter.logic
-# source-sha256=5ddd662d835e857f101566f7a9d5314a5c8bd96064930a12ee4af6d2bf1f253f
+# source-sha256=e16a1c1e05460700271f1fb43d0b5a081be30fa8dc9862f72aa0f00b5651032b
 # Edit the source, then run biome generate.
 
 from __future__ import annotations

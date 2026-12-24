@@ -53,7 +53,8 @@ namespace UnityMCP.Playtest.Core
             /// <summary>A group: its elements, in order.</summary>
             public readonly IReadOnlyList<Element> Items;
 
-            public Element(ElementKind kind, string text, SlotType type = SlotType.Text, string arg = null, string code = null, bool lazy = false, IReadOnlyList<Element> items = null)
+            public Element(ElementKind kind, string text, SlotType type = SlotType.Text, string arg = null, string code = null, bool lazy = false,
+                IReadOnlyList<Element> items = null)
             {
                 Kind = kind;
                 Text = text;
@@ -191,23 +192,31 @@ namespace UnityMCP.Playtest.Core
     }
 
     /// <summary>
-    /// How the word of a form is compared with the word of a line, as sameWord and foldKey of the reader of the SURFACE in JavaScript (casefold.ts) do. A word is the same word when it is equal as written.
-    /// When the SURFACE says CASEFOLD (PlaytestGrammar.CaseFold) it is also the same when the two are of one length and at every place equal or two ASCII letters that differ only in case, and nothing else folds:
-    /// no culture and no ToUpperInvariant, so the Kelvin sign U+212A, the long s U+017F, the dotless i U+0131 and the dotted I U+0130 are no K, S or I here, as in JavaScript, and every host that reads the SURFACE
+    /// How the word of a form is compared with the word of a line, as sameWord and foldKey of the reader of the SURFACE in JavaScript (casefold.ts) do. A
+    /// word is the same word when it is equal as written.
+    /// When the SURFACE says CASEFOLD (PlaytestGrammar.CaseFold) it is also the same when the two are of one length and at every place equal or two ASCII
+    /// letters that differ only in case, and nothing else folds:
+    /// no culture and no ToUpperInvariant, so the Kelvin sign U+212A, the long s U+017F, the dotless i U+0131 and the dotted I U+0130 are no K, S or I here,
+    /// as in JavaScript, and every host that reads the SURFACE
     /// decides alike. Without CaseFold the result is the one of == and nothing is allocated.
     /// </summary>
     internal static class PatternWords
     {
-        // A field and not the constant: a branch on a constant leaves code that is never reached (CS0162), and a warning is an error in the project that builds the reader.
+        // A field and not the constant: a branch on a constant leaves code that is never reached (CS0162), and a warning is an error in the project that
+        // builds the reader.
         private static readonly bool Folding = PlaytestGrammar.CaseFold;
 
         /// <summary>Whether the token of a line is the word of a form.</summary>
-        public static bool Same(string word, string token) => word == token || (Folding && token != null && word.Length == token.Length && FoldedAt(word, 0, token));
+        public static bool Same(string word, string token) => word == token || (Folding && token != null && word.Length == token.Length && FoldedAt(word, 0,
+            token));
 
-        /// <summary>Whether the characters of `list` from `start` on, as many as `raw` has, are the word `raw`: the words of an enum are cut out of their list without a copy, so the caller has seen to the length.</summary>
-        public static bool SameAt(string list, int start, string raw) => string.CompareOrdinal(list, start, raw, 0, raw.Length) == 0 || (Folding && FoldedAt(list, start, raw));
+        /// <summary>Whether the characters of `list` from `start` on, as many as `raw` has, are the word `raw`: the words of an enum are cut out of their
+        /// list without a copy, so the caller has seen to the length.</summary>
+        public static bool SameAt(string list, int start, string raw) => string.CompareOrdinal(list, start, raw, 0, raw.Length) == 0 || (Folding && FoldedAt(
+            list, start, raw));
 
-        /// <summary>The key of a word: under CaseFold its ASCII letters in upper case, so that words that are one word have one key (the word itself, not a copy, when there is nothing to change); else the word.</summary>
+        /// <summary>The key of a word: under CaseFold its ASCII letters in upper case, so that words that are one word have one key (the word itself, not a
+        /// copy, when there is nothing to change); else the word.</summary>
         public static string Key(string word)
         {
             if (!Folding) return word;
@@ -221,7 +230,8 @@ namespace UnityMCP.Playtest.Core
             return upper == null ? word : new string(upper);
         }
 
-        // At every place equal, or two ASCII letters: the other case of a letter differs in the bit 32 and in nothing else. `@` and the grave accent, `[` and `{` differ in it too and are no letters, so the letter is asked for.
+        // At every place equal, or two ASCII letters: the other case of a letter differs in the bit 32 and in nothing else. `@` and the grave accent, `[` and
+        // `{` differ in it too and are no letters, so the letter is asked for.
         private static bool FoldedAt(string text, int start, string raw)
         {
             for (var i = 0; i < raw.Length; i++)
@@ -251,8 +261,10 @@ namespace UnityMCP.Playtest.Core
 
     /// <summary>
     /// How a line is cut for the table of PlaytestGrammar when TokensWords is set: into what the JavaScript expression /"[^"]*"|\S+/g finds, which is how the
-    /// reader of the SURFACE cuts it. A quote opens a text, blanks included, only where a token starts and only if another quote follows; the text ends at that
-    /// quote, with a blank after it or not. Any other quote is part of its word, and [..] is not protected (a path with a blank in [..] is the business of its slot).
+    /// reader of the SURFACE cuts it. A quote opens a text, blanks included, only where a token starts and only if another quote follows; the text ends at
+    /// that
+    /// quote, with a blank after it or not. Any other quote is part of its word, and [..] is not protected (a path with a blank in [..] is the business of
+    /// its slot).
     /// </summary>
     internal static class PatternTokens
     {
@@ -287,8 +299,10 @@ namespace UnityMCP.Playtest.Core
     }
 
     /// <summary>
-    /// What a slot of a form takes as a value, as the reader of the SURFACE in JavaScript decides it (types.ts, checkParam), and what a message calls the slot.
-    /// The value is a token of PatternTokens.Split: a blank is none of its characters unless it is in quotes, so JavaScript and .NET cannot disagree about one.
+    /// What a slot of a form takes as a value, as the reader of the SURFACE in JavaScript decides it (types.ts, checkParam), and what a message calls the
+    /// slot.
+    /// The value is a token of PatternTokens.Split: a blank is none of its characters unless it is in quotes, so JavaScript and .NET cannot disagree about
+    /// one.
     /// </summary>
     internal static class SlotCheck
     {
@@ -300,8 +314,10 @@ namespace UnityMCP.Playtest.Core
 
         /// <summary>
         /// Whether the slot takes the token. Text takes any string; Number is -?[0-9]+(\.[0-9]+)?, UInt is [0-9]+ (digits of ASCII only); Match is a regular
-        /// expression that must read the whole token, and a match that runs out of time is not a match; Enum is one of the words of Arg, as written (PatternWords.SameAt: in any ASCII case when the SURFACE says CASEFOLD).
-        /// No value (null) is taken by none. A value never throws; a slot type that this class does not know does, so that a type added to the table is not accepted in silence.
+        /// expression that must read the whole token, and a match that runs out of time is not a match; Enum is one of the words of Arg, as written
+        /// (PatternWords.SameAt: in any ASCII case when the SURFACE says CASEFOLD).
+        /// No value (null) is taken by none. A value never throws; a slot type that this class does not know does, so that a type added to the table is not
+        /// accepted in silence.
         /// </summary>
         public static bool Accepts(Element slot, string raw) => slot.Type switch
         {
@@ -313,7 +329,8 @@ namespace UnityMCP.Playtest.Core
             _ => throw Unknown(slot.Type),
         };
 
-        /// <summary>What a message calls the value of the slot, as the reader in JavaScript does: "a number", "one of A|B", "like [expression]", "A or B" for a Match of only words.</summary>
+        /// <summary>What a message calls the value of the slot, as the reader in JavaScript does: "a number", "one of A|B", "like [expression]", "A or B" for
+        /// a Match of only words.</summary>
         public static string Describe(Element slot) => slot.Type switch
         {
             SlotType.Text => "a text",
@@ -393,17 +410,24 @@ namespace UnityMCP.Playtest.Core
     }
 
     /// <summary>
-    /// The end of a LAZY text, as lazyEnd of the reader of the SURFACE in JavaScript (pattern-lazy.ts) finds it. A text takes the rest of the line unless a word follows it in its own list; a LAZY one
-    /// that no word follows instead ends before the first token that starts what follows it: the first word of each optional group right after it, then what must come, a word or a slot.
-    /// Inside a group, what follows the group counts too (`after` in the matcher), or `[AS &lt;label LAZY&gt; [TIMEOUT &lt;n&gt;]]` would not stop at TIMEOUT.
+    /// The end of a LAZY text, as lazyEnd of the reader of the SURFACE in JavaScript (pattern-lazy.ts) finds it. A text takes the rest of the line unless a
+    /// word follows it in its own list; a LAZY one
+    /// that no word follows instead ends before the first token that starts what follows it: the first word of each optional group right after it, then what
+    /// must come, a word or a slot.
+    /// Inside a group, what follows the group counts too (`after` in the matcher), or `[AS &lt;label LAZY&gt; [TIMEOUT &lt;n&gt;]]` would not stop at
+    /// TIMEOUT.
     /// </summary>
     internal static class PatternLazy
     {
         /// <summary>
-        /// The index of the last token of the LAZY text that starts at token `ti`, or -1 when the line ends early. `ahead` is what follows the text, in order. The text is at least its first
-        /// token, and that one is never what ends it (`ASSERT /x|C|f == TIMEOUT` has the value TIMEOUT). It ends before the first later token that starts what follows: the first word of an
-        /// optional group of `ahead` that comes before the first element that is no group, or that element itself, a word or a slot that takes the token. If no token does, the text ends with
-        /// the line when nothing must come (`ahead` is only groups), and else the line ends early: -1, and `trace`, when given, notes the word or the slot that is due there.
+        /// The index of the last token of the LAZY text that starts at token `ti`, or -1 when the line ends early. `ahead` is what follows the text, in
+        /// order. The text is at least its first
+        /// token, and that one is never what ends it (`ASSERT /x|C|f == TIMEOUT` has the value TIMEOUT). It ends before the first later token that starts
+        /// what follows: the first word of an
+        /// optional group of `ahead` that comes before the first element that is no group, or that element itself, a word or a slot that takes the token. If
+        /// no token does, the text ends with
+        /// the line when nothing must come (`ahead` is only groups), and else the line ends early: -1, and `trace`, when given, notes the word or the slot
+        /// that is due there.
         /// </summary>
         public static int LazyEnd(IReadOnlyList<Element> ahead, IReadOnlyList<PatternToken> toks, int ti, MatchTrace trace)
         {
@@ -421,7 +445,8 @@ namespace UnityMCP.Playtest.Core
             return -1;
         }
 
-        // Whether the token ends the text: the first word of a group before `need`, or what must come (ahead[need]), a word or a slot that takes the token. A word is compared by PatternWords.Same.
+        // Whether the token ends the text: the first word of a group before `need`, or what must come (ahead[need]), a word or a slot that takes the token. A
+        // word is compared by PatternWords.Same.
         private static bool Starts(IReadOnlyList<Element> ahead, int need, string token)
         {
             for (var n = 0; n < need; n++)
@@ -434,7 +459,8 @@ namespace UnityMCP.Playtest.Core
             return due.Kind == ElementKind.Word ? PatternWords.Same(due.Text, token) : SlotCheck.Accepts(due, token);
         }
 
-        /// <summary>What follows the element before `from` in `list`: the rest of the list, then `after`, what follows the group that holds the list. The same list as `after` itself when no element of `list` is left.</summary>
+        /// <summary>What follows the element before `from` in `list`: the rest of the list, then `after`, what follows the group that holds the list. The
+        /// same list as `after` itself when no element of `list` is left.</summary>
         public static IReadOnlyList<Element> Ahead(IReadOnlyList<Element> list, int from, IReadOnlyList<Element> after)
         {
             if (from >= list.Count) return after;
@@ -445,7 +471,8 @@ namespace UnityMCP.Playtest.Core
         }
 
         /// <summary>
-        /// Whether the group holds a LAZY text, directly or in a group in it: what follows such a group follows that text too. The table marks Lazy on slots only, so a group is asked,
+        /// Whether the group holds a LAZY text, directly or in a group in it: what follows such a group follows that text too. The table marks Lazy on slots
+        /// only, so a group is asked,
         /// where pattern.ts sets `lazy` on the group itself when a slot in it is lazy.
         /// </summary>
         public static bool HoldsLazy(Element group)
@@ -466,7 +493,8 @@ namespace UnityMCP.Playtest.Core
     }
 
     /// <summary>
-    /// What a form read from a line: the value of each slot that it reached, by the name of the slot, and the flags: a group of only words that matched is the flag
+    /// What a form read from a line: the value of each slot that it reached, by the name of the slot, and the flags: a group of only words that matched is
+    /// the flag
     /// named by its first word (SUM, EXPECT, ABORT).
     /// </summary>
     internal sealed class SlotBindings
@@ -476,8 +504,10 @@ namespace UnityMCP.Playtest.Core
     }
 
     /// <summary>
-    /// Where a failed match went furthest, to tell what is wrong with a line that no form reads. At: the index of the token (the number of tokens when the line ended early; -1 before
-    /// any failure). Slot: the slot that was due there or refused the token. Lit: the word that was due. Of two failures at one token the first stays. Work: the elements visited plus
+    /// Where a failed match went furthest, to tell what is wrong with a line that no form reads. At: the index of the token (the number of tokens when the
+    /// line ended early; -1 before
+    /// any failure). Slot: the slot that was due there or refused the token. Lit: the word that was due. Of two failures at one token the first stays. Work:
+    /// the elements visited plus
     /// the tokens scanned for a word, a count that a test can hold to linear without a clock.
     /// </summary>
     internal sealed class MatchTrace
@@ -498,23 +528,30 @@ namespace UnityMCP.Playtest.Core
     }
 
     /// <summary>
-    /// Matches the tokens of a line against the elements of a form as matchPattern of the reader of the SURFACE in JavaScript (pattern.ts) does with the options that READ uses. A word is
-    /// a token as written (PatternWords.Same: in any ASCII case when the SURFACE says CASEFOLD). A slot is one token that SlotCheck accepts, but a Text, which is the rest of the line or, with a word after it in its own list, the tokens before the first
-    /// token that is that word (at least one). An optional group is read with what follows it and left out when that fails, unless its first element is a word that is the token in hand:
-    /// then it must match whole. A group of only words that matched is a flag. Every token must be used. The end of a Lazy text with no word after it is PatternLazy; for a text in a group
+    /// Matches the tokens of a line against the elements of a form as matchPattern of the reader of the SURFACE in JavaScript (pattern.ts) does with the
+    /// options that READ uses. A word is
+    /// a token as written (PatternWords.Same: in any ASCII case when the SURFACE says CASEFOLD). A slot is one token that SlotCheck accepts, but a Text,
+    /// which is the rest of the line or, with a word after it in its own list, the tokens before the first
+    /// token that is that word (at least one). An optional group is read with what follows it and left out when that fails, unless its first element is a
+    /// word that is the token in hand:
+    /// then it must match whole. A group of only words that matched is a flag. Every token must be used. The end of a Lazy text with no word after it is
+    /// PatternLazy; for a text in a group
     /// that includes what follows the group, which the matcher carries along as `after`.
     /// </summary>
     internal static class PatternMatcher
     {
         static PatternMatcher()
         {
-            // The one reading of the SURFACE line that the front implements: forms in order, tokens as words, a comment by line. Another one in the table means lines read as they are not meant.
+            // The one reading of the SURFACE line that the front implements: forms in order, tokens as words, a comment by line. Another one in the table
+            // means lines read as they are not meant.
             var implemented = PlaytestGrammar.Ordered && PlaytestGrammar.TokensWords && PlaytestGrammar.CommentLine;
             if (!implemented)
-                throw new NotSupportedException("The SURFACE of the Playtest grammar is not the one the reader implements: Ordered, TokensWords and CommentLine must all be true.");
+                throw new NotSupportedException(
+                    "The SURFACE of the Playtest grammar is not the one the reader implements: Ordered, TokensWords and CommentLine must all be true.");
         }
 
-        /// <summary>The bindings if the form reads the line, else null. `toks` are the tokens of `line` (PatternTokens.Split); `trace`, if given, receives the furthest failure and the work.</summary>
+        /// <summary>The bindings if the form reads the line, else null. `toks` are the tokens of `line` (PatternTokens.Split); `trace`, if given, receives
+        /// the furthest failure and the work.</summary>
         public static SlotBindings Match(IReadOnlyList<Element> els, IReadOnlyList<PatternToken> toks, string line, MatchTrace trace)
         {
             var run = new Run(toks, line, trace);
@@ -558,7 +595,8 @@ namespace UnityMCP.Playtest.Core
             return items.Count > 0;
         }
 
-        // One match: the tokens and the line it works on, and the trace it reports to. A branch is a call that returns the bindings with its own added, or null.
+        // One match: the tokens and the line it works on, and the trace it reports to. A branch is a call that returns the bindings with its own added, or
+        // null.
         private sealed class Run
         {
             private readonly IReadOnlyList<PatternToken> toks;
@@ -574,7 +612,8 @@ namespace UnityMCP.Playtest.Core
                 return null;
             }
 
-            /// <summary>Matches list[li..] from token ti on, then `rest` (what comes after the list); the bindings of the whole, or null. `after`: the elements that follow the group that holds the list.</summary>
+            /// <summary>Matches list[li..] from token ti on, then `rest` (what comes after the list); the bindings of the whole, or null. `after`: the
+            /// elements that follow the group that holds the list.</summary>
             public Bound Go(IReadOnlyList<Element> list, int li, int ti, Bound acc, Func<int, Bound, Bound> rest, IReadOnlyList<Element> after)
             {
                 if (trace != null) trace.Work++;
@@ -583,7 +622,8 @@ namespace UnityMCP.Playtest.Core
                 switch (el.Kind)
                 {
                     case ElementKind.Word:
-                        return ti < toks.Count && PatternWords.Same(el.Text, toks[ti].Text) ? Go(list, li + 1, ti + 1, acc, rest, after) : Fail(ti, null, el.Text);
+                        return ti < toks.Count && PatternWords.Same(el.Text, toks[ti].Text) ? Go(list, li + 1, ti + 1, acc, rest, after) : Fail(ti, null,
+                            el.Text);
                     case ElementKind.Slot:
                         return Slot(list, li, ti, acc, rest, after);
                     case ElementKind.Group:
@@ -601,7 +641,8 @@ namespace UnityMCP.Playtest.Core
                 if (el.Type == SlotType.Text)
                 {
                     end = toks.Count - 1;
-                    // A word after the text in its own list (not past a group) ends it: before the first token that is that word, and the text is at least one token.
+                    // A word after the text in its own list (not past a group) ends it: before the first token that is that word, and the text is at least
+                    // one token.
                     var stop = li + 1 < list.Count && list[li + 1].Kind == ElementKind.Word ? list[li + 1].Text : null;
                     if (stop != null)
                     {
@@ -634,16 +675,20 @@ namespace UnityMCP.Playtest.Core
                 var committed = head != null && head.Kind == ElementKind.Word && ti < toks.Count && PatternWords.Same(head.Text, toks[ti].Text);
                 // A LAZY text in the group ends before what follows the group, too.
                 var inside = PatternLazy.HoldsLazy(list[li]) ? PatternLazy.Ahead(list, li + 1, after) : after;
-                var taken = Go(items, 0, ti, acc, (t2, a2) => Go(list, li + 1, t2, flag == null ? a2 : new Bound(flag, default, true, a2), rest, after), inside);
+                var taken = Go(items, 0, ti, acc, (t2, a2) => Go(list, li + 1, t2, flag == null ? a2 : new Bound(flag, default, true, a2), rest, after),
+                    inside);
                 return taken ?? (committed ? null : Go(list, li + 1, ti, acc, rest, after));
             }
         }
     }
 
     /// <summary>
-    /// What the reader says about a line that no form reads, as the reader of the SURFACE in JavaScript does (uses.ts, `take`). Code: CodePrefix_UNKNOWN_KEYWORD for a first word that no form starts with;
-    /// else the code of the slot whose value was of the wrong type, if the slot has one, else CodePrefix_SYNTAX. Line is the number the caller gave the line (its source's, 1-based), Col the 1-based column of
-    /// the token the failure is at in the physical line, indent included, Index the index of the line in the lines that were read. Construct is the form whose reading went furthest (null for an unknown first
+    /// What the reader says about a line that no form reads, as the reader of the SURFACE in JavaScript does (uses.ts, `take`). Code:
+    /// CodePrefix_UNKNOWN_KEYWORD for a first word that no form starts with;
+    /// else the code of the slot whose value was of the wrong type, if the slot has one, else CodePrefix_SYNTAX. Line is the number the caller gave the line
+    /// (its source's, 1-based), Col the 1-based column of
+    /// the token the failure is at in the physical line, indent included, Index the index of the line in the lines that were read. Construct is the form
+    /// whose reading went furthest (null for an unknown first
     /// word). Text is for a person; the code and the place are what the examples hold.
     /// </summary>
     internal readonly struct PlaytestDiagnostic
@@ -674,8 +719,10 @@ namespace UnityMCP.Playtest.Core
             new PlaytestDiagnostic(PlaytestGrammar.CodePrefix + "_SYNTAX", line, head.Col + 1, index, block.Construct, Kw(block) + " block is missing END");
 
         /// <summary>
-        /// The form whose reading of the line went furthest, `trace` being that failure: the line ends early (the last token), a token is not what the slot due takes (that token), or a token is
-        /// one too many (that token). A value of the wrong type has the code of its slot, unless it is written in quotes: a text in quotes is no word for the grammar, so `WAIT "abc"` is a
+        /// The form whose reading of the line went furthest, `trace` being that failure: the line ends early (the last token), a token is not what the slot
+        /// due takes (that token), or a token is
+        /// one too many (that token). A value of the wrong type has the code of its slot, unless it is written in quotes: a text in quotes is no word for the
+        /// grammar, so `WAIT "abc"` is a
         /// syntax error and not a bad number, as the hand parser said it.
         /// </summary>
         public static PlaytestDiagnostic Refused(Form form, MatchTrace trace, IReadOnlyList<PatternToken> toks, int line, int index)
@@ -703,14 +750,18 @@ namespace UnityMCP.Playtest.Core
             return words.Count > 0 ? string.Join(" ", words) : form.Construct;
         }
 
-        // A text in quotes. The tokenizer ends such a token at the second quote, so a token that starts and ends with a quote has no other (the JavaScript's /^"[^"]*"$/); one quote alone is no text.
+        // A text in quotes. The tokenizer ends such a token at the second quote, so a token that starts and ends with a quote has no other (the JavaScript's
+        // /^"[^"]*"$/); one quote alone is no text.
         private static bool IsQuoted(string token) => token.Length >= 2 && token[0] == '"' && token[token.Length - 1] == '"';
     }
 
     /// <summary>
-    /// A command that the reader read: a line, or a block (a head, lines, END). Form is the form of the table that read it and Head what its slots hold (for a block, those of the head); Items is what each
-    /// line of a block that was read holds, in order (empty for a line). Index is the index of the line (of the head) in the lines that were read, EndIndex the index of its last line, the END of a block or,
-    /// if it has none, the last line there is. Col is the 0-based column of its first token, in the physical line, and Text the line as written without the blanks around it (the head, for a block).
+    /// A command that the reader read: a line, or a block (a head, lines, END). Form is the form of the table that read it and Head what its slots hold (for
+    /// a block, those of the head); Items is what each
+    /// line of a block that was read holds, in order (empty for a line). Index is the index of the line (of the head) in the lines that were read, EndIndex
+    /// the index of its last line, the END of a block or,
+    /// if it has none, the last line there is. Col is the 0-based column of its first token, in the physical line, and Text the line as written without the
+    /// blanks around it (the head, for a block).
     /// </summary>
     internal sealed class LineUse
     {
@@ -735,16 +786,21 @@ namespace UnityMCP.Playtest.Core
     }
 
     /// <summary>
-    /// Reads a command of a script by the table PlaytestGrammar, as scanDeclarationLines of the reader of the SURFACE in JavaScript (uses.ts) does with the options its SURFACE gives it. The forms that
-    /// can read a line are those whose first word is the first token of the line, in the order of the table, and the first that reads it wins; the word is compared as written, and in any ASCII case when the
+    /// Reads a command of a script by the table PlaytestGrammar, as scanDeclarationLines of the reader of the SURFACE in JavaScript (uses.ts) does with the
+    /// options its SURFACE gives it. The forms that
+    /// can read a line are those whose first word is the first token of the line, in the order of the table, and the first that reads it wins; the word is
+    /// compared as written, and in any ASCII case when the
     /// SURFACE says CASEFOLD (the index is keyed by PatternWords.Key, and Starting and IsEnd fold the same way). If none does, the one whose reading got
-    /// furthest says what is wrong (PlaytestDiagnostic), the first of two that got equally far. A block is a head, lines that are read by the lines of the block, and an END that is not indented deeper than
-    /// the head; a head that is not read skips the block to its END. Blank lines and comments (the first token starts with #) are no commands. The reader knows the table and nothing else: what a command
+    /// furthest says what is wrong (PlaytestDiagnostic), the first of two that got equally far. A block is a head, lines that are read by the lines of the
+    /// block, and an END that is not indented deeper than
+    /// the head; a head that is not read skips the block to its END. Blank lines and comments (the first token starts with #) are no commands. The reader
+    /// knows the table and nothing else: what a command
     /// means is the business of whoever builds from it.
     /// </summary>
     internal static class PlaytestReader
     {
-        // A way to read a line: the elements to match, and the form they belong to (an item of a block belongs to the block, for the construct and the name that a diagnostic gives).
+        // A way to read a line: the elements to match, and the form they belong to (an item of a block belongs to the block, for the construct and the name
+        // that a diagnostic gives).
         internal readonly struct Way
         {
             public readonly Form Form;
@@ -769,7 +825,8 @@ namespace UnityMCP.Playtest.Core
             foreach (var form in PlaytestGrammar.Forms)
             {
                 if (form.Elements[0].Kind != ElementKind.Word)
-                    throw new NotSupportedException("The form " + form.Construct + " does not start with a word: the reader finds the forms of a line by its first word.");
+                    throw new NotSupportedException("The form " + form.Construct +
+                        " does not start with a word: the reader finds the forms of a line by its first word.");
                 var key = PatternWords.Key(form.Verb);
                 if (!lists.TryGetValue(key, out var list)) lists.Add(key, list = new List<Way>());
                 list.Add(new Way(form, form.Elements));
@@ -780,9 +837,12 @@ namespace UnityMCP.Playtest.Core
         }
 
         /// <summary>
-        /// Reads the command that starts at lines[i] and moves i past it (past the END of a block, or to the end of the lines if a block has none). The command, or null when the line is none (a blank line or
-        /// a comment, with nothing said) or no form reads it, in which case a diagnostic is added to `diags`; a block whose head is read is returned with the lines of it that are read, and a diagnostic
-        /// for each of its lines that is not (and one at its head if it has no END, before those). `lineNos[k]` is the number of lines[k] in its source, which is not k + 1 for the lines an INCLUDE or a
+        /// Reads the command that starts at lines[i] and moves i past it (past the END of a block, or to the end of the lines if a block has none). The
+        /// command, or null when the line is none (a blank line or
+        /// a comment, with nothing said) or no form reads it, in which case a diagnostic is added to `diags`; a block whose head is read is returned with the
+        /// lines of it that are read, and a diagnostic
+        /// for each of its lines that is not (and one at its head if it has no END, before those). `lineNos[k]` is the number of lines[k] in its source,
+        /// which is not k + 1 for the lines an INCLUDE or a
         /// CALL brought. Does not throw for any text of a line.
         /// </summary>
         public static LineUse Read(string[] lines, int[] lineNos, ref int i, List<PlaytestDiagnostic> diags)
@@ -799,11 +859,14 @@ namespace UnityMCP.Playtest.Core
                 if (AllBlocks(ways)) i = AfterEnd(lines, at + 1, toks[0].Col);
                 return null;
             }
-            return form.IsBlock ? ReadBlock(form, head, lines, lineNos, at, toks, ref i, diags) : new LineUse(form, head, NoItems, at, at, toks[0].Col, TextOf(line, toks));
+            return form.IsBlock ? ReadBlock(form, head, lines, lineNos, at, toks, ref i, diags) : new LineUse(form, head, NoItems, at, at, toks[0].Col,
+                TextOf(line, toks));
         }
 
-        // The lines after the head up to an END that is not indented deeper than the head (one that is deeper is a line of the block); every line there is one of the block, to the last if no END comes.
-        private static LineUse ReadBlock(Form block, SlotBindings head, string[] lines, int[] lineNos, int at, IReadOnlyList<PatternToken> headToks, ref int i, List<PlaytestDiagnostic> diags)
+        // The lines after the head up to an END that is not indented deeper than the head (one that is deeper is a line of the block); every line there is
+        // one of the block, to the last if no END comes.
+        private static LineUse ReadBlock(Form block, SlotBindings head, string[] lines, int[] lineNos, int at, IReadOnlyList<PatternToken> headToks, ref int
+            i, List<PlaytestDiagnostic> diags)
         {
             var mark = diags.Count;
             var items = new List<SlotBindings>();
@@ -823,9 +886,11 @@ namespace UnityMCP.Playtest.Core
             return new LineUse(block, head, items, at, end, headToks[0].Col, TextOf(lines[at], headToks));
         }
 
-        // The first of the ways that reads the line, with what its slots hold (the form it belongs to is returned: null if none reads it), or a diagnostic: no way at all is an unknown first word; else the
+        // The first of the ways that reads the line, with what its slots hold (the form it belongs to is returned: null if none reads it), or a diagnostic:
+        // no way at all is an unknown first word; else the
         // way that got furthest (strictly: of two at one token the first) says what is wrong. Internal so that a test can give it ways of its own.
-        internal static Form Take(Way[] ways, IReadOnlyList<PatternToken> toks, string line, int index, int lineNo, List<PlaytestDiagnostic> diags, out SlotBindings bound)
+        internal static Form Take(Way[] ways, IReadOnlyList<PatternToken> toks, string line, int index, int lineNo, List<PlaytestDiagnostic> diags, out
+            SlotBindings bound)
         {
             foreach (var way in ways)
             {
@@ -880,7 +945,8 @@ namespace UnityMCP.Playtest.Core
 
         private static bool IsBlank(IReadOnlyList<PatternToken> toks) => toks.Count == 0 || toks[0].Text[0] == '#';
 
-        private static bool IsEnd(IReadOnlyList<PatternToken> toks, int headIndent) => toks.Count == 1 && PatternWords.Same("END", toks[0].Text) && toks[0].Col <= headIndent;
+        private static bool IsEnd(IReadOnlyList<PatternToken> toks, int headIndent) => toks.Count == 1 && PatternWords.Same("END", toks[0].Text) && toks[
+            0].Col <= headIndent;
 
         private static string TextOf(string line, IReadOnlyList<PatternToken> toks)
         {

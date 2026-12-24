@@ -11,7 +11,8 @@ namespace UnityMCP.Editor.Chat.Turn
         public readonly ChatTurnPhase Phase;
         public readonly ChatTurnExit Exit;
         public readonly int Asks;
-        public ChatTurnState(ChatTurnPhase phase, ChatTurnExit exit, int asks) { Phase = phase; Exit = exit; Asks = asks; }
+        public ChatTurnState(ChatTurnPhase phase, ChatTurnExit exit, int asks) { Phase = phase; Exit = exit; Asks =
+            asks; }
         public bool Equals(ChatTurnState other) => Phase == other.Phase && Exit == other.Exit && Asks == other.Asks;
     }
 

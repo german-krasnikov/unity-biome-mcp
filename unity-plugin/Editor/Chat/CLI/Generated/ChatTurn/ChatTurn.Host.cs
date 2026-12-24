@@ -98,6 +98,7 @@ namespace UnityMCP.Editor.Chat.Turn
 
     public static class ChatTurnFeature
     {
-        public static IDisposable Mount(IChatTurnView view, IChatTurnPorts ports, IChatTurnDecisions decisions) => new ChatTurnHost(view, ports, decisions);
+        public static IDisposable Mount(IChatTurnView view, IChatTurnPorts ports, IChatTurnDecisions decisions) => new
+            ChatTurnHost(view, ports, decisions);
     }
 }

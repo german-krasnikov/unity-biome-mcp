@@ -14,5 +14,10 @@ DECISION prefetchFire DEFAULT skip
   notWrite AT 20 WHEN NOT pf.cmdIsWrite -> skip
   sceneNeutral AT 21 WHEN pf.cmdSceneNeutral -> skip
   notConfigured AT 30 WHEN NOT pf.cacheConfigured -> skip
-  eligible AT 40 WHEN NOT pf.scenarioUncertain AND pf.cmdIsWrite AND NOT pf.cmdSceneNeutral AND pf.cacheConfigured -> fire
+  eligible AT 40
+    WHEN NOT pf.scenarioUncertain
+    AND pf.cmdIsWrite
+    AND NOT pf.cmdSceneNeutral
+    AND pf.cacheConfigured
+    -> fire
 END

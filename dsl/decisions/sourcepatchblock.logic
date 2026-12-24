@@ -6,7 +6,12 @@
 # Output "allow" = no block (reload allowed; maps to null return in C# / '' in Python).
 # First match wins; explicit-disable check must run before generic patch/lease/state check.
 DECISION sourcePatchBlock DEFAULT allow
-  disableOwned AT 10 WHEN patch.explicitOwnedDisable AND patch.state == Disabling AND patch.matchingDisableReceipt AND NOT patch.leaseHeld -> allow
+  disableOwned AT 10
+    WHEN patch.explicitOwnedDisable
+    AND patch.state == Disabling
+    AND patch.matchingDisableReceipt
+    AND NOT patch.leaseHeld
+    -> allow
   disableNotOwned AT 11 WHEN patch.explicitOwnedDisable -> disableNotOwned
   patchesActive AT 20 WHEN patch.patchesMayBeActive -> blocked
   leaseHeld AT 21 WHEN patch.leaseHeld -> blocked

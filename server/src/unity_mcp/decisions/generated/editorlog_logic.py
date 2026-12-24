@@ -1,5 +1,5 @@
 # Generated from dsl/decisions/editorlog.logic
-# source-sha256=f12d9bccad489f6cfd638feb87fb6daca90d4c08613f819ebbc3db5c46867b68
+# source-sha256=0e9fdaa22a124234c18f35c7c7f470cfd9a0710a7081a13f03e14a321187bc08
 # Edit the source, then run biome generate.
 
 from __future__ import annotations

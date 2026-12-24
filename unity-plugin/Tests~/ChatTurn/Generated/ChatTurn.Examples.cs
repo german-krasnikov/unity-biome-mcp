@@ -90,7 +90,9 @@ namespace UnityMCP.Editor.Chat.Turn.Examples
             view.Send(ChatTurnIntent.TurnDone());
             Assert.That(view.Last.Phase, Is.EqualTo(ChatTurnPhase.Idle));
             Assert.That(view.Last.Asks, Is.EqualTo(0));
-            Assert.That(ports.Calls, Is.EqualTo(new string[] { "lockReload", "undoStart", "unlockReload", "cancelAsks", "undoClose", "syncAssets", "refreshResolver", "finalizeAssistant", "afterAnswer", "restoreButton", "offerApprove", "resetTurn" }));
+            Assert.That(ports.Calls, Is.EqualTo(new string[] { "lockReload", "undoStart", "unlockReload", "cancelAsks",
+                "undoClose", "syncAssets", "refreshResolver", "finalizeAssistant", "afterAnswer", "restoreButton",
+                "offerApprove", "resetTurn" }));
         }
 
         [Test]
@@ -104,7 +106,8 @@ namespace UnityMCP.Editor.Chat.Turn.Examples
             view.Send(ChatTurnIntent.Fail());
             Assert.That(view.Last.Phase, Is.EqualTo(ChatTurnPhase.Idle));
             Assert.That(view.Last.Asks, Is.EqualTo(0));
-            Assert.That(ports.Calls, Is.EqualTo(new string[] { "lockReload", "undoStart", "unlockReload", "cancelAsks", "undoClose", "finalizeAssistant", "errorChip", "restoreButton", "resetTurn" }));
+            Assert.That(ports.Calls, Is.EqualTo(new string[] { "lockReload", "undoStart", "unlockReload", "cancelAsks",
+                "undoClose", "finalizeAssistant", "errorChip", "restoreButton", "resetTurn" }));
         }
 
         [Test]
@@ -118,7 +121,8 @@ namespace UnityMCP.Editor.Chat.Turn.Examples
             view.Send(ChatTurnIntent.DeadProcess());
             Assert.That(view.Last.Phase, Is.EqualTo(ChatTurnPhase.Idle));
             Assert.That(view.Last.Asks, Is.EqualTo(0));
-            Assert.That(ports.Calls, Is.EqualTo(new string[] { "lockReload", "undoStart", "unlockReload", "cancelAsks", "undoClose", "noteProcessExited", "finalizeAssistant", "resetTurn" }));
+            Assert.That(ports.Calls, Is.EqualTo(new string[] { "lockReload", "undoStart", "unlockReload", "cancelAsks",
+                "undoClose", "noteProcessExited", "finalizeAssistant", "resetTurn" }));
         }
 
         [Test]
@@ -132,7 +136,8 @@ namespace UnityMCP.Editor.Chat.Turn.Examples
             view.Send(ChatTurnIntent.Timeout());
             Assert.That(view.Last.Phase, Is.EqualTo(ChatTurnPhase.Idle));
             Assert.That(view.Last.Asks, Is.EqualTo(0));
-            Assert.That(ports.Calls, Is.EqualTo(new string[] { "lockReload", "undoStart", "unlockReload", "cancelAsks", "undoClose", "noteTimedOut", "finalizeAssistant", "resetTurn" }));
+            Assert.That(ports.Calls, Is.EqualTo(new string[] { "lockReload", "undoStart", "unlockReload", "cancelAsks",
+                "undoClose", "noteTimedOut", "finalizeAssistant", "resetTurn" }));
         }
 
         [Test]
@@ -146,7 +151,8 @@ namespace UnityMCP.Editor.Chat.Turn.Examples
             view.Send(ChatTurnIntent.Cancel());
             Assert.That(view.Last.Phase, Is.EqualTo(ChatTurnPhase.Idle));
             Assert.That(view.Last.Asks, Is.EqualTo(0));
-            Assert.That(ports.Calls, Is.EqualTo(new string[] { "lockReload", "undoStart", "unlockReload", "cancelAsks", "undoClose", "finalizeAssistant", "restartBackend", "resetTurn" }));
+            Assert.That(ports.Calls, Is.EqualTo(new string[] { "lockReload", "undoStart", "unlockReload", "cancelAsks",
+                "undoClose", "finalizeAssistant", "restartBackend", "resetTurn" }));
         }
 
         [Test]
@@ -160,7 +166,8 @@ namespace UnityMCP.Editor.Chat.Turn.Examples
             view.Send(ChatTurnIntent.Abort());
             Assert.That(view.Last.Phase, Is.EqualTo(ChatTurnPhase.Idle));
             Assert.That(view.Last.Asks, Is.EqualTo(0));
-            Assert.That(ports.Calls, Is.EqualTo(new string[] { "lockReload", "undoStart", "unlockReload", "cancelAsks", "undoClose", "finalizeAssistant", "resetTurn" }));
+            Assert.That(ports.Calls, Is.EqualTo(new string[] { "lockReload", "undoStart", "unlockReload", "cancelAsks",
+                "undoClose", "finalizeAssistant", "resetTurn" }));
         }
 
         [Test]
@@ -174,7 +181,8 @@ namespace UnityMCP.Editor.Chat.Turn.Examples
             view.Send(ChatTurnIntent.ResetSession());
             Assert.That(view.Last.Phase, Is.EqualTo(ChatTurnPhase.Idle));
             Assert.That(view.Last.Asks, Is.EqualTo(0));
-            Assert.That(ports.Calls, Is.EqualTo(new string[] { "lockReload", "undoStart", "unlockReload", "cancelAsks", "undoClose", "finalizeAssistant", "resetTurn" }));
+            Assert.That(ports.Calls, Is.EqualTo(new string[] { "lockReload", "undoStart", "unlockReload", "cancelAsks",
+                "undoClose", "finalizeAssistant", "resetTurn" }));
         }
 
         [Test]
@@ -188,7 +196,8 @@ namespace UnityMCP.Editor.Chat.Turn.Examples
             view.Send(ChatTurnIntent.Disable());
             Assert.That(view.Last.Phase, Is.EqualTo(ChatTurnPhase.Idle));
             Assert.That(view.Last.Asks, Is.EqualTo(0));
-            Assert.That(ports.Calls, Is.EqualTo(new string[] { "lockReload", "undoStart", "unlockReload", "cancelAsks", "undoClose", "finalizeAssistant", "resetTurn" }));
+            Assert.That(ports.Calls, Is.EqualTo(new string[] { "lockReload", "undoStart", "unlockReload", "cancelAsks",
+                "undoClose", "finalizeAssistant", "resetTurn" }));
         }
 
         [Test]
@@ -227,7 +236,8 @@ namespace UnityMCP.Editor.Chat.Turn.Examples
             view.Send(ChatTurnIntent.Fail());
             view.Send(ChatTurnIntent.Timeout());
             Assert.That(view.Last.Phase, Is.EqualTo(ChatTurnPhase.Idle));
-            Assert.That(ports.Calls, Is.EqualTo(new string[] { "lockReload", "undoStart", "unlockReload", "cancelAsks", "undoClose", "finalizeAssistant", "restartBackend", "resetTurn" }));
+            Assert.That(ports.Calls, Is.EqualTo(new string[] { "lockReload", "undoStart", "unlockReload", "cancelAsks",
+                "undoClose", "finalizeAssistant", "restartBackend", "resetTurn" }));
         }
 
         [Test]
@@ -294,7 +304,11 @@ namespace UnityMCP.Editor.Chat.Turn.Examples
             view.Send(ChatTurnIntent.TurnDone());
             view.Send(ChatTurnIntent.Send());
             view.Send(ChatTurnIntent.TurnDone());
-            Assert.That(ports.Calls, Is.EqualTo(new string[] { "lockReload", "undoStart", "unlockReload", "cancelAsks", "undoClose", "syncAssets", "refreshResolver", "finalizeAssistant", "afterAnswer", "restoreButton", "offerApprove", "resetTurn", "lockReload", "undoStart", "unlockReload", "cancelAsks", "undoClose", "syncAssets", "refreshResolver", "finalizeAssistant", "afterAnswer", "restoreButton", "offerApprove", "resetTurn" }));
+            Assert.That(ports.Calls, Is.EqualTo(new string[] { "lockReload", "undoStart", "unlockReload", "cancelAsks",
+                "undoClose", "syncAssets", "refreshResolver", "finalizeAssistant", "afterAnswer", "restoreButton",
+                "offerApprove", "resetTurn", "lockReload", "undoStart", "unlockReload", "cancelAsks", "undoClose",
+                "syncAssets", "refreshResolver", "finalizeAssistant", "afterAnswer", "restoreButton", "offerApprove",
+                "resetTurn" }));
         }
 
         [Test]
@@ -357,7 +371,8 @@ namespace UnityMCP.Editor.Chat.Turn.Examples
             view.SendStale(ChatTurnIntent.Abort());
             view.SendStale(ChatTurnIntent.ResetSession());
             view.SendStale(ChatTurnIntent.Disable());
-            Assert.That(new object[] { view.Active, view.Renders.Count, ports.Calls.Count }, Is.EqualTo(new object[] { 0, 1, 0 }));
+            Assert.That(new object[] { view.Active, view.Renders.Count, ports.Calls.Count }, Is.EqualTo(new object[] {
+                0, 1, 0 }));
         }
     }
 }

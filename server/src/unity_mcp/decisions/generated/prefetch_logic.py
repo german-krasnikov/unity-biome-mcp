@@ -1,5 +1,5 @@
 # Generated from dsl/decisions/prefetch.logic
-# source-sha256=672d461fcb56521f39f1cb031bdb238cfd5ed3155866567b278cd7b7c9b30f4f
+# source-sha256=c28858b91bcf1df6993c0f86cb533022369530faef1493dbfd2d32493edd1ac1
 # Edit the source, then run biome generate.
 
 from __future__ import annotations

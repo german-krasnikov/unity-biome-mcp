@@ -9,10 +9,16 @@ DECISION budgetRoute DEFAULT ok
   disabled AT 10 WHEN budget.disabled -> ok_disabled
   lowHitRate AT 20 WHEN NOT budget.hitOk AND budget.priority != critical -> low_hit_rate
   dayCap AT 30 WHEN budget.dayCapExceeded -> day_cap_exceeded
-  criticalAt95 AT 40 WHEN budget.sessionPct >= 0.95 AND budget.priority == critical -> critical_at_95
+  criticalAt95 AT 40
+    WHEN budget.sessionPct >= 0.95 AND budget.priority == critical
+    -> critical_at_95
   skipAt95 AT 41 WHEN budget.sessionPct >= 0.95 -> budget_95_skipped
   lowAt80 AT 50 WHEN budget.sessionPct >= 0.80 AND budget.priority == low -> budget_80_low_skipped
-  lowAt50 AT 60 WHEN budget.sessionPct >= 0.50 AND budget.priority == low AND budget.feature IN {"watchdog", "summarize"} -> budget_50_low_skipped
+  lowAt50 AT 60
+    WHEN budget.sessionPct >= 0.50
+    AND budget.priority == low
+    AND budget.feature IN {"watchdog", "summarize"}
+    -> budget_50_low_skipped
 END
 
 DECISION budgetRun DEFAULT false

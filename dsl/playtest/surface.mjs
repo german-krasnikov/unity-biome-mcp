@@ -45,7 +45,7 @@ export const rule = u => {
  */
 export async function load(toolchain = process.env.BIOME_DSL_ROOT && resolve(process.env.BIOME_DSL_ROOT, 'implementations/typescript')) {
   if (!toolchain) throw new Error('set BIOME_DSL_ROOT to the biome-dsl checkout named by TOOLCHAIN in dsl/biome.project');
-  const { readSurface, surfaceDefs } = await import(pathToFileURL(resolve(toolchain, 'packages/biome/src/support/surface-host.mjs')).href);
+  const { readSurface, surfaceDefs } = await import(pathToFileURL(resolve(toolchain, 'packages/biome/src/bin.mjs')).href + '?lib');
   const { surface, constructs, path } = surfaceDefs('playtest', dirs);
   const forms = surface.constructs.map(name => constructs.find(c => c.name === name)), bad = forms.find(f => (f.pattern ?? f.head)[0]?.k !== 'lit');
   if (bad) throw new Error(`${path}: ${bad.name} does not start with a word`);

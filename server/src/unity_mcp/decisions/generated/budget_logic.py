@@ -1,5 +1,5 @@
 # Generated from dsl/decisions/budget.logic
-# source-sha256=fcb7a667d8d4785a5293c639a86bb785a0c9cfa4501b21dfa4b09ce781c95067
+# source-sha256=ae6447455412dd69f85701167c8344e12a8df4278a7a6c400d7069ec4cc18f13
 # Edit the source, then run biome generate.
 
 from __future__ import annotations

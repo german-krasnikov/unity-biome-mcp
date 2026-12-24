@@ -8,7 +8,9 @@ namespace UnityMCP.Editor.Chat.Turn
 {
     public sealed class ChatTurnLogicDecisions : IChatTurnDecisions
     {
-        public bool CanSend(ChatTurnCanSendInput input) => UnityMCP.Editor.Chat.Turn.Policy.CanSend(new UnityMCP.Editor.Chat.Turn.Policy.CanSendInput(ChatTurnPhase: ChatTurnPhaseText.Of(input.Phase)));
-        public bool Active(ChatTurnActiveInput input) => UnityMCP.Editor.Chat.Turn.Policy.Active(new UnityMCP.Editor.Chat.Turn.Policy.ActiveInput(ChatTurnPhase: ChatTurnPhaseText.Of(input.Phase)));
+        public bool CanSend(ChatTurnCanSendInput input) => UnityMCP.Editor.Chat.Turn.Policy.CanSend(new
+            UnityMCP.Editor.Chat.Turn.Policy.CanSendInput(ChatTurnPhase: ChatTurnPhaseText.Of(input.Phase)));
+        public bool Active(ChatTurnActiveInput input) => UnityMCP.Editor.Chat.Turn.Policy.Active(new
+            UnityMCP.Editor.Chat.Turn.Policy.ActiveInput(ChatTurnPhase: ChatTurnPhaseText.Of(input.Phase)));
     }
 }

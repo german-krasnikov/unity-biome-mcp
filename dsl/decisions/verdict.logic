@@ -6,7 +6,11 @@ DECISION passes DEFAULT false
   textNoHeader AT 20 WHEN report.format == text AND text.header == none -> false
   textNoAssertions AT 21 WHEN report.format == text AND text.total == 0 -> false
   textPartial AT 22 WHEN report.format == text AND text.passed != text.total -> false
-  textFailureMarker AT 23 WHEN report.format == text AND report.plane == server AND (text.hasFail OR text.hasError OR text.hasConsoleErr OR text.hasBlocked OR text.hasTimeout) -> false
+  textFailureMarker AT 23
+    WHEN report.format == text
+    AND report.plane == server
+    AND (text.hasFail OR text.hasError OR text.hasConsoleErr OR text.hasBlocked OR text.hasTimeout)
+    -> false
   textPass AT 24 WHEN report.format == text -> true
   ledgerTeardown AT 30 WHEN NOT ledger.teardownOk -> false
   ledgerAggregate AT 31 WHEN NOT ledger.hasFailed OR ledger.failed != 0 -> false
