@@ -1,5 +1,5 @@
 """scripts/dsl.sh `check`: the TOOLCHAIN pin guard must fail the build when the
-pinned commit does not match the biome-dsl checkout's actual HEAD. Before this
+tool in the biome-dsl checkout is not the tool of the pinned commit. Before this
 guard, scripts/dsl.sh relied on the Node side printing a non-fatal
 TOOLCHAIN_PIN_STALE warning and exiting 0 -- the bug this guards against
 (dsl/biome.project pinned a sha that does not exist in the checkout at all).
@@ -10,8 +10,8 @@ shim holding only `dirname`, `grep` and `git` (what the guard itself needs),
 so a call that reaches past the guard to `node ...` fails deterministically
 with "command not found" regardless of what is installed on the host. That
 failure is the proof the guard let the call through rather than blocking it
-for the pin: it is how a matching-pin run is told apart from a
-mismatching-pin run without actually running Node.
+for the pin: it is how an accepted pin is told apart from a
+refused one without actually running Node.
 """
 import os
 import shutil
@@ -78,7 +78,7 @@ def _run_check(work: Path, biome_dsl_root: Path, path_env: str) -> subprocess.Co
     )
 
 
-def test_check_fails_at_the_guard_when_the_pin_does_not_match_the_checkout_head(tmp_path):
+def test_check_fails_at_the_guard_when_the_pin_is_not_a_commit_of_the_checkout(tmp_path):
     toolchain_root = tmp_path / "toolchain"
     _make_toolchain_checkout(toolchain_root)
     mismatched_pin = "f" * TOOLCHAIN_SHA_LENGTH
