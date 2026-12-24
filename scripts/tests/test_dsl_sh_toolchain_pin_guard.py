@@ -147,3 +147,67 @@ def test_check_passes_the_guard_and_reaches_node_when_the_pin_matches_the_checko
         "guard blocked a matching pin:\n" + result.stderr
     )
     assert "command not found" in result.stderr, result.stderr
+
+
+TOOL_FILE = "implementations/typescript/packages/biome/src/bin.mjs"
+
+
+def _commit_file(checkout: Path, path: str) -> str:
+    (checkout / path).parent.mkdir(parents=True, exist_ok=True)
+    (checkout / path).write_text(f"{path}\n", encoding="utf-8")
+    _git(checkout, "add", "--all")
+    _git(checkout, "-c", "user.name=t", "-c", "user.email=t@t", "commit", "--quiet", "-m", path)
+    return _git(checkout, "rev-parse", "HEAD").stdout.strip()
+
+
+def _pinned_tool(tmp_path: Path) -> tuple[Path, str, Path, str]:
+    """A checkout holding one tool file, a work tree pinned to it, and the PATH without node."""
+    toolchain_root = tmp_path / "toolchain"
+    _make_toolchain_checkout(toolchain_root)
+    pin = _commit_file(toolchain_root, TOOL_FILE)
+    return toolchain_root, pin, _make_work_tree(tmp_path / "work", pin), _shim_path_without_node(tmp_path / "shim")
+
+
+def test_check_passes_the_guard_after_a_commit_that_touches_only_a_document(tmp_path):
+    toolchain_root, _, work, shim = _pinned_tool(tmp_path)
+    _commit_file(toolchain_root, "docs/note.md")
+
+    result = _run_check(work, toolchain_root, shim)
+
+    assert "TOOLCHAIN_PIN_MISMATCH" not in result.stderr, result.stderr
+    assert "command not found" in result.stderr, result.stderr
+
+
+@pytest.mark.parametrize(
+    "change",
+    [
+        pytest.param(lambda root: (root / TOOL_FILE).write_text("changed\n", encoding="utf-8"), id="changed"),
+        pytest.param(lambda root: (root / TOOL_FILE).with_name("new.mjs").write_text("new\n", encoding="utf-8"), id="untracked"),
+        pytest.param(lambda root: (root / TOOL_FILE).unlink(), id="deleted"),
+        pytest.param(lambda root: _commit_file(root, "implementations/typescript/scripts/architecture.layers"),
+                     id="committed_outside_packages"),
+    ],
+)
+def test_check_fails_at_the_guard_when_a_tool_file_differs_from_the_pin(tmp_path, change):
+    toolchain_root, pin, work, shim = _pinned_tool(tmp_path)
+    change(toolchain_root)
+    head = _git(toolchain_root, "rev-parse", "HEAD").stdout.strip()
+
+    result = _run_check(work, toolchain_root, shim)
+
+    assert result.returncode != 0
+    assert "TOOLCHAIN_PIN_MISMATCH" in result.stderr, result.stderr
+    assert pin in result.stderr and head in result.stderr, result.stderr
+    assert "implementations/typescript/" in result.stderr, result.stderr
+    assert "command not found" not in result.stderr, result.stderr
+
+
+def test_check_fails_at_the_guard_when_git_cannot_compare(tmp_path):
+    toolchain_root, pin, work, shim = _pinned_tool(tmp_path)
+    (toolchain_root / ".git" / "index").write_bytes(b"broken")
+
+    result = _run_check(work, toolchain_root, shim)
+
+    assert result.returncode != 0
+    assert "TOOLCHAIN_PIN_MISMATCH" in result.stderr and pin in result.stderr, result.stderr
+    assert "command not found" not in result.stderr, result.stderr
