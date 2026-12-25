@@ -198,7 +198,7 @@ Read [CONTRIBUTING.md](CONTRIBUTING.md) before you open a pull request. For a sm
 | [biome-html](https://github.com/german-krasnikov/biome-html) | Play the browser games built with these engines |
 | [biome-godot-mcp](https://github.com/german-krasnikov/biome-godot-mcp) | Inspect and edit an open Godot .NET scene from a terminal |
 | [biome-unreal-mcp](https://github.com/german-krasnikov/biome-unreal-mcp) | Experimental Unreal Engine 5 editor bridge |
-| [biome-unity-spark-mcp](https://github.com/german-krasnikov/biome-unity-spark-mcp) | Read Unity Spark projects through Chrome |
+| [biome-unity-spark-mcp](https://github.com/german-krasnikov/biome-unity-spark-mcp) | Experimental: let an AI client take screenshots of a Unity Spark tab |
 | [playworks-biome-mcp](https://github.com/german-krasnikov/playworks-biome-mcp) | Debug Luna playable-ad builds in Chrome |
 
 ## License
