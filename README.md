@@ -196,7 +196,7 @@ Read [CONTRIBUTING.md](CONTRIBUTING.md) before you open a pull request. For a sm
 | Repository | What it does |
 |---|---|
 | [biome-html](https://github.com/german-krasnikov/biome-html) | Play the browser games built with these engines |
-| [biome-godot-mcp](https://github.com/german-krasnikov/biome-godot-mcp) | Inspect and edit an open Godot .NET scene from a terminal |
+| [biome-godot-mcp](https://github.com/german-krasnikov/biome-godot-mcp) | Read and edit an open Godot .NET scene from an AI client or a terminal |
 | [biome-unreal-mcp](https://github.com/german-krasnikov/biome-unreal-mcp) | Experimental Unreal Engine 5 editor bridge |
 | [playworks-biome-mcp](https://github.com/german-krasnikov/playworks-biome-mcp) | Debug Luna playable-ad builds in Chrome |
 
