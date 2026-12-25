@@ -7,7 +7,7 @@
       "failed": 0,
       "skipped": 191,
       "total": 9694,
-      "duration": 142.493843
+      "duration": 138.454142
     },
     {
       "name": "C# EditMode (Windows)",
@@ -16,7 +16,7 @@
       "failed": 0,
       "skipped": 305,
       "total": 9694,
-      "duration": 202.334247
+      "duration": 153.443967
     },
     {
       "name": "C# EditMode (macOS)",
@@ -25,7 +25,7 @@
       "failed": 0,
       "skipped": 191,
       "total": 9694,
-      "duration": 189.907426
+      "duration": 183.706387
     }
   ]
 }
