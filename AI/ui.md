@@ -9,7 +9,7 @@ exact MCP argument schemas are generated in `docs/tools-schema/index.md`.
 | Stack | Public tools | Primary implementation |
 |---|---|---|
 | uGUI | `create_ui`, `set_rect`, `lint_ugui`, `ui_intent` | `server/src/unity_mcp/tools/ui.py`, `ui_intent_tool.py`, `unity-plugin/Editor/UIHelper.cs` |
-| UI Toolkit | `inspect_uitk`, `lint_uitk`, `uitk_element`, `attach_uitk`, `uitk_file`, `uitk_intent` | `server/src/unity_mcp/tools/uitk.py`, `uitk_intent_tool.py`, `unity-plugin/Editor/UIHelper.UIToolkit.cs` |
+| UI Toolkit | `inspect_uitk`, `lint_uitk`, `uitk_element`, `attach_uitk`, `uitk_file`, `uitk_intent` | `server/src/unity_mcp/tools/uitk.py`, `uitk_intent_tool.py`, `unity-plugin/Editor/UIHelper.UIToolkit.cs`, `UIPanelHost.cs`, `UIFileHelper*.cs` |
 
 Event inspection and persistent-listener mutation are owned by the component
 tools (`list_events`, `wire_event`, and `unwire_event`), not by either UI module.
@@ -52,7 +52,8 @@ does not repair the scene.
 Converts either a deterministic template or a sampled natural-language result
 into the indent-based uGUI DSL, then compiles the DSL to public batch commands.
 Templates (`hud`, `menu`, `dialog`, and `grid`) bypass sampling. `dry_run=True`
-returns the generated batch DSL without applying it.
+returns the generated batch DSL without applying it. The indent parser uses
+two-space depth and resolves a parent as the last node at the preceding depth.
 
 The builder deliberately emits ordinary `create_ui`, `set_rect`,
 `manage_component`, and `set_component_property` calls. Keep those public contracts in
@@ -123,12 +124,9 @@ it is not a durable version-control mechanism.
 - Asset assignment is all-or-nothing: invalid supplied assets do not leave a
   partially configured component.
 
-**Unity 6.4+ PanelRenderer:** On Unity 6000.4 and later, the handler may add a
-`PanelRenderer` component instead of `UIDocument` depending on the target
-GameObject configuration. This detail is transparent to the user — the tool
-succeeds when a compatible UI host is present. The actual component type is
-determined at runtime by `UIPanelHost.CreateHost()` based on the active Unity
-version.
+**Unity 6.5+ PanelRenderer:** when compiled for Unity 6000.5 or newer,
+`UIPanelHost.CreateHost()` adds a `PanelRenderer` instead of a `UIDocument`.
+`sort_order` is then ignored with a warning; set `PanelSettings.sortingOrder`.
 
 ### `uitk_intent`
 
@@ -150,6 +148,9 @@ Deterministic templates are `hud`, `menu`, `dialog`, `settings`, and
 profile generates an intermediate `=TREE=` / `=STYLE=` DSL. The tool validates
 unsupported USS features and retries sampling once.
 
+Sampled generation needs `UNITY_MCP_VISUAL_VERIFY=1`; templates do not (the same
+holds for `ui_intent`).
+
 For a mutating call, the operation order is USS creation, UXML creation, then
 optional attachment. These are separate operations, not a transaction. An
 error report names the completed operations and files already processed; it
@@ -157,7 +158,7 @@ does not claim rollback. `dry_run=True` writes and attaches nothing.
 
 ## Playtest addressing
 
-The playtest DSL can address a `UIDocument` (or `PanelRenderer` on Unity 6.4+)
+The playtest DSL can address a `UIDocument` (or `PanelRenderer` on Unity 6.5+)
 and then an element and field with the normal pipe syntax:
 
 ```text
@@ -172,7 +173,7 @@ The parser normalizes both `|PanelRenderer|` and `|UI|` tokens to the internal
 either component type consistently:
 
 ```text
-# Both work on Unity 6.4+:
+# Both work on Unity 6.5+:
 CLICK /UIRoot|PanelRenderer|start-button
 CLICK /UIRoot|UI|settings-button
 # Normalized to UIDocument internally:
@@ -186,7 +187,7 @@ must not introduce a second path grammar.
 ## Tests
 
 - Python: `server/tests/tools/test_uitk.py`, `test_uitk_element.py`,
-  `test_uitk_file_tool.py`, `test_uitk_intent.py`, and the uGUI server tests.
+  `test_uitk_file_tool.py`, `server/tests/llm/test_uitk_intent.py`, and the uGUI server tests.
 - C#: `unity-plugin/Editor/Tests/UIToolkit/` and the UI helper fixtures under
   `unity-plugin/Editor/Tests/`.
 - Repository test policy: `AI/testing.md`.
@@ -199,7 +200,7 @@ before adding a window-local abstraction. Static presentation belongs in USS;
 inline styles are reserved for runtime-derived values.
 
 The canonical implementation rules are in `AI/ui-style.md`. `AI/animation.md`
-and `AI/particles.md` describe the shared motion primitives.
+describes the shared motion and particle primitives.
 
 ## Related
 

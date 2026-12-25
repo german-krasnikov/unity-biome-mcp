@@ -79,6 +79,15 @@ not by weakening the router.
 The Animator DSL supports four records:
 
 ```text
+PARAM <name> <type> <default>    (types: float|int|bool|trigger)
+STATE <name> <clip.anim>
+DEFAULT <state>
+TRANS <src> -> <dst> dur=<float> [if <Param><op><value>]
+```
+
+Example:
+
+```text
 PARAM Speed float 0
 STATE Idle Idle.anim
 STATE Walk Walk.anim
@@ -111,32 +120,17 @@ MODULE colorOverLifetime ENABLED
 GRADIENT color = #FF8800@0;#FF2200@1
 ```
 
-The builder emits `particle action=set` commands. Gradient output also enables
+`SET` writes the `main` module only, and the target must already have a
+ParticleSystem. The builder emits `particle action=set` commands. Gradient output also enables
 the `colorOverLifetime` module. Parser extensions need matching validation and
 particle-handler tests; unrecognized lines must not become arbitrary commands.
 
-## `ui_intent`
+## `ui_intent` and `uitk_intent`
 
-`ui_intent(intent, parent=None, template=None, dry_run=False)` owns uGUI Canvas
-generation. Templates `hud`, `menu`, `dialog`, and `grid` bypass sampling.
-Sampled and template DSL compile to `create_ui`, `set_rect`,
-`manage_component`, and `set_component_property` batch commands.
-
-The indent parser uses two-space depth and resolves parent names from the last
-node at the preceding depth. Changes to node naming/path construction require
-tests for nested and duplicate-name cases.
-
-## `uitk_intent`
-
-`uitk_intent(intent, name, path="Assets/UI", attach_to=None, template=None,
-dry_run=False)` owns UI Toolkit file generation. Templates `hud`, `menu`,
-`dialog`, `settings`, and `editor_window` bypass sampling.
-
-The intermediate format has `=TREE=` and `=STYLE=` sections. USS validation
-rejects unsupported web-CSS constructs. A sampled validation failure triggers
-one retry. A mutating call creates USS first, UXML second, and optionally calls
-`attach_uitk`; completed files are reported but are not rolled back after a
-later failure. See `AI/ui.md` for the exact file/attachment contract.
+`ui_intent(intent, parent=None, template=None, dry_run=False)` generates a uGUI
+Canvas hierarchy. `uitk_intent(intent, name, path="Assets/UI", attach_to=None,
+template=None, dry_run=False)` writes UI Toolkit files. Templates, DSL shape and
+the non-transactional file order are described in [`ui.md`](ui.md).
 
 ## Budget and Profiles
 

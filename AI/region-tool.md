@@ -33,7 +33,7 @@ internal interface IDrawingMode
     IReadOnlyList<Vector2> PreviewVertices { get; }
     bool IsComplete { get; }
     bool IsActive { get; }
-    Polygon2D? Finalize();
+    Polygon2D? Build();
     void Reset();
     bool CanConfirm { get; }
     void ConfirmPending();
@@ -90,9 +90,11 @@ SnapshotVersion, CreatedTicks
 AnnotationType, Label, LengthOrDistance, Direction
 ```
 
-`ObjectPaths` and `ObjectIds` are parallel and capped at 50; `TotalCount` is the
-pre-cap count. `CreatedTicks` is Unix time in seconds. There is no
-`ModifiedTicks` field and no separate `VerticesX`/`VerticesZ` arrays.
+`ObjectPaths` and `ObjectIds` are parallel and capped at 50. `SceneRegionTool`
+queries at most 50 objects before it builds the snapshot, so for drawn regions
+`TotalCount` is at most 50 and `Truncated` stays false. `CreatedTicks` is Unix time
+in seconds. There is no `ModifiedTicks` field and no separate
+`VerticesX`/`VerticesZ` arrays.
 
 ## Spatial Query Contract
 
@@ -146,28 +148,18 @@ There is no closing `[/region]` tag. A click frames the region; the provider
 formats stored region or annotation context for the model. Missing IDs remain
 representable so reload and stale-reference behavior can be diagnosed.
 
+The model payload of a region carries area, center, bounds, object count, scene,
+a `STALE` flag, and object paths up to the `RegionMaxObjects` editor preference
+(default 10); depth `full` adds all stored paths and the polygon. The chip menu offers Frame
+Region, Copy Object Paths, and Remove Region. Committed regions and annotations are
+added to the chat input automatically unless the auto-add preference is off.
+
+`PolygonDetailLevel` (Minimal, Normal, Detailed, Full) sets the simplification
+epsilon and the circle vertex count.
+
 `SceneRegionTool.OnRegionCommitted` and
 `SceneAnnotationTool.OnAnnotationCommitted` pass `(id, shortLabel)` to the chat
 window. Event handlers must be detached during window/test cleanup.
-
-## Playtest Preamble
-
-`GdSnapshotSerializer` converts stored geometry to `VAL` lines:
-
-| Snapshot type | Output |
-|---|---|
-| `region` or `point` | one value at the center |
-| `polyline` | one value per vertex with `_0`, `_1`, ... suffixes |
-| `measurement` | `_start` and `_end` values |
-
-```text
-VAL $spawn_zone 5.00,0.00,3.00
-VAL $patrol_0 1.00,0.00,0.00
-VAL $patrol_1 10.00,0.00,0.00
-```
-
-Labels are lowercase, spaces become underscores, and other non-ASCII-letter or
-non-digit characters are stripped. An empty label falls back to `gd_<id>`.
 
 ## Primary Files
 
@@ -177,7 +169,6 @@ non-digit characters are stripped. An empty label falls back to `gd_<id>`.
 - `unity-plugin/Editor/RegionTool/RegionSnapshot.cs`
 - `unity-plugin/Editor/RegionTool/Polygon2D.cs`
 - `unity-plugin/Editor/RegionTool/SceneRegionQuery.cs`
-- `unity-plugin/Editor/RegionTool/GdSnapshotSerializer.cs`
 - `unity-plugin/Editor/Chat/CLI/RegionChipProvider.cs`
 - `server/src/unity_mcp/tools/spatial.py`
 

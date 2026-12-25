@@ -4,8 +4,9 @@
 
 An optional Editor window that brings agentic chat directly into Unity. A single C# `RelayBackend` talks to the Python `chat_relay.py` sidecar, which owns the selected local CLI process and reuses the existing MCP tools.
 
-**Isolation:** Chat is split into `UnityMCP.Editor.Chat.CLI` and
-`UnityMCP.Editor.Chat.View`. Both reference Core; Core does not reference Chat.
+**Isolation:** Chat is split into `UnityMCP.Editor.Chat.Parsers`,
+`UnityMCP.Editor.Chat.CLI` and `UnityMCP.Editor.Chat.View`. CLI and View reference
+Core; Core does not reference Chat.
 
 ## Architecture
 
@@ -35,8 +36,8 @@ process logic to the Unity window or create another C# backend implementation.
 ### Module Isolation
 
 **C# asmdefs:**
-- `UnityMCP.Editor.Chat.CLI` references Core, Parsers, and the Wizard assembly.
-- `UnityMCP.Editor.Chat.View` references Core, Parsers, and Chat.CLI.
+- `UnityMCP.Editor.Chat.CLI` references Core, Core.Scene, Primitives, Parsers, Playtest, and the Wizard assembly.
+- `UnityMCP.Editor.Chat.View` references Core, Core.Scene, Primitives, Parsers, and Chat.CLI.
 - Both are Editor-only and `autoReferenced=false`.
 
 **InternalsVisibleTo:**
@@ -47,11 +48,10 @@ process logic to the Unity window or create another C# backend implementation.
 - Core invokes `ChatSettingsHook.OnBuildConnection` when building Chat Settings.
 - `ChatSettingsSection` subscribes and contributes the settings controls.
 - Preserves one-way dependency: core does not know Chat exists
-- Removed the GUI code for Chat settings completely in core for clarity
 
 ## Multi-Backend Architecture
 
-`RelayBackend` is the only C# chat backend implementation. `BackendRegistry` selects a backend ID and configuration, while Python `BackendDef` implementations own binary resolution, arguments, environment, resume behavior, and output format. `stream_transform.py` normalizes backend output to the relay pipe protocol before C# converts it to `ChatEvent` values.
+`RelayBackend` is the only C# chat backend implementation. `BackendRegistry` selects a backend ID and configuration, while Python `BackendDef` implementations own binary resolution, arguments, environment, resume behavior, and output format. `stream_transform.py` normalizes backend output to pipe records, `chat_relay.py` turns each record into a JSON `AgentEvent`, and C# `AgentEventParser` maps it to `ChatEvent`.
 
 To add a backend, extend the Python backend registry and transformer coverage, then expose its configuration through the existing provider/registry UI. Do not reintroduce `CliBackendBase`, `ClaudeBackend`, `CodexAppServerBackend`, or backend-specific parsers in C#.
 
@@ -74,7 +74,7 @@ public interface IChatBackend
 
 **Implementation:** `RelayBackend`. Backend-specific lifecycle remains in the Python relay.
 
-`RelayEventParser` converts relay records into the `ChatEventKind` values defined
+`AgentEventParser` converts relay records into the `ChatEventKind` values defined
 in `Chat/CLI/ChatEvent.cs`. They cover streamed text, tool lifecycle, turn and
 session lifecycle, control requests, errors, reasoning, plans, and capability
 updates. Treat that enum as the exhaustive event contract; consumers should not
@@ -92,33 +92,38 @@ region, and removes it from the registry. It deliberately returns `false` from
 scene component. Rendering and annotation modes belong to the Region Tool
 implementation; see [`region-tool.md`](region-tool.md).
 
-### Compile Auto-Fix Loop (F5, plugin 0.8.0)
+### Compile Auto-Fix Loop
 
 `CompileAutoFix.cs` automatically retries after edits fail to compile. Lifecycle:
 
-1. **On turn start:** Arm the retry loop (MAX_RETRIES = 3)
-2. **On each compile finish:** Check if retries remain
-3. **If compile succeeds:** Disarm immediately
-4. **If retries exhausted:** Show a cap chip; final compile absorbed silently (no error spam)
+1. **On send:** disarm the loop and reset the budget (`MaxRetries = 3`)
+2. **On turn done:** arm only if compile errors exist and this turn edited code
+3. **On compile finish:** a clean result disarms; errors start a new turn
+   ("Compile errors after your edit: … Fix them.") and use one retry
+4. **If retries exhausted:** the turn that still ends with errors shows the chip
+   `Auto-fix capped at 3 attempts.`
 
-**Provenance gating:** Only arms when the turn actually edited a `.cs` file (tracked by `_turnEditedCode` flag in MCPChatWindow.Drain.cs). Manual IDE edits never trigger auto-retries, preventing false positives.
+**Provenance gating:** arms only when the turn edited code: an `Edit`, `Write` or `MultiEdit` call, or a tool whose arguments contain a `.cs` path (`IsCodeEditingTool`; `_turnEditedCode` is set in `MCPChatWindow.EventHandlers.cs`). Manual IDE edits never trigger retries.
 
-### Editor State Snapshot Injection (F7, plugin 0.8.0)
+### Editor State Snapshot Injection
 
 `EditorStateSnapshot.cs` builds a lightweight context block for recovery after a
 domain reload:
 
 **Content:**
-- Active scene name
-- Compile status (OK, Compiling, Error)
-- Console error count
-- First 500 chars of scene hierarchy (with "…(truncated)" if longer)
+- `Scene:` the scene summary (`HierarchySerializer.SerializeSummary`), cut at 500 chars with `…(truncated)`
+- `Compile:` `clean`, or the compile error text
+- `Console:` the last 5 error log entries (omitted when there are none)
 
 **Injection:** During pending-turn recovery, `MCPChatWindow.Drain` prepends the
 fresh snapshot before resending and caches the exact payload through
 `SentTextCache`. Normal new turns do not receive this snapshot automatically.
 
-### Tool Ping on Call Complete (F29, plugin 0.8.0)
+**Play Mode debug context:** with active watches, a user send is prefixed with a
+`[debug] field=value` line (`MCPChatWindow.DebugContext.cs`); `(!)` marks a
+triggered watch.
+
+### Tool Ping on Call Complete
 
 `ToolPing.cs` flashes any GameObject a tool call touches. Behavior:
 
@@ -130,35 +135,31 @@ fresh snapshot before resending and caches the exact payload through
 
 **Graceful:** If path missing or unresolvable, no-op (no error shown). Fires exactly once per tool call. Immediate visual feedback for the user on which object was just mutated.
 
-### Plan/Act "Approve & Execute" Bridge (F11, plugin 0.10.0)
+### Plan/Act "Approve & Execute" Bridge
 
-After a Plan-mode (Ask) turn finishes, `MCPChatWindow.Drain.cs` injects a one-shot "Approve & Execute" button into the transcript via `ApproveButtonFactory`. Clicking it:
-1. Captures the current backend `SessionId`
-2. Flips the window to Agent mode
-3. Keeps Claude's active relay session when available and switches the UI to
-   Agent-mode approval behavior
-4. Auto-dispatches the prompt "Execute the plan above."
+After an Ask-mode turn that made tool calls, `MCPChatWindow.TurnPorts.cs` injects a one-shot "Approve & Execute" button through `ApproveButtonFactory`. Clicking it:
+1. Sends `set_mode agent` to the relay with the current `SessionId`; the relay restarts the CLI
+2. On success switches the window to Agent mode and dispatches "Execute the plan above."
+3. On failure shows "Mode switch failed" and sends nothing
 
-Files: `MCPChatWindow.Approve.cs` (event handler), `ApproveHelper.cs` (session management), `ApproveButtonFactory.cs` (button builder), `ChatTranscript.Append(VisualElement)` made internal.
+Files: `MCPChatWindow.Approve.cs` (event handler), `ApproveHelper.cs` (prompt and session gate), `ApproveButtonFactory.cs` (button builder).
 
-**Result:** Claude preserves the relay session across the planning-to-execution
-bridge. Per-turn backends can start Agent mode, but do not currently retain the
-selected resume ID through deferred startup.
+**Limits:** the button needs a tool call and a backend session ID. Through the relay only Claude reports one (its init event becomes `si|`; the ID in `d|` lines is dropped by `adapters/pipe_parser.py`), so the button appears for Claude only.
 
-### Slash-Command Templates (F12, plugin 0.10.0)
+### Slash-Command Templates
 
 Typing `/` in the composer opens a UIToolkit popup of 5 builtin templates: `/fix-compile`, `/add-component`, `/playtest`, `/inspect`, `/screenshot`. Selecting one resolves to plain composer text BEFORE send — a pure input transform with NO MCP coupling.
 
-Files: `SlashTemplate.cs` (`[Flags] ContextGather` enum + readonly struct), `SlashRegistry.cs` (Builtins/Match/Resolve), `SlashPopup.cs` (UIToolkit popup, MaxVisible=5), `MCPChatWindow.Slash.cs` (SetupSlash wires ChangeEvent + KeyDownEvent on parent `_inputArea` at TrickleDown).
+Files: `SlashTemplate.cs` (`[Flags] ContextGather` enum + readonly struct), `SlashRegistry.cs` (Builtins/Match/Resolve), `SlashPopup.cs` (UIToolkit popup), `MCPChatWindow.Slash.cs` (SetupSlash wires ChangeEvent + KeyDownEvent on parent `_inputArea` at TrickleDown).
 
 **Optional context-gather** (compile errors / selection / scene state / console) with graceful "(context unavailable)" fallback on throw. KeyDown handler on parent at TrickleDown ensures deterministic trickle-down order: Enter resolves template BEFORE `EnterKeySend` fires.
 
 **Result:** Common workflows start from one keystroke, and templates gather the
 requested context before the turn is sent.
 
-### Per-Turn Undo Rollback (F6, plugin 0.11.0)
+### Per-Turn Undo Rollback
 
-`TurnUndoTracker.cs` + `RestoreButton.cs` wrap each agent turn in a named Unity Undo group. An amber **Restore** button appears after each turn and reverts that turn's scene mutations in one click (native Unity Undo, scene-only). Only the last turn's button is active; older buttons disable when a new turn starts. Resumed-after-domain-reload turns also get a group.
+`TurnUndoTracker.cs` + `RestoreButton.cs` wrap each agent turn in a named Unity Undo group. An amber **Restore** button appears after each turn. It reverts the scene mutations of that turn and every later turn (native Unity Undo, scene-only). Domain reload and New Session clear the history and disable old buttons. Resumed-after-domain-reload turns also get a group.
 
 Files: `TurnUndoTracker.cs` (group lifecycle), `RestoreButton.cs` (button UI +
 revert logic), the `_undoTracker` field and call sites in `MCPChatWindow*.cs`,
@@ -166,11 +167,11 @@ and `.chat-btn--restore` in `MCPChatWindow.uss`.
 
 **Reusable Primitive:** Built on the public `UndoGroupHelper` core API (`OpenNamedGroup`, `CloseNamedGroup`, `RevertToBeforeGroup`, `CanRevert`). Batch Undo rollback reuses the same mechanism for Undo-recorded Unity changes.
 
-**Result:** Scene mutations made during the latest turn can be reverted through
-the same Undo primitive used by batch rollback. Filesystem and other non-Undo
-side effects are outside this guarantee.
+**Result:** Scene mutations from a chosen turn onward can be reverted through the
+same Undo primitive used by batch rollback. Filesystem and other non-Undo side
+effects are outside this guarantee.
 
-### Inactivity Watchdog for Reasoning Models (v0.30.5, v0.36.0 timeout messaging)
+### Inactivity Watchdog for Reasoning Models
 
 **MCPChatWindow.Drain.cs** now monitors event silence to handle Codex reasoning models (o3, o3-pro) that think silently for 2–5 minutes. **Implementation:**
 
@@ -185,28 +186,23 @@ tracked through `_lastToolName` in `MCPChatWindow.EventHandlers.cs` when a
 `ToolStart` event arrives. This identifies the operation that was in flight.
 The `timeout` exit writes the note before it resets the per-turn scratch (the `resetTurn` port is the last effect of every exit), so the hint is printed.
 
-**Dead-Process Guard (v0.36.0)** — If the backend is not running while a turn is open (checked in `DrainAndRender` when no event is buffered), the window dispatches the exit `dead`: `[Process exited]` is appended to the transcript, which is then finalized. Surfaces unexpected connection loss (vs. timeout) as distinct error. Like every exit it releases the reload lock and closes the undo group.
+**Dead-Process Guard** — If the backend is not running while a turn is open (checked in `DrainAndRender` when no event is buffered), the window dispatches the exit `dead`: `[Process exited]` is appended to the transcript, which is then finalized. Surfaces unexpected connection loss (vs. timeout) as distinct error. Like every exit it releases the reload lock and closes the undo group.
 
 **Why:** Event silence is not treated as an immediate process death. Relay heartbeat events reset the watchdog without rendering anything, while the configurable inactivity timeout handles a genuinely stalled turn.
 
-### Chat Context Resolution via Chips (F2, plugin 0.9.0)
+### Chat Context Resolution via Chips
 
-`ChipContextResolver.cs` resolves object-path chips to plain text at send-time. Three depth levels:
+`ChipContextResolver.cs` turns chips into bracket references such as
+`[hierarchy:/Enemies/Boss …]` at send time. Each chip kind has a depth in
+`ChipConfig`, editable under **Context Chips** in Chat Settings:
 
-1. **PathOnly** — just the path (e.g., `/Enemies/Boss`)
-2. **Summary** — path + top 3 non-Transform components (e.g., `/Enemies/Boss (Health, Animator, Collider)`)
-3. **Full** — path + all components with serialized state
+1. **none** — omit the chip
+2. **path** — the bracket reference only (default for hierarchy, script, scene, prefab, and asset chips)
+3. **summary** — reference plus `[Context: /path &ref (top 3 non-Transform components)]`
+4. **full** — reference plus all serialized components; above 2000 chars it falls back to summary
 
-**Resolution logic:**
-- **One chip** → Full depth (rich context for single object)
-- **Many chips** → Summary depth (token budget)
-- **Asset paths** → PathOnly (no components)
-- **Budget cap** (2000 chars) → if Full exceeds cap, fall back to Summary
-
-**Integration:** Wired into MCPChatWindow's send path via `OnSend` callback + `AttachScreenshot`. Before sending user message, `ChipContextResolver.ResolveAll()` translates each chip to plain text and inlines it. Reuses `SelectionSummary` + `ComponentSerializer` (DRY).
-
-**Result:** The first turn receives useful object context without an initial
-`get_component` round trip.
+Asset paths are never expanded. `MCPChatWindow.OnSend` calls
+`ChipTextInterleaver.ToLlmPayload`, which calls `ChipContextResolver.ResolveAllTyped`.
 
 ### Tool Card Rendering System
 
@@ -222,9 +218,8 @@ Stream-json output from backend CLIs emits raw JSON tool calls. Chat parses and 
 1. **CodeEditDiffRenderer** (Edit / Write / MultiEdit)
    - Inline diff per changed file (Myers algorithm with intra-line highlights)
    - Shows added/removed/modified code with unified diff coloring
-   - Click to navigate to file or view full diff
 
-2. **MutationDiffCard** (scene mutations: set_component_property, set_active, create_node, delete_node, manage_component, wire_event, etc.)
+2. **MutationDiffCard** (every tool with a `CARD` line in `dsl/tools.biome`: set_component_property, set_active, create_node, delete_node, rename_node, reparent_node, set_property_delta, manage_component, wire_event, execute_batch, apply_scene_change)
    - Object path → click to ping in Hierarchy
    - Before/after value (e.g., `health = 50 (was 100)`)
    - Summaries operations across multiple objects
@@ -232,22 +227,21 @@ Stream-json output from backend CLIs emits raw JSON tool calls. Chat parses and 
 3. **TaskChecklistCard** (TaskCreate / TaskUpdate)
    - Accumulated task list with checkbox per task
    - Task ID, subject, description, status (open/closed)
-   - Click to mark complete or reopen
 
 4. **AgentCard** (Agent tool delegation)
    - Subagent name, type, and task description
    - Shows whether invocation succeeded or failed
-   - Nested tool results from the delegated work
+   - A short result summary (up to 200 chars) when the backend returns one
 
 **Fallback Rendering:**
-Simple tool calls without a registered renderer display as humanized text via `ToolVerbMap.cs` (e.g., `🔧 Editing /Enemies/Boss (Health.value = 100)`).
+Tool calls without a registered renderer show a `⚙ <verb>` chip (`✕ <verb>` on error) with the verb from `ToolVerbMap.cs` and an args/result block built by `ToolDetailBuilder`. Other built-in renderers: `BashCard`, `ChangeSetCard`, `ComponentReadCard`, `HierarchyCard`, `ScreenshotCard`.
 
 **Extension:**
 Plugins register custom renderers via `ToolCardRendererRegistry.Register()` to handle domain-specific tools.
 
-### Model Thinking Blocks (v1.29.0)
+### Model Thinking Blocks
 
-When backends emit thinking blocks (e.g., Claude with `extended_thinking`), Chat captures and displays them as collapsed blocks with a live thinking timer:
+When backends emit thinking blocks (e.g., Claude with `extended_thinking`), Chat shows them as collapsed blocks. **Show reasoning blocks** in Chat Settings turns them off:
 
 **Python Side (stream_transform.py):**
 - Detects `content_block_type=thinking` events
@@ -262,7 +256,7 @@ When backends emit thinking blocks (e.g., Claude with `extended_thinking`), Chat
 
 **Feature:** Keeps chat concise by default while preserving reasoning visibility for debugging or inspection. Independent of tool invocation — thinking blocks are rendered separately from tool cards and the final response.
 
-### Tool Result Passthrough (v1.29.0)
+### Tool Result Passthrough
 
 Backends that return tool results (Claude via stdin streaming) now propagate them through Chat instead of losing them in the relay:
 
@@ -272,34 +266,34 @@ Backends that return tool results (Claude via stdin streaming) now propagate the
 - Emits `tr|<tool_use_id>|<ok>|<text>` pipe-protocol messages upon block completion
 
 **C# Side (ChatTranscript):**
-- Parses `tr|` events → creates `ToolResultBlock`
-- Renders as a labeled section under the corresponding tool call card
-- Shows result text (truncated to ~500 chars to avoid spam)
-- Color-coded: green for success, red for error
+- Receives the result as a `tool_result` `AgentEvent`
+- The card renderer or `ToolDetailBuilder` shows the text under the tool chip
+- The relay cuts result text at 2000 chars (`maxToolResultLen`)
+- Failed results get the `tool-detail-result--error` style
 
 **Availability:** The current transformers emit tool results for Claude, Codex,
-and OpenCode when their native event contains one. Other backends still render
-tool-call summaries even when their protocol exposes no result event. Keep this
-capability statement aligned with `server/src/unity_mcp/stream_transform.py`.
+and OpenCode when their native event contains one. Antigravity and Kimi output is
+forwarded as text only, so they show no tool chips. Keep this capability statement
+aligned with `server/src/unity_mcp/stream_transform.py`.
 
 ### Per-Backend Model Selector
 
 `MCPChatWindow.Selector.cs` builds the model selector from `ModelPresetDefaults`
 and optional `Library/MCP_ChatBackendConfig.json` overrides. Presets are keyed
 by `BackendKind` (Claude, Codex, Antigravity, Kimi, and OpenCode); every backend
-also accepts a custom model ID. `BackendConfigStore` persists the selected model
-per backend, and Python `BackendDef.build_args()` is the authority for forwarding
-that value to the corresponding CLI. Keep concrete model rosters in
-`ModelPresets.cs`, not in this document.
+also accepts a custom model ID. The dropdown choice is saved in `EditorPrefs`
+(`MCPChat.SelectedModel.<kind>`), and Python `BackendDef.build_args()` is the
+authority for forwarding that value to the corresponding CLI. Keep concrete model
+rosters in `ModelPresets.cs`, not in this document.
 
 ### Drag-Drop GameObjects / Assets
 
 - Drag a GameObject or asset into the chat input → creates a clickable "chip"
 - Chip text: stable hierarchy path (e.g., `/Player/Sword`)
-- Chip click: `PingObject(path)` + `SelectObject(path)` (Unity editor highlights the object)
+- Chip click: pings and selects a scene object
 - On scene change, chips invalidated (path refs are scene-relative)
 
-### Agent Mentions via @-Mentions (v1.29.0)
+### Agent Mentions via @-Mentions
 
 Users now delegate work to subagents by mentioning them in the chat input, instead of selecting from a footer dropdown:
 
@@ -310,33 +304,24 @@ Users now delegate work to subagents by mentioning them in the chat input, inste
 - System prompt injects instruction: `[agent:name]` syntax invokes the `Agent` tool with `subagent_type=name`
 
 **User Experience:**
-1. Type `@` in the chat input → mention popup shows available agents (name, type, description from `.md` header)
+1. Type `@` in the chat input → the mention popup lists scene objects, assets, recent items and agents (agent descriptions come from the `.md` header)
 2. Select an agent → inserts `[agent:agent-name]` as a chip in the message
 3. Message is sent with the mention
 4. Backend model reads the mention in the system prompt and decides whether to invoke `Agent` tool
-5. If mention was typed but Agent tool never called → warning chip shows "Agent @name was mentioned but not delegated"
+5. If an agent was mentioned but no `Agent` tool call followed, a chip shows `[Biome] @name was mentioned but no delegation occurred.`
 
 **Mention Sorting:** `MentionConfig` in `BackendConfigStore` controls sort order (Relevance, Name, Type, Recency) and popup size (3–20 rows, default 8).
 
-**Why Removed from Footer:** Agents are now treated as context (like object references) rather than a backend selection. Cleaner UI; agents can be mixed in the same request without switching a dropdown.
+Agents are context, like object references: several can be mentioned in one message.
 
-### Auto-Include Selection Context (F4, plugin 0.7.0)
+### Screenshot and Image Attach
 
-**SelectionSummary.cs** prepends the active GameObject's context to user messages. Format:
-
-```
-[Selection: /Path/To/GameObject (Component1, Component2, Component3)]
-
-<user message>
-```
-
-Extracts top 3 non-Transform components; deduped against existing object-chip references. Result: Claude always knows what you're editing without explicit mention. Deferred rendering; chip paths persisted but not repainted after domain reload (UX-only; turn executes with correct context).
-
-### Screenshot Attach
-
-- Capture button → `MultiViewCapture` (4-panel: Front, Left, Top, Isometric)
-- Attach screenshot to next user message
-- Sends as base64-encoded binary in the stdin JSON turn
+- **Snap** in the session menu (☰) calls `ScreenshotService.Capture()`: one 640×480 view (Scene view, or Game view in Play Mode)
+- The PNG is stored under `Library/MCPChat/Attachments/` and added to the input as an image chip
+- On send, image chips travel as base64 PNG blocks in the stdin JSON turn
+- Only stdin backends (Claude) receive the image; per-turn backends get the text of the turn
+- **Attach Image** in the session menu, paste, and drag-drop add images the same way
+- **Annotate** in the session menu captures a view and opens the annotation editor (`Chat/View/Annotation/`)
 
 ### Ask / Agent Mode Toggle
 
@@ -346,13 +331,32 @@ Two permission modes:
 
 The relay maps the selected mode to backend-specific CLI arguments. Users can toggle mode mid-conversation without adding backend-specific logic to the window.
 
-### Domain-Reload Safety & Turn Survival (F4, plugin 0.7.0)
+### Permission Cards
+
+In Ask mode a permission prompt shows a card (`ToolApprovalCard`) with a risk level
+from `RiskClassifier` and four answers: allow once, deny, allow for the session,
+always allow. `SessionAllowlist` keeps "always" choices in `EditorPrefs`;
+allowlisted tools are auto-approved.
+
+### Session Menu and Context Menus
+
+The footer **☰** menu has New Session, **Resume CLI Session...** (backends with a
+known session directory), **Browse Biome History...**, **→ CLI** (copy the resume
+command; enabled once the backend has reported a session ID, which only Claude does), **Attach Image**, and the toolbar actions registered as menu-only:
+**Snap**, **Annotate**, **Aliases**, **Composer**, and **Fix Errors** (groups console
+errors and sends a fix prompt). The footer also shows token totals and a
+context-window bar.
+
+Editor context menus under **🧬MCP** add objects, components, or fields to the
+chat (**Add to Chat**, **Add Field to Chat**) and copy a reference (**Copy Ref**).
+
+### Domain-Reload Safety & Turn Survival
 
 ### Reload Guard (ReloadGuard.cs)
 
-When a turn is in-flight, prevents domain reload from interrupting by calling `EditorBuildSettingsScenes.LockReloadAssemblies()`. Lifecycle:
+When a turn is in-flight, prevents domain reload from interrupting by calling `AssetDatabase.DisallowAutoRefresh()` and `EditorApplication.LockReloadAssemblies()`. Lifecycle:
 
-1. **On turn start:** Acquire lock via `LockReloadAssemblies()` (blocks Unity domain reload)
+1. **On turn start:** disallow auto refresh and lock assembly reload
 2. **Watchdog timer:** 120s countdown; if turn completes, unlock early. If timer fires, auto-unlock (fail-safe)
 3. **On turn done:** Release lock immediately via `UnlockReloadAssemblies()`
 
@@ -379,7 +383,7 @@ The order, for every exit: **resources** (unlock the reload, cancel the asks the
 
 `asks` counts the open questions of the turn (the `AskUser` events and the MCP `ask_user` calls); every exit sets it to 0 and the `cancelAsks` port cancels the `ask_user` calls the turn raised in `PendingAskRegistry` (`_turnAskIds`), so the next turn shows Stop and the caller is released at once. `OnDisable` still cancels every ask of the window.
 
-To change what an exit does: edit `chatturn.examples` (the requirement; a change of it is its own commit, with the reason) and `chatturn.feature` (a new effect is a PORT line, an `ON` line at its place and a body in `TurnPorts.cs`), `scripts/dsl.sh generate`, then `scripts/dsl.sh check` and `dotnet test unity-plugin/Tests~/ChatTurn/ChatTurn.Tests.csproj -c Release`; the bodies and the wiring are covered by the EditMode tests `ChatTurnPortsTests` and `ChatTurnWiringTests`. See `dsl/README.md`.
+To change what an exit does: edit `chatturn.examples` (the requirement; a change of it is its own commit, with the reason) and `chatturn.feature` (a new effect is a PORT line, an `ON` line at its place and a body in `MCPChatWindow.TurnPorts.cs`), `scripts/dsl.sh generate`, then `scripts/dsl.sh check` and `dotnet test unity-plugin/Tests~/ChatTurn/ChatTurn.Tests.csproj -c Release`; the bodies and the wiring are covered by the EditMode tests `ChatTurnPortsTests` and `ChatTurnWiringTests`. See `dsl/README.md`.
 
 ### Pending Turn State (PendingTurnState.cs)
 
@@ -393,23 +397,17 @@ The Python backend definition consumes the session ID for Claude. For
 non-stdin backends, deferred startup currently drops that ID before spawning the
 per-turn process; do not rely on in-Chat resume for those backends.
 
-**Persistence:** Plain-text, survives recompilation and process restart. Cleaned up after resume or on window close.
+**Persistence:** Plain text; survives recompilation and process restart. Cleared when it is restored, on New Session, or after 30 retries while the project does not compile. Closing the window does not delete it. In-flight state older than 60 seconds is discarded.
 
 ### Sent Text Cache (SentTextCache.cs)
 
-Tracks recently sent text (last 10 messages) to dedup against accumulated text during resume. Prevents duplicate context on reconnect.
+Holds the last sent text so `SaveStateBeforeReload` can persist an in-flight turn. The window keeps two instances: the display text and the full LLM payload.
 
 ### Relay Process Lifecycle
 
 - Relay PID and TCP port are stored in `SessionState`.
 - A domain reload leaves the relay alive and reattaches the C# process handle afterward.
 - Unity quit terminates the relay. Backend stop or session replacement terminates the current CLI process while leaving the relay sidecar available for reuse.
-
-### Binary Resolution on macOS
-
-**Problem:** Finder-launched Unity has a minimal PATH; `claude` binary may not be found.
-
-**Solution:** The Python backend resolver checks the inherited PATH, then queries the user's login shell when needed. C# does not construct a backend-specific shell command.
 
 ## File Layout
 
@@ -420,6 +418,8 @@ unity-plugin/Editor/Chat/
 │   ├── RelayBackend.cs               # Only C# backend implementation
 │   ├── RelayChatProcess.cs, RelaySpawner.cs
 │   ├── BackendRegistry.cs            # Backend factory + enum
+│   ├── AgentEventParser.cs           # JSON AgentEvent → ChatEvent
+│   ├── Parsers/                      # Separate asmdef: tool args/result parsers, text diff
 │   ├── ChatEvent.cs                  # Normalized event struct
 │   ├── ChatBinaryResolver.cs         # Binary PATH resolution
 │   ├── ModelPresets.cs               # Per-backend model dropdown presets
@@ -453,7 +453,7 @@ unity-plugin/Editor/Chat/
 
 Open **🧬MCP > Chat**. Chat is compiled and available without an enable toggle.
 Use **🧬MCP > Settings > Chat Settings** for the inactivity timeout, model
-selection, context-chip display, and extension-provided settings. Backend
+presets, context-chip display, and extension-provided settings. Backend
 binaries must be available on the login-shell `PATH`; stored binary overrides
 are not forwarded by the current relay start request.
 
@@ -463,15 +463,10 @@ Internal C# models are structs and plain text strings. JSON is limited to protoc
 
 - **Unity → relay** — command envelopes for start, send, control response, and mode changes
 - **Backend → relay** — backend-native JSON or text, normalized in Python
-- **Relay → Unity** — ACP events dispatched directly to `MCPChatWindow.HandleEvent()` with no parser
+- **Relay → Unity** — JSON `AgentEvent` lines, parsed by `AgentEventParser` into `ChatEvent`
 - **MCP configuration** — backend-specific JSON or TOML generated in Python
 
 All Unity-side rendering uses `ChatEvent`, transcript models, and plain text rather than backend-native protocol objects.
-
-**Protocol overhead:**
-- Omit JSON serialization inside Chat logic (→ no JsonConvert overhead)
-- Humanize at parse time (→ one-pass JSON→text, not JSON→object→JSON)
-- No intermediate JSON round-trips
 
 ## Testing
 
@@ -494,11 +489,11 @@ The Chat module includes an **extensible render subsystem** for displaying rich 
 
 - **MdBlock.cs** — Block model: enums `Heading`, `Paragraph`, `CodeFence`, `Mermaid`, `BulletList`, `OrderedList`, `BlockQuote`, `HorizontalRule`, `Table`, `Image` with metadata (Level, Lang, Lines, TableRows, Src/Alt).
 - **MarkdownParser.cs + .Blocks.cs** — Single-pass string→blocks: fences parsed FIRST (lang==`mermaid` → Mermaid else CodeFence), `![alt](src)` standalone lines → Image blocks, table separator peek-ahead detection.
-- **MarkdownInline.cs** — Rich-text escaping (angle-brackets FIRST, then inline markup): `**bold**`, `*italic*`, `` `code` ``, links `[text](url)` (renders text + dim URL), code-span protects inner stars.
+- **MarkdownInline.cs** — Rich-text escaping (angle-brackets FIRST, then inline markup): `**bold**`, `*italic*`, `` `code` ``, links `[text](url)` (clickable `url:` link), code-span protects inner stars.
 
 **Renderers:**
 - **MarkdownBlockRenderer** — dispatch 8 kinds (heading/paragraph/code/blockquote/rule/lists/table), partial files for table grid and bullet/ordered list layout
-- **ImageBlockRenderer** — PNG/JPG paths/bytes → Texture2D, click opens via `EditorUtility.OpenWithDefaultApp`, textures freed on `DetachFromPanelEvent`
+- **ImageBlockRenderer** — PNG/JPG paths/bytes → Texture2D, click opens `ImageViewerWindow`, textures cached (50 entries)
 
 ### Native Mermaid Flowchart Support
 
@@ -522,35 +517,35 @@ New content types = **1 new renderer file + 1 line in factory**, zero elsewhere 
 
 ### Streaming → Finalize Strategy
 
-Two-phase accumulation:
-1. **Stream live** — plain text enters a Label (current behavior), accumulated into `_assistantRaw` StringBuilder
-2. **Finalize on TurnDone** — `FinalizeAssistant()` clears live label, re-renders accumulated raw via `MarkdownParser.Parse()` + registry, replaces row children with rendered blocks
+Streaming renders Markdown progressively (`ChatTranscript.RenderProgressive`):
+1. Tokens are appended to `_assistantRaw` and the text is re-parsed on flush
+2. Completed blocks are committed to the bubble once; only the last (open) block is rebuilt
+3. `FinalizeAssistant()` commits the last block
 
 Called from `AppendUserBubble` + `AppendToolChip` so interrupted segments + text-between-tools each get their own bubble.
 
-**Pinned invariant:** In `AppendOrExtendAssistant` null-branch: (1) `_assistantRaw.Clear()` FIRST, (2) create new row + label, (3) then (BOTH branches) append token. Raw is cleared exactly when a new live label begins.
+**Pinned invariant:** `BeginAssistant()` clears `_assistantRaw` before a new bubble receives its first token.
 
 ### Texture Lifecycle
 
-`ImageBlockRenderer`: `Texture2D` created from bytes → attached to `Image` VE → `DetachFromPanelEvent` callback destroys via `Object.DestroyImmediate()`. Eviction (first message dropped), finalize clears all children, OnDisable detaches all → callback fires for each texture.
+`ImageBlockRenderer` keeps textures in a static 50-entry cache. Eviction and cache clearing destroy them; `DetachFromPanelEvent` destroys a texture only when the cache no longer holds it.
 
 ### UX: Enter-to-Send + Removable Chips + Interactive Scene/Script Refs
 
-- **EnterKeySend.cs** — Pure `Classify(KeyDownEvent)` → enum (Send/Newline/Ignore) + `InsertNewline(ref Caret)` logic (NUnit-testable); `Attach()` glue registers KeyDownEvent TrickleDown callback → Send calls `StopPropagation()` + `StopImmediatePropagation()` + `PreventDefault()` + onSend; Newline inserts `\n` at caret.
-- **MCPChatWindow.Chips** partial — `AddObjChip(path)` + `CollectChipPaths()` → HashSet dedup; chip.userData=path; ✕ remove button = `_objChipStrip.Remove(chip)`. Ping moves to label on click.
-- **Interactive Refs** — Chat messages can embed reference links via inline syntax `obj:/Path/To/Obj` or `script:Assets/MyScript.cs`. **ChatRefResolver** scans hierarchy at startup, **ChatRefAction** installs click/context-menu handlers (click=navigate+PingObject, Alt+click="Add to Context" → inject into input). LinkTag rendering (Unity rich-text `<link="obj:/...">`), hover tooltip, right-click menu with "Navigate" + "Add to context" options.
-- **Tool-Call Grouping** — Multiple tool events from same tool call (e.g., 3 set_component_property on same object) group into 1 chip via ID tracking. Eliminates scatter when Claude chains mutations.
+- **EnterKeySend.cs** — Enter sends, Alt+Enter inserts a newline. The pure logic is `EnterKeyLogic` in `Chat/CLI` (NUnit-testable); `EnterKeySend.Attach()` registers TrickleDown KeyDown/KeyUp callbacks and swallows Unity's second Enter event.
+- **Chips** — chips are inline pills inside `InlineChipField` (model `InlineChipModel`); `MCPChatWindow.Chips.cs` turns drops and selections into chips.
+- **Interactive Refs** — references in replies render as Unity rich-text links (`<link="chip:KEY:REF">`; `obj:`, `script:`, `asset:` remain for cached labels). **ChatRefResolver** rebuilds its scene and script cache before rendering; **ChatRefAction** installs click (navigate), Alt+click (add to context), tooltip and the "Navigate" / "Add to context" menu.
+- **Tool-Call Grouping** — consecutive tool chips without a card renderer collapse into one Foldout; card chips are always shown on their own.
 - **Copyable Text** — All transcript Labels have mouse selection enabled (drag select copies to clipboard). New CopyableText wrapper + CopyTextBuilder for multi-line copy blocks.
 
 ### Styling
 
-**MCPChatWindow.uss** — ~156 lines appended: md-* classes (bubble, heading-1–6, code, code-fence, blockquote, hr, list-bullet, list-ordered, table, table-row, table-cell), mermaid-* (bubble, node-rect, node-round, node-diamond, edge-arrow), md-image + md-image-alt, obj-chip-remove. House palette: `#16161e/#1e1e2e/#2a2a44/#3a6aaa/#7aa2f7/#c0caf5/#d0d8ff`.
+**MCPChatWindow.uss** holds layout and the `md-*` / `mermaid-*` classes. Semantic colors are `--chat-*` variables in `Chat.Tokens.uss`.
 
 ## Implementation Notes
 
 ### Why the Relay Sidecar
 
-- **Domain-reload survival** — the Python relay owns the CLI process outside the Unity AppDomain.
 - **One C# protocol** — Unity handles semantic commands and normalized events, not backend-specific output formats.
 - **Backend isolation** — argv, authentication, environment, and resume behavior live in `backend_def.py`.
 - **Reconnect safety** — the relay buffer preserves sequenced events across C# reconnects.
@@ -567,38 +562,24 @@ Called from `AppendUserBubble` + `AppendToolChip` so interrupted segments + text
 
 The relay delegates scoped MCP configuration to `server/src/unity_mcp/mcp_config_writer.py`. Each `BackendDef` chooses the format and how `UNITY_MCP_PORT` is delivered. The Unity layer passes only semantic backend settings and the MCP port.
 
-Do not duplicate backend-specific JSON/TOML or environment rules in C#.
-
 ### Interactive Questions and Permissions
 
 The relay normalizes permission prompts and user questions into pipe-protocol events. `ToolApprovalCard` and `AskUserCard` collect the response in Unity, and `RelayBackend.SendControlResponse()` sends it back through the active relay session.
 
-### Domain Reload Lifecycle
-
-1. User edits a C# script in the Chat assembly or core
-2. Unity detects domain reload, fires `[InitializeOnLoad]` finalizers
-3. The Python relay and CLI process remain outside the Unity AppDomain
-4. Domain reload completes; the Chat window reconnects to the relay
-5. Pending session and event sequence state are restored
-
-### Full-Path Chip Payload + "Show LLM payload" Inspector (Plugin v0.20.6)
+### Full-Path Chip Payload + "Copy as sent to LLM"
 
 Two paired changes guarantee the model receives full object/file paths and the UI can reveal the exact raw text of any sent turn.
 
 **Full-path payload (`ChipTextInterleaver` + `AtMentionNormalizer`):**
 - `ToLlmPayload`/`ToLlmText` emit each chip's `Path` (e.g. `@/Env/Player`) instead of its short `DisplayName` (`@Player`), falling back to `DisplayName` only for an orphan chip with an empty path. The display bubble still shows the short name via `ToDisplayText`.
 - `AtMentionNormalizer` now builds match candidates from BOTH `DisplayName` and `Path`, sorted globally longest-first, so an echoed `@/UI Canvas/Main Camera` in the response wins over `@Main Camera` over `@Main`.
-- **Reload-resume keeps the full path (task#10, plugin v0.20.7):** `DispatchTurn` caches the exact full-path `llmText` in `_sentLlmCache`; `SaveStateBeforeReload` persists it as `PendingTurnState.PendingLlmPayload` (v6 base64 header column) for in-flight saves only. `TryResumePendingTurn` re-sends `EditorStateSnapshot + PendingLlmPayload`, so a resumed turn carries the SAME full `@paths` + `[kind:path]` block as a fresh send. Pre-v6 blobs (no field) and idle saves fall back to `PendingText`; the serializer's `header.Length > 9` guard makes old blobs deserialize to `payload=""` with no crash. Idle-reload input restore is untouched.
+- **Reload-resume keeps the full path:** `DispatchTurn` caches the exact full-path `llmText` in `_sentLlmCache`; `SaveStateBeforeReload` persists it as `PendingTurnState.PendingLlmPayload` (v6 base64 header column) for in-flight saves only. `TryResumePendingTurn` re-sends `EditorStateSnapshot + PendingLlmPayload`, so a resumed turn carries the SAME full `@paths` + `[kind:path]` block as a fresh send. Pre-v6 blobs (no field) and idle saves fall back to `PendingText`; the serializer's `header.Length > 9` guard makes old blobs deserialize to `payload=""` with no crash. Idle-reload input restore is untouched.
 
 **Always-raw inspector (`UserBubbleData` + `CopyableText`):**
 - New `UserBubbleData { Display, Llm }` carries the bubble's short display text alongside the exact string sent to the model. User-bubble `userData` becomes a `UserBubbleData` whenever an `llmPayload` is threaded; it stays a bare `string` for the legacy null-payload path (assistant/tool bubbles are untouched).
-- The sent-bubble right-click action is **"Show LLM payload"** (was "Show as text"); it logs `[MCP Chat] LLM payload:\n<raw>` reading `UserBubbleData.Llm`. **Copy** still returns `Display`.
-- Payload is threaded for every turn type: fresh send / screenshot (`llmText`), compile-inject + approve (`displayText`, since sent == displayed), reload-resume (`sentText = EditorStateSnapshot + PendingLlmPayload`, the persisted full-path payload — see task#10 below — so the inspector reveals the state snapshot prefix AND the full @paths + `[kind:path]` block), and reload-restore (persisted `LlmPayload`). Backend-agnostic — identical for Claude and Codex.
-- `TranscriptSerializer` persists a 4th base64 column `LlmPayload`; old 3-column blobs restore with `LlmPayload = null` (bare-string userData, no crash). Round-trip is idempotent.
-
-## Known Limitations
-
-- **ChipPath Repaint After Resume:** Object chips are persisted via `PendingTurnState` and restored after domain reload, but the chip strip UI is not repainted. The turn executes with correct context; the visual strip just shows stale paths until the next user message. This is a cosmetic UX issue; the actual turn data is correct.
+- The sent-bubble right-click action **Copy as sent to LLM** puts `UserBubbleData.Llm` on the clipboard. **Copy** still returns `Display`.
+- Payload is threaded for every turn type: fresh send / screenshot (`llmText`), compile-inject + approve (`displayText`, since sent == displayed), reload-resume (`sentText = EditorStateSnapshot + PendingLlmPayload`, the persisted full-path payload (see above) — so the inspector reveals the state snapshot prefix AND the full @paths + `[kind:path]` block), and reload-restore (persisted `LlmPayload`). Backend-agnostic — identical for Claude and Codex.
+- `TranscriptSerializer` persists base64 columns for `LlmPayload` (4th) and `ImagePath` (5th); older 3- and 4-column blobs restore with those fields null. Round-trip is idempotent.
 
 ## Related
 

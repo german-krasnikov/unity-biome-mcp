@@ -1,6 +1,6 @@
 # Python 3.14 Guidelines
 
-Definitive reference for this project. Fence tests in `tests/test_python314_compat.py` enforce these rules.
+Definitive reference for this project. Fence tests in `server/tests/boundary/test_python314_compat.py` enforce part of it: no `from __future__ import annotations`, no `get_event_loop()`, `ensure_future()` or `asyncio.iscoroutinefunction`, no `Optional[]`, `requires-python >= 3.14`, and resolvable annotations.
 
 ---
 
@@ -11,7 +11,7 @@ Definitive reference for this project. Fence tests in `tests/test_python314_comp
 
 | Rule | Why |
 |------|-----|
-| **NEVER** `from __future__ import annotations` | Makes annotations strings — incompatible with PEP 649 deferred code model |
+| **NEVER** `from __future__ import annotations` | Makes annotations strings — incompatible with PEP 649 deferred code model. Exception: the generated `decisions/generated/*_logic.py` |
 | Runtime import for any type that appears in a signature | `get_type_hints()` evaluates the code object; type must be in scope |
 | `TYPE_CHECKING` blocks: **ONLY** for genuine circular imports | Any annotation-referenced type not under TYPE_CHECKING must be a runtime import |
 | Circular import only — use `param: "ClassName"  # noqa: UP037` | String literal defers evaluation past module load — type must still be importable when `get_type_hints()` is called |
@@ -41,8 +41,8 @@ the import line — never move the import.
 | `asyncio.gather()` | `asyncio.TaskGroup` | structured concurrency, no leaked tasks (3.11) |
 | `asyncio.wait_for()` | `asyncio.timeout()` context manager | cleaner timeout scopes (3.11) |
 | `asyncio.get_event_loop()` | `asyncio.get_running_loop()` | deprecated |
-| `asyncio.ensure_future()` | `asyncio.create_task()` | deprecated |
-| `asyncio.iscoroutinefunction()` | `inspect.iscoroutinefunction()` | **removed** in 3.14 |
+| `asyncio.ensure_future()` | `asyncio.create_task()` | banned by the fence test |
+| `asyncio.iscoroutinefunction()` | `inspect.iscoroutinefunction()` | deprecated in 3.14, removal in 3.16 |
 | `asyncio.TimeoutError` | `TimeoutError` | merged into builtin `TimeoutError` in 3.11 — use builtin directly |
 | `loop.run_until_complete()` | `asyncio.Runner` | managed lifecycle (3.11) |
 
@@ -170,9 +170,7 @@ TOML use `tomli-w` or a compatible library.
   should complete regardless of peer failures — use `gather(return_exceptions=True)` instead.
 - `asyncio.timeout()` scopes — not `wait_for` — for timeout boundaries
 - `contextlib.aclosing()` — wraps async generators that must be explicitly closed
-- `filterwarnings = ["error::DeprecationWarning"]` in pytest — catch deprecations as failures
-- **Third-party exemption:** add `"ignore::DeprecationWarning:third_party_lib"` to suppress warnings
-  from external packages you don't control.
+- `filterwarnings = ["error::EncodingWarning"]` in pytest: an implicit text encoding fails the run when `PYTHONWARNDEFAULTENCODING=1` is set
 
 ---
 
@@ -200,18 +198,19 @@ TOML use `tomli-w` or a compatible library.
 ## J: Tooling
 
 ```toml
-# pyproject.toml
+# server/pyproject.toml
 [tool.ruff]
 target-version = "py314"
+line-length = 120
 
 [tool.ruff.lint]
-# TC001/TC002/TC003 — never auto-apply; breaks PEP 649 annotation resolution
-# Suppress false positives with # noqa: TC001 on the import line
-ignore = ["TC001", "TC002", "TC003"]
+select = ["E", "F", "I", "UP", "B", "SIM", "C4", "RET", "TCH", "PERF"]
+ignore = ["E501", "E402", "E701", "E741"]
+# TC001-TC003 stay enabled: suppress per line with `# noqa: TC001`, never move the import.
 
 [tool.pytest.ini_options]
 asyncio_mode = "auto"      # pytest-asyncio >= 1.3.0 required
-filterwarnings = ["error::DeprecationWarning"]
+filterwarnings = ["error::EncodingWarning"]
 ```
 
 ruff summary: `--fix` is safe; `--unsafe-fixes` is dangerous — most critically for this project

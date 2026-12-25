@@ -48,15 +48,15 @@ await reconnect_unity(port=9500)
 2. `UNITY_MCP_PORT` env var
 3. `port` in `~/.unity-biome-mcp/cli-config.json`, when set
 4. Live `.port` file whose project path is the longest prefix of `UNITY_MCP_PROJECT_DIR`, `CLAUDE_PROJECT_DIR`, or the current working directory
-5. Otherwise the first live `.port` file in file-name order
+5. Otherwise the most recently written live `.port` file
 6. Default: 9500
 
 **Returns:** Connection status message or error.
 
 **Post-connect behavior (on successful connection):**
-- `gating.reset()` — clears session-enabled tools (only on manual reconnect; passive TCP reconnect does not wipe gating)
+- `gating.reset()` — clears session-enabled tools only when the port changes (project switch)
 - `_refresh_tools_cache(bridge)` — rebuilds tool cache from current state
-- `_push_catalog(bridge)` — synchronizes tool catalog with client
+- `_push_catalog(bridge)` — sends the Python tool catalog to Unity
 - `ctx.session.send_tool_list_changed()` — sends MCP notification, forcing client re-query of `ListTools` (no debounce; user explicitly asked for reconnect)
 
 ---
@@ -67,7 +67,7 @@ await reconnect_unity(port=9500)
 
 ### get_aliases
 
-Returns bare `name=path|component|field` lines to the Python middleware, or `"no aliases"` when no `PlaytestConfig` asset exists or its alias list is empty.
+Returns `name=path|component|field` lines (or `name=value` for constants) from the first `PlaytestConfig` that has aliases, or `"no aliases"`. Runtime variables and `.defs` files are not included.
 
 The middleware uses it to populate `_alias_cache`; normal tool calls then resolve `$name` values through that cache. It is allowed during compile.
 
@@ -78,12 +78,24 @@ The middleware uses it to populate `_alias_cache`; normal tool calls then resolv
 Internal connection-identification command:
 - Sets `MCPServer._mainSlot.Label = label` on the C# side.
 - Always allowed: registered as `alwaysAllowed` + `allowedDuringCompile`.
-- Label appears in disconnect logs: `slot.Label ?? label`.
-- Cleared to `null` on the first message of each new connection (slot reset).
+- Appears in disconnect logs only when the connection entry has no label from
+  `client_hello`.
+- Cleared when a new connection's first message is not `client_hello`.
 
-**Called automatically** by the MCP `InitializedNotification` hook in `server_filtering.py:install_initialized_hook`. After the MCP handshake, the hook reads `session.client_params.clientInfo.name` and sends `set_client_label`. Skips "Claude Code" (default). Failures logged at DEBUG.
+**Called automatically** by `server_filtering._schedule_client_label` on the first
+`ListTools` request of a connection. A missing name or "Claude Code" sends
+nothing. A failure is logged at DEBUG and retried on a later request.
 
-**RoleToLabel mapping (C# `CommandRouter`):**
+**How a connection gets its label:**
+
+| Path | Mechanism | When used |
+|------|-----------|-----------|
+| `client_hello` | `UNITY_MCP_CLIENT` (read in `_build_hello()`), else `mcp`, is sent as `role` and `displayName` | Every bridge handshake |
+| First `ListTools` | `_schedule_client_label` reads `client_info.name` and calls `set_client_label` | Clients other than Claude Code |
+
+**RoleToLabel mapping (`ClientConnectionHandler.cs`):** used when a connection
+sends a `role` without a `displayName`. The Python bridge always sends a
+`displayName`, which becomes the label.
 
 | Role string | Label |
 |-------------|-------|
@@ -98,9 +110,34 @@ Unrecognized non-empty role strings are used as their own label.
 
 ---
 
+### mcp_status()
+
+**Read-only.** One status report from both sides. It answers even when Unity is
+unreachable.
+
+| Field | Meaning |
+|---|---|
+| `liveness` | Bridge status (see [`tcp-bridge.md`](tcp-bridge.md)), or `connected-stalled` when the socket is open but Unity does not answer |
+| `unity_status` | `reachable` or `unreachable` |
+| `pid_alive`, `last_contact_s` | Editor process and last successful contact |
+| `ping_fail`, `ping_stall`, `queue_depth` | Heartbeat failures and waiting requests |
+| `python_version` | Version of the server package |
+
+When Unity answers, the report also carries its status lines: scene, dirty flag,
+play and compile state, port, alias count, read-only flag, plugin and protocol
+versions.
+
+### diagnose()
+
+Returns one verdict for the compile and reload state, for example `CLEAN-LIVE`,
+`FAIL:<code>`, `STALE-DOMAIN`, `WEDGE-ENGINE` or `UNKNOWN`. The full list is the
+docstring of `server/src/unity_mcp/tools/diagnose.py`.
+
+---
+
 ### doctor(fix: bool = False)
 
-**Read-only / Write-idempotent.** Health diagnostics with optional auto-fix.
+**Diagnosis only unless `fix=True`.** Health diagnostics with optional auto-fix. The MCP annotation marks it as a write tool; a read-only server blocks `fix=True`.
 
 ```python
 # Diagnosis only
@@ -227,55 +264,13 @@ await reconnect_unity()
 
 ## Connection Slot Architecture
 
-**One Python ConnectionSlot per MCP session:**
-- Maintains TCP socket to one Unity instance
-- Auto-reconnect on disconnect (5s backoff, max 60s exponential backoff with ±10% jitter)
-- Heartbeat every 15s (via `_raw_ping()`) to detect stale connections; fast-path bypass of retry machinery
-- Graceful shutdown: closes socket + cleanup on MCP exit
+Each MCP server process has one `ConnectionSlot` with one TCP socket to one Unity
+instance. Heartbeat, reconnect backoff, retry, timeouts and the client slots of the
+Unity listeners are owned by [`tcp-bridge.md`](tcp-bridge.md).
 
-Each Unity main/chat listener owns a `ClientSlot` with capacity for eight
-simultaneous clients. Each entry has a human-readable label set by the internal
-identification flow and cleared on reset.
-
-**Blocking behavior:** Unity-bound tool calls wait for a TCP response. Pure
-Python discovery and session helpers do not necessarily touch the Unity socket.
-
-**Timeouts:** The bridge provides the shared transport timeout. Tool-specific limits come from `ToolSpec` metadata or the typed wrapper, which adds operation-specific buffers for long-running calls.
-
----
-
-## Integration with Tools
-
-**Unity-bound tools use the shared connection slot:**
-- Tool calls check the shared connection before executing; they do not invoke `list_connections()`
-- Disconnected state → bounded retry according to command safety, session
-  deadline, and `UNITY_MCP_MAX_RETRIES`
-- Exhausted or unsafe retry → surface the connection error; use
-  `reconnect_unity()` only after diagnosing the target port
-
-**Force-reconnect in scripts:**
-
-```python
-await reconnect_unity(port=0)  # auto-discover
-result = await get_scene_tree()  # now connected
-```
-
----
-
-## Client Identification
-
-Two paths for labeling the active connection slot:
-
-| Path | Mechanism | When used |
-|------|-----------|-----------|
-| MCP hook | `install_initialized_hook` reads `clientInfo.name`, calls `set_client_label` | Cursor, Windsurf, Claude Desktop (any non-"Claude Code" MCP client) |
-| Env var | `UNITY_MCP_CLIENT` read in `bridge/__init__.py` (`_reconnect()`), sent as ping `role` field | Codex and other non-MCP tools that launch bridge directly |
-
-**`UNITY_MCP_CLIENT` flow:**
-```bash
-export UNITY_MCP_CLIENT=codex  # set before bridge launch
-```
-Bridge reads it in `_reconnect()` and includes `"role": "codex"` in the ping payload. C# `RoleToLabel` maps it to `"Codex session"` and stores on the slot.
+Tool calls do not invoke `list_connections()` first. Python-only discovery and
+session helpers do not necessarily touch the socket. Use `reconnect_unity()` only
+after you diagnosed the target port.
 
 **See also:** `CONTRIBUTING.md` (server and test commands) and
 `AI/reload-reference.md` (domain reload strategy).

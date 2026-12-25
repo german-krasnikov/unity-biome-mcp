@@ -46,26 +46,33 @@ for the exact current inventory.
 
 ### Python side
 
-1. `server.py` registers built-in tool modules and resources, then loads external
-   Python plugins.
+1. `server.py` registers the built-in tool modules, loads external Python plugins,
+   then registers resources.
 2. A typed wrapper validates and normalizes its public arguments. A wrapper may
    orchestrate Python-local work, make one Unity request, or coordinate multiple
    Unity requests.
 3. `ToolSpec` metadata supplies the default category, timeout, mutability,
    runtime-only, direct-only, and transport behavior.
-4. When enabled, `middleware_pipeline.py` applies pre-call guards and
-   normalization, dispatches through the bridge, and applies post-call evidence,
-   cache, and response transforms.
+4. `middleware_pipeline.py` applies pre-call guards and normalization, dispatches
+   through the bridge, and applies post-call evidence, cache, and response
+   transforms. It is on by default: the ToolHinter creates the middleware unless
+   `UNITY_MCP_HINTS=0`.
 5. `bridge/` frames the command and correlates the response. Connection and
    reload state survive transient disconnects according to the bridge contract.
 
-**In-process core adapters.** `tools/__init__.py` calls
-`adapters/core_adapters.register(send)` inside `register_all()`. The four adapters
-(material, animation, VFX, timeline) use the same `send` as the tools, so the
-middleware pipeline applies when enabled. They are not MCP tools and add no tool
-names or actions. Known gaps: `play_animation` and `stop_animation` send `animator`
-`play`/`stop` actions that the `animator` tool does not declare, so those calls fail
-at runtime; `stop_timeline` raises `NotImplementedError` by design.
+**In-process core adapters.** `register_all()` calls
+`adapters/core_adapters.register(send)`. It builds adapters for the
+`biome-editor-core` interfaces. They use the same `send` as the tools, so the
+middleware pipeline applies. They are not MCP tools and add no tool names or
+actions. Some methods raise `NotImplementedError` by design, for example
+`stop_timeline`.
+
+**Public and wire names.** Unity receives wire names, which differ from the public
+tool name for some tools (`execute_batch` → `batch`, `set_component_property` →
+`set_property`, `get_scene_tree` → `get_hierarchy`, `create_node` →
+`create_object`). `tool_names.editor_payload` translates them, including every
+line of a batch. The full map is the generated
+`server/src/unity_mcp/generated/public_wire_names.py`. Unity errors show wire names.
 
 ### Unity side
 
@@ -105,7 +112,8 @@ No single handwritten roster is authoritative. Keep these sources aligned:
 
 Tool visibility is a discoverability control, not an authorization boundary.
 Read-only enforcement, Play Mode restrictions, compile guards, session mode, and
-Unity tool settings are separate checks.
+Unity tool settings are separate checks. `UNITY_MCP_GD_TOOLS=0` also removes the
+scene, component, asset, media and both UI categories from registration.
 
 ## C# Command Registration API
 
@@ -114,49 +122,22 @@ Unity tool settings are separate checks.
 overloads:
 
 ```csharp
-public static void Register(
-    string cmd,
-    Func<string, string> handler,
-    bool mutating = false,
-    bool runtime = false,
-    string required = null,
-    string optional = null,
-    bool specialDispatch = false,
-    bool alwaysAllowed = false,
-    bool allowedDuringCompile = false,
-    bool playOk = false,
-    bool noUndo = false,
-    Func<string, string, string> fileHandler = null,
-    string description = null,
-    int maxResponseChars = 0);
+public static void Register(string cmd, Func<string, string> handler,
+    bool mutating = false, bool runtime = false, string required = null, string optional = null,
+    bool specialDispatch = false, bool alwaysAllowed = false, bool allowedDuringCompile = false,
+    Func<string, string, string> fileHandler = null, string description = null, int maxResponseChars = 0,
+    Func<string, bool> mutatingArgsPolicy = null, bool notBatchable = false,
+    bool playOk = false, bool noUndo = false);
 
-public static void RegisterAction(
-    string cmd,
-    Func<string, string, string> handler,
-    bool mutating = false,
-    bool runtime = false,
-    string required = null,
-    string optional = null,
-    bool alwaysAllowed = false,
-    bool allowedDuringCompile = false,
-    bool playOk = false,
-    bool noUndo = false,
-    string description = null,
-    int maxResponseChars = 0);
+public static void RegisterAction(string cmd, Func<string, string, string> handler,
+    bool mutating = false, bool runtime = false, string required = null, string optional = null,
+    bool alwaysAllowed = false, bool allowedDuringCompile = false,
+    string description = null, int maxResponseChars = 0, bool playOk = false, bool noUndo = false);
 
-public static void RegisterAsync(
-    string cmd,
-    Action<string, string, TaskCompletionSource<string>> handler,
-    bool mutating = false,
-    bool runtime = false,
-    string required = null,
-    string optional = null,
-    bool alwaysAllowed = false,
-    bool allowedDuringCompile = false,
-    bool playOk = false,
-    bool noUndo = false,
-    string description = null,
-    int maxResponseChars = 0);
+public static void RegisterAsync(string cmd, Action<string, string, TaskCompletionSource<string>> handler,
+    bool mutating = false, bool runtime = false, string required = null, string optional = null,
+    bool alwaysAllowed = false, bool allowedDuringCompile = false,
+    string description = null, int maxResponseChars = 0, bool playOk = false, bool noUndo = false);
 ```
 
 Registration rules:
@@ -190,8 +171,8 @@ The layers are complementary:
 
 - The Python endpoint checks `UNITY_MCP_READ_ONLY` before dispatch and uses
   source-derived mutability in middleware when enabled.
-- The Unity listener separately reads its project `readOnly` setting and blocks
-  mutating commands. Configure both boundaries when both must be read-only.
+- The Unity listener separately reads `readOnly` from
+  `ProjectSettings/MCPSettings.json` and blocks mutating commands. Configure both boundaries when both must be read-only.
 - Unity checks registry readiness, Python-only misuse, chat session mode,
   compilation state, Play Mode rules, runtime requirements, read-only state, and
   per-tool settings before execution. Which of them stops a call, and the order
@@ -217,18 +198,11 @@ record Undo state; it cannot reverse arbitrary external effects.
 For normal mutating C# commands, `CommandRouter` opens and closes a named Unity
 Undo group and records mutation evidence, unless the registration says `noUndo`.
 This is a best-effort Unity-state boundary, not a general transaction manager.
+Reverting an Undo group never undoes file, asset-import, package, process, or
+other external effects.
 
-`execute_batch` executes compatible command lines sequentially. Python rejects or
-filters direct-only lines according to `on_error`; Unity validates and dispatches
-the remaining lines. `atomic=true` reverts prior Undo-recorded Unity changes on
-the first failure. File, asset-import, package, process, and other external side
-effects may remain.
-
-**Batch body-line contract:** Every successful `batch` command returns `[N] ok: <data>`
-where `N` is the zero-based command index and `<data>` is the response payload (even when
-empty). This normalizes the format for parsers: both "operation succeeded and returned data"
-and "operation succeeded with no data" now carry the `ok:` prefix. Error lines return `[N] err: ...`
-unchanged. See [`batch.md`](batch.md).
+`execute_batch` runs compatible command lines in order. Its line format, error
+modes and atomic mode are in [`batch.md`](batch.md).
 
 Higher-level scene transactions must use their explicit allowlist and
 verification contract; they do not make arbitrary commands transactional.
@@ -248,9 +222,15 @@ for command failures. Categories:
 - `COMMAND_NOT_FOUND` — Tool name not recognized
 - `UNKNOWN` — Unmapped exception
 
-Use `categorize_failure(exc)` to convert exceptions to typed (category, detail)
-tuples. This is distinct from `classify_failure()` which builds human-focused
-messages for chat; categorization is machine-readable for routing and retry logic.
+`categorize_failure(exc)` converts an exception to a `(category, detail)` tuple.
+It currently returns only `CAPACITY_BUSY`, `SESSION_MISMATCH`, `TIMEOUT`,
+`TRANSPORT_CLOSED` or `UNKNOWN`, and no production code calls it yet.
+`classify_failure()` builds the messages that `_send_raw` reports.
+
+**Uncertain delivery.** A command that was already written to the socket and is
+not retry-safe is never sent again. The call raises `UncertainDeliveryError`.
+Read the state before repeating the change. Retry rules are in
+[`tcp-bridge.md`](tcp-bridge.md).
 
 ## Compile and Reload
 
@@ -269,7 +249,7 @@ project or Editor state. See [`reload-reference.md`](reload-reference.md).
 
 **Version tracking:** `BiomeVersion.cs` is the single source of truth for version
 constants — Plugin (semantic version matching `package.json`) and Protocol (numeric
-version matching `server/src/unity_mcp/bridge/__init__.py PROTOCOL_VERSION`). `mcp_status`
+version matching `PROTOCOL_VERSION` in `server/src/unity_mcp/bridge/protocol.py`). `mcp_status`
 exposes both plus `python_version` for cross-language version diagnostics and
 pre-release compatibility checks.
 
@@ -308,35 +288,38 @@ active in batchmode and survives domain reloads). `Enqueue(action)` queues work;
 `Drain(shuttingDown)` executes a snapshot-bounded batch per tick, with per-action
 exception handling and reentrancy guards. This design prevents hangups when the
 Editor loses focus (e.g., Task Manager interaction) or during domain reload cycles.
-`EditorTickOnce` is retired; all callsites migrate to `Enqueue`. `delayCall` is
-restricted to GUI-only contexts (Chat/UI, Wizard, menu callbacks) via allowlist tests.
+`delayCall` is restricted by an allowlist test to GUI contexts, plus the
+`MCPServer` static constructor that defers `StartAsync`.
 
-**Atomic file writes:** Configuration, state, and test-run persistence files
-(`MCP_Port.json`, `{port}.port`, editor state, wizard config, test-run store) use
-`AtomicFile.Swap(path, content)` to atomically replace files via temp + `File.Replace`.
-This prevents data loss under concurrent file-locking scenarios (Windows OneDrive,
-antivirus, network paths). The atomic pattern is standard and maintains durability
-even when writes are interrupted by process death or lock contention.
+**Atomic file writes:** `MCP_Port.json`, editor state files, wizard config and the
+test-run store are written to a temporary sibling and moved into place with
+`AtomicFile.Swap(tmp, path)`. Discovery files such as `{port}.port` are written
+directly.
 
-**Durable test-run protocol:** Test run state is persisted to disk (`.unity-biome-mcp/tests/`)
-and survives transport disconnect and caller timeout. Results include:
-  - `health` (enum: `healthy`, `no_test_progress`, `editor_unresponsive`) — gate for
-    stalled dispatch detection and disk-fallback recovery
-  - `expected_count` (nullable int) — optional expected test count for zero-match validation
-  - `issues` (list of dicts) — includes `ZERO_TEST_MATCH` warning when a filter produces no tests
-  - Terminal states reconcile with the durable store on every query; if dispatch is stuck,
-    a disk-fallback read returns the last stable snapshot
+**Durable test-run protocol:** Test run state is persisted in the project under
+`Library/UnityMCP/TestRuns/` and survives transport disconnect and caller timeout.
+Results include:
+  - `health` (enum: `healthy`, `reloading`, `no_test_progress`,
+    `editor_unresponsive`, `suspected_stall`): gate for stalled dispatch detection
+    and disk-fallback recovery
+  - `expected_count` (nullable int): expected test count for zero-match validation
+  - `issues` (list of dicts): includes a `ZERO_TEST_MATCH` warning when a filter
+    produces no tests
+  - Terminal states reconcile with the durable store on every query. If dispatch
+    is stuck, a disk-fallback read returns the last stable snapshot.
 
-Lifecycle-gate self-heal: runs in `Finalizing` state longer than 180 seconds (since
-execution boundary events, not dispatch) are auto-purged if no new test output arrives,
-allowing subsequent runs to proceed.
+Lifecycle-gate self-heal: a run that stays in `Finalizing` for more than 180
+seconds after a recorded execution boundary is forced through the activity gate
+and finalized, so later runs can start.
 
-**Error classification (UNITY-UNREACHABLE):** Compile paths (`get_compile_errors`,
-`await_compile`, `sync_compilation`) return explicit `UNITY-UNREACHABLE` error when the
-Editor process is hung, dead, or unresponsive, instead of timeout or stalled connection.
-`mcp_status` exposes `unity_status` (reachable/unreachable) and `liveness` (connected,
-connected-stalled, waking, reconnecting, domain-reloading, dormant, disconnected, unknown)
-for detailed diagnostics; ~30-second ping intervals detect dead processes quickly.
+How to run and read tests: [`testing.md`](testing.md).
+
+**Error classification (UNITY-UNREACHABLE):** `await_compile` and
+`sync_compilation` report `UNITY-UNREACHABLE` when the Editor cannot be reached to
+verify compile status; `get_compile_errors` fails with `[UNITY_UNAVAILABLE]`.
+`mcp_status` shows the connection diagnostics, see
+[`connection-tools.md`](connection-tools.md). Connected bridges ping every 15
+seconds.
 
 ## Extension Boundaries
 
@@ -346,12 +329,17 @@ the gating API. An uncategorized plugin tool is auto-enrolled through the legacy
 `plugins` compatibility category, which shares SYSTEM visibility; visibility
 still is not authorization.
 
-**Plugin Registration Atomicity (F3):** A plugin that throws during `register()`
-leaves zero callable commands, gating entries, or budget features. Python:
-`_atomic.py` snapshots and restores all registries (tools, READ/WRITE_CMDS,
-dsl_tools, gating, budget) on failure. C#: `PluginRegistry.CaptureForTest` /
-`RestoreForTest` per-plugin; `CommandRegistry.Register` throws on duplicate when
-`CallerIsPlugin=true`. `plugin_api` rejects core-name hijacking.
+**Plugin registration is all or nothing.** A plugin whose `register()` throws
+leaves no callable commands, gating entries or budget features: `_atomic.py`
+snapshots and restores the registries (tools, `READ_CMDS`/`WRITE_CMDS`, DSL tools,
+gating, budget). A plugin that declares a reserved built-in name, collides with a
+host tool, or declares a name it never registers as a tool is rejected at commit
+time: `_owner.py` journals the names declared through API-v1 calls and
+`_atomic.py` validates them. `plugin_api` rejects core-name hijacking. On the C#
+side, `CommandRegistry.Register` throws on a duplicate when the caller is a
+plugin, and `PluginRegistry.RegisterAllPlugins` rolls that plugin back. Commands
+are attributed to the registering plugin, not by name prefix. Failures are listed
+by `get_failed_plugins()` (Python) and `GetFailedPlugins()` (C#).
 
 C# plugins implement `IMCPPlugin`, register with `PluginRegistry`, and add
 commands through the public `CommandRegistry` overloads. A plugin assembly
@@ -369,19 +357,6 @@ Two pilot modules own their Python wrappers and keep instance-scoped send and ar
 
 Their ToolSpec metadata is declared in the tool catalog (`dsl/tools.biome`). Every ToolSpec
 is generated from that catalog and merged by `tool_specs.py`; the `_SPECS` literal there is empty.
-
-**Plugin Registration Owner (N1a):** A plugin declaring a reserved builtin name, a name
-colliding with a host tool, or a name it does not own (declared via `register_read_cmds`/
-`register_write_cmds` but never registered as a tool) is rejected entirely at commit time
-— zero commands, gating entries, or budget features survive. The `_owner.py` module
-tracks which names are currently being registered via an API-v1 call; `_atomic.py` reads
-this journal after a plugin's `register()` completes and validates against reserved names,
-existing tools, and the plugin's own declared ownership. On the C# side, `CommandRegistry.Register`
-throws on a duplicate from a different plugin instance, rolling back the entire plugin's
-registration via `PluginRegistry.RegisterAllPlugins`. Plugin command inventory is now
-attributed by the registering plugin's identity (module ID) instead of name prefix, so
-`AdditionalCommands` and prefix-free commands are correctly grouped under their owning plugin.
-Failures are queryable via `get_failed_plugins()` (Python and C#, mirrored).
 
 Instance-scoped `_send` and `_args` injection prove modules don't cross-contaminate.
 C# `CommandRegistry.Entry` gains `MutatingArgsPolicy` delegate (for argument-aware
@@ -507,11 +482,11 @@ Optional FSR adapter (Roslyn body classifier, Harmony detour, exact-target loade
 - Single file at a time; no multi-file transactions
 - No Play Mode mutations; auto-OFF on domain reload
 - Mono backend only; deterministic one-at-a-time operations
-- Qualified window: `6000.0.65f1` (Mono, locked for v2.0.0 — re-qualification on the current baseline is a post-release follow-up). Extension beyond this window is P2-07 (reviewed compatibility change).
+- The historical qualification used Unity `6000.0.65f1` (Mono). It does not qualify the current baseline, see [`source-patch-release-evidence.md`](source-patch-release-evidence.md).
 
-**CI qualification:** Two required-pass cells (Unity 6000.0.65f1 × macOS ARM64, Linux x64) per `.github/workflows/fsr-qualification.yml`. Windows x64 documented as INFRASTRUCTURE_BLOCKED (headed-GUI unavailable on GH-hosted runners); engineering-supported with CI qualification pending. Adapter SHA pinned via `scripts/source_patch_provider_pin.json`.
+**CI:** `.github/workflows/mutation-regression.yml` runs the regression lane on macOS ARM64 and Linux x64, weekly and on manual dispatch. It resolves the provider branch named in `scripts/source_patch_provider_pin.json` to one SHA per run. There is no Windows cell. `fsr-qualification.yml` is superseded and kept only as a record.
 
-See `.claude/skills/mutation-mode.md` for contributor guidance; `docs/features/mutation-mode.md` for user workflow.
+See `docs/features/mutation-mode.md` for the user workflow.
 
 ## Related
 

@@ -65,8 +65,8 @@ including Settings, Setup Wizard, diagnostics, plugin settings, and chat.
 - Do not combine per-frame writes and USS transitions on the same properties.
 - UI Toolkit has no portable USS blur filter. Use one or two larger translucent
   aura elements instead of generated textures or a blur shader.
-- Nonessential motion has one project-level off switch. The static state must
-  communicate the same status and action, and tests cover the disabled path.
+- There is no project-level motion off switch yet. The static state must
+  communicate the same status and action without motion.
 
 ## State and feedback
 
@@ -82,7 +82,7 @@ including Settings, Setup Wizard, diagnostics, plugin settings, and chat.
 ## Verification
 
 - Add EditMode tests for visual-tree contracts, focusability, preset refresh,
-  state gating, motion-disabled behavior, and navigation lifecycle.
+  state gating, and navigation lifecycle.
 - Keep `server/tests/boundary/test_editor_ui_styles.py` green; it guards unsupported USS
   animation syntax and stylesheet-class drift.
 - Verify Settings at narrow and normal widths and Wizard at its declared minimum.

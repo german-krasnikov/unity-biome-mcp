@@ -18,16 +18,14 @@ Do not treat the three identity syntaxes as interchangeable:
 | Syntax | Owner | Meaning |
 |---|---|---|
 | `&<base62>` | `RefManager` | Compact hierarchy reference, for example `&1`, `&a`, `&10` |
-| `$<decimal>` | `RefManager` compatibility parser | Legacy compact hierarchy input; current hierarchy output never emits it |
 | `$<hex>` | Chat `HierarchyResultParser` compatibility | Reference token accepted in old v1.32-format `get_scene_tree` result text; it is not a current `RefManager` reference |
-| `$<HEX>` | `TransientObjectId` | Current process-local Unity object or component identity outside hierarchy serialization |
-| `#<decimal>` | `TransientObjectId` compatibility parser | Legacy transient object ID input |
+| `<decimal>` | `TransientObjectId` | Current process-local Unity object or component identity outside hierarchy serialization |
+| `$<hex>`, `#<decimal>` | `TransientObjectId` compatibility parser | Accepted as input |
 
-`$name` is also the playtest-alias syntax. For that reason, new hierarchy
-references use `&`. `RefManager` recognizes only decimal `$...` compatibility
-tokens, while the Chat result parser accepts the hexadecimal shape produced by
-the old hierarchy format. Current `$HEX` identities are resolved by
-`TransientObjectId`; the owner and surrounding format determine the meaning.
+`$name` is also the playtest-alias syntax. For that reason, hierarchy references
+use `&`, and `RefManager` recognizes only `&`. The Chat result parser still accepts
+the hexadecimal `$` shape of the old hierarchy format, and `TransientObjectId`
+reads `$` tokens as hex IDs; the surrounding format determines the meaning.
 
 ## Hierarchy Output
 
@@ -49,7 +47,7 @@ Player [Rigidbody,PlayerController] &3
 |---|---|
 | Name | GameObject name as plain text |
 | Components | `[Type1,Type2]` only when `components=true`; `Transform` is omitted |
-| Reference | `&` plus an unbounded base-62 sequence assigned by `RefManager` |
+| Reference | `&` plus the base-62 encoding of the object's instance ID |
 | Inactive | `!` suffix when `activeSelf` is false |
 | Depth limit | `+N` suffix is the descendant count below a truncated node |
 | Global limit | `MAX_NODES = 3000`, followed by a narrowing hint when reached |

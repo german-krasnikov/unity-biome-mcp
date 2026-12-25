@@ -24,7 +24,7 @@ Claude Code ←─stdio─→ Python MCP Server ←─TCP:9500─→ Unity Edito
 
 **Python signature:** `animator(action, path, state?, states?, params?, source?, target?, conditions?, duration?, exit_time?, has_exit_time?, type?, name?, blend_type?, param?, param_y?, children?, edit_action?, layer?, weight?, blending?, value?, avatar_path?)`
 
-Use `resolve_tool_schema(name="animator")` when generating calls dynamically;
+Use `resolve_tool_schema(tools="animator")` when generating calls dynamically;
 the source signature is authoritative.
 
 ## Tool Actions
@@ -46,7 +46,7 @@ the source signature is authoritative.
 | `set_layer_weight` | Set the default layer weight | `layer`, `weight` |
 | `set_layer_blending` | Set `Override` or `Additive` blending | `layer`, `blending` |
 | `set_state_speed` | Set speed multiplier for a state | `state`, `value` (float) |
-| `update_transition` | Modify existing transition params | `source`, `target`, `duration`, `exit_time`, `has_exit_time` |
+| `update_transition` | Modify an existing transition; `conditions` replaces all conditions | `source`, `target`, `duration`, `exit_time`, `has_exit_time`, `conditions` |
 | `set_avatar` | Assign an Avatar asset to the target Animator | `avatar_path` |
 | `rename_state` | Rename an existing state | `state` (old), `name` (new) |
 | `rename_param` | Rename an existing parameter | `param` (old), `name` (new) |
@@ -55,6 +55,10 @@ the source signature is authoritative.
 zero-based `layer` index (default `0`). Layer CRUD actions accept a layer name
 or index where noted. `remove` operates on the base layer for state/transition
 removal; rename and blend-tree detail helpers search across layers.
+
+`get`, `get_blend_tree`, `edit_blend_tree`, `set_state_speed`, `rename_state` and `rename_param` also accept
+a `.controller` asset path; other mutations need a scene object. `add_blend_tree`
+and `edit_blend_tree` work on the base layer only.
 
 ## Condition Format
 
@@ -92,7 +96,7 @@ Output format uses ` & ` separator between conditions.
 | `unity-plugin/Editor/AnimatorControllerSerializer.cs` | Controller reads and text serialization |
 | `unity-plugin/Editor/AnimatorControllerHelper.cs` | Controller mutations |
 | `unity-plugin/Editor/CommandRouter.MediaHandlers.cs` | C# action dispatch |
-| `server/src/unity_mcp/tools/animation.py` | Public `animator` wrapper |
+| `server/src/unity_mcp/tools/generated/catalog_tools.py` | Generated `animator` wrapper (declared in `dsl/tools.biome`) |
 | `server/src/unity_mcp/tools/animator_intent_tool.py` | Intent DSL parsing and batch construction |
 | `server/tests/tools/test_server_animator.py` | Python contract tests |
 | `unity-plugin/Editor/Tests/SerializerTests.cs` and `BlendTreeTests.cs` | C# serializer and blend-tree tests |
@@ -108,7 +112,7 @@ params:
   IsGrounded : bool = true
   Jump : trigger
 ---
-states [Base Layer]:
+states [Base Layer w:0 blend:Override]:
   * Idle | Idle.anim | 1x
   Walk | Walk.anim | 1x
 ---
@@ -118,7 +122,7 @@ transitions:
   [Any] → Jump | Jump & IsGrounded | 0.1s
 ```
 
-Note: transitions also show `exit:X` when `hasExitTime` is true. States show `tag:X` if tagged.
+Note: transitions also show `exit:X` when `hasExitTime` is true. States show `tag:X` if tagged. The overview also prints `[BT:type Nch]`, `[SSM:name] +N states`, `mask:`, `speed:<param>` and `!wdv`.
 
 ### State detail (action=get, state="Idle")
 ```
@@ -130,22 +134,9 @@ transitions:
 
 ## `animator_intent` Tool
 
-Separate NL-to-DSL tool that converts natural-language intent into `animator`
-batch commands through the configured sampling service.
-
-**Python signature:** `animator_intent(target, intent, dry_run=False)`
-
-**DSL keywords:**
-```
-PARAM <name> <type> <default>    (types: float|int|bool|trigger)
-STATE <name> <clip.anim>
-DEFAULT <state>
-TRANS <src> -> <dst> dur=<float> [if <Param><op><value>]
-```
-
-Pipeline: intent → configured sampling backend generates DSL → parse and validate
-(including undeclared state/parameter checks) → build batch lines → execute through
-`execute_batch`. `dry_run=True` returns the plan without executing it.
+`animator_intent` turns natural language into `animator` batch commands. Its DSL,
+validation and failure behaviour are in
+[`intent-tools.md`](intent-tools.md#animator_intenttarget-intent-dry_runfalse).
 
 ## Related
 

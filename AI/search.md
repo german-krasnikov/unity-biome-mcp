@@ -4,7 +4,7 @@
 
 Search the GameObject hierarchy by name, component type, tag, layer, and active
 state. The `search_scene` tool uses compact query syntax such as
-`t:ComponentName tag=Tag layer=0 active=true` and returns paths, transient IDs,
+`t:ComponentName tag=Tag layer=0 active=true` and returns paths, compact `&` references,
 components, and active-state markers.
 
 ## Architecture
@@ -23,10 +23,13 @@ Claude Code ←─stdio─→ Python MCP Server ←─TCP:9500─→ Unity Edito
 ### Query Syntax
 
 - `Player` — name substring match (case-insensitive, plain text, no wildcards or `name:` prefix)
-- `t:Rigidbody` — component type name (case-insensitive; namespace optional)
+- `t:Rigidbody` — exact component type name (case-insensitive; namespace optional; base types do not match subclasses)
 - `tag=Player` — Unity tag (exact match)
 - `layer=5` — layer number 0-31
 - `active=true|false` — GameObject.activeSelf
+
+Several plain words are joined into one name substring. An unknown `root` returns
+the no-match hint.
 
 ### Output Format
 
@@ -48,9 +51,9 @@ One match per line:
 
 ## Code Locations
 
-- Python tool: `server/src/unity_mcp/tools/scene.py` (1 tool)
+- Python tool: `search_scene`, generated into `tools/generated/catalog_tools.py` from `dsl/tools.biome`, re-exported by `tools/scene.py`
 - C# helper: `unity-plugin/Editor/SearchHelper.cs`
-- C# registration: `unity-plugin/Editor/CommandRouter.Registration.cs`
+- C# registration: `unity-plugin/Editor/Generated/ToolBindings.g.cs`; handler `ExecSearchScene` in `CommandRouter.Registration.cs`
 - Python tests: `server/tests/tools/test_search.py` and `test_search_scoped.py`
 - C# tests: `unity-plugin/Editor/Tests/SearchHelperFilterTests.cs` and `SearchHelperScopedTests.cs`
 
@@ -84,10 +87,10 @@ search_scene(query="t:Light active=true")
   /Lights/Spotlight &5 [Light]
 
 # Scoped search — within subtree, limit results
-search_scene(query="t:Renderer", root="/Level/Cave", limit=10)
-→ /Level/Cave/Rock_1 &6 [Renderer]
-  /Level/Cave/Rock_2 &7 [Renderer]
-  ...+8 more (limit=10)
+search_scene(query="t:MeshRenderer", root="/Level/Cave", limit=2)
+→ /Level/Cave/Rock_1 &6 [MeshFilter,MeshRenderer]
+  /Level/Cave/Rock_2 &7 [MeshFilter,MeshRenderer]
+  ...+8 more (limit=2)
 
 # Multi-scene search — filter to specific scene
 search_scene(query="t:Light", scene="Forest")
@@ -96,9 +99,9 @@ search_scene(query="t:Light", scene="Forest")
 
 **Overflow marker:** When results exceed limit, the final line is `...+{N} more (limit={L})` showing remaining count.
 
-**Path format (v0.57.0+):** Paths returned via `ComponentSerializer.GetPath()` (full hierarchy, not just name). Single-scene paths: `/Path/To/Object`. Multi-scene paths: `SceneName:/Path/To/Object`. **These paths are directly usable in `get_component`, `set_component_property`, etc.** — no transformation needed.
+**Path format:** Paths returned via `ComponentSerializer.GetPath()` (full hierarchy, not just name). Single-scene paths: `/Path/To/Object`. Multi-scene paths: `SceneName:/Path/To/Object`. **These paths are directly usable in `get_component`, `set_component_property`, etc.** — no transformation needed.
 
-**PrefabStage support:** If Prefab Stage is open, search roots in that stage's prefabContentsRoot instead of scenes.
+**PrefabStage support:** while a Prefab Stage is open, only `prefabContentsRoot` is searched and `root` and `scene` are ignored.
 
 ## Tests
 
@@ -107,12 +110,6 @@ search_scene(query="t:Light", scene="Forest")
 - `unity-plugin/Editor/Tests/SearchHelperFilterTests.cs` and
   `SearchHelperScopedTests.cs` cover C# filtering and traversal.
 - Use [`AI/testing.md`](testing.md) for current commands and acceptance policy.
-## Review Checklist
-
-- [ ] Security: GameObject.Find safe, no eval, no path traversal
-- [ ] Performance: FindObjectsByType or GetRootGameObjects + BFS (no N² search)
-- [ ] Token efficiency: compact text format avoids repeated JSON structure
-- [ ] Edge cases: empty query, no matches, inactive objects handled
 
 ## Related
 

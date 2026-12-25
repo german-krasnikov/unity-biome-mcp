@@ -8,17 +8,16 @@ Moving a `.cs` file (e.g. `Editor/JsonHelper.cs` → `Editor/Primitives/JsonHelp
 - **Python tests** — `Path("unity-plugin/Editor/X.cs")` hardcoded paths in `scripts/tests/`
 - **Golden files** — `server/tests/golden/registration.txt` if required/optional changed
 - **AI/ docs** — stale file paths in architecture/structure docs
-- **`.claude/skills/`** — stale paths in skill docs
 
 **Checklist after any file move:**
 ```bash
 # Find all references to the old path
-grep -rn "Editor/OldName.cs" unity-plugin/Tests~/ server/tests/ scripts/tests/ AI/ .claude/ --include="*.py" --include="*.cs" --include="*.csproj" --include="*.md"
+grep -rn "Editor/OldName.cs" unity-plugin/Tests~/ server/tests/ scripts/tests/ AI/ --include="*.py" --include="*.cs" --include="*.csproj" --include="*.md"
 ```
 
 ## 1b. Python scripts in scripts/ may be test-imported via sys.path
 
-`scripts/decisions_golden.py`, `dsl_golden.py`, `dsl_content_lock.py`, `playtest_oracle.py` are imported by `server/tests/` via `conftest.py` sys.path injection. They look like orphans (no YAML reference) but are NOT movable.
+`scripts/decisions_golden.py`, `dsl_golden.py`, `dsl_content_lock.py`, `playtest_oracle.py` are imported by tests through the `pythonpath` setting in `server/pyproject.toml` (`playtest_oracle.py` by `scripts/tests/`). They look like orphans (no YAML reference) but are NOT movable.
 
 **Before moving any script, also check:**
 ```bash
@@ -31,9 +30,12 @@ grep -rn "import <module_name>\|from <module_name>" server/tests/ scripts/tests/
 
 A script referenced only in a test error message string (not an import) counts as orphan.
 
-## 2. Editing generated files requires banner + content-lock update
+## 2. Never edit generated files
 
-Generated files (from `dsl/tools.biome`) carry a `source-sha256` banner. Editing either the source or the generated file without updating both breaks 3 test gates:
+Edit the source under `dsl/`, then run `scripts/dsl.sh generate && scripts/dsl.sh check`
+(needs `BIOME_DSL_ROOT`, see [`dsl/README.md`](../dsl/README.md#checks)).
+`generate` also refreshes `dsl/content-lock.json`. These tests fail on stale or
+hand-edited output without Node:
 
 | Test | What it checks |
 |------|---------------|
@@ -41,37 +43,14 @@ Generated files (from `dsl/tools.biome`) carry a `source-sha256` banner. Editing
 | `test_dsl_content_lock` | file hash matches `dsl/content-lock.json` |
 | `test_toolmeta_vs_golden` | ToolMeta required/optional matches `registration.txt` |
 
-**After editing `dsl/tools.biome` + generated files:**
-```bash
-# 1. Compute new source sha256
-python3 -c "import hashlib,re; t=re.sub(r'\r\n?','\n',open('dsl/tools.biome','rb').read().decode('utf-8').removeprefix('﻿')); print(hashlib.sha256(t.encode()).hexdigest())"
-
-# 2. Update ALL generated files that reference old sha (not just the ones you edited)
-OLD_SHA="..." NEW_SHA="..." grep -rl "$OLD_SHA" server/src/unity_mcp/tools/generated/ unity-plugin/Editor/Generated/ unity-plugin/Editor/Primitives/ | xargs sed -i '' "s/$OLD_SHA/$NEW_SHA/g"
-
-# 3. Refresh content-lock.json
-python3 -c "
-import hashlib,json,pathlib
-lock=json.loads(pathlib.Path('dsl/content-lock.json').read_text())
-for k in list(lock['files']):
-    p=pathlib.Path(k)
-    if p.exists():
-        sha=hashlib.sha256(p.read_bytes()).hexdigest()
-        if lock['files'][k]!=sha: lock['files'][k]=sha
-pathlib.Path('dsl/content-lock.json').write_text(json.dumps(lock,indent=2,ensure_ascii=False)+'\n')
-"
-
-# 4. Update golden if required/optional changed
-# Edit server/tests/golden/registration.txt
-
-# 5. Remove stale KNOWN_DIVERGENT entries in test_toolmeta_vs_golden.py
-```
+If a command's required or optional parameters change, update
+`server/tests/golden/registration.txt`.
 
 ## 3. Unity Library cache key must include C# sources
 
-`unity-tests.yml` caches `Library/ScriptAssemblies`. If the cache key doesn't hash `.cs` files, a cached stale DLL survives even when source changed → tests run old code.
+`unity-tests.yml` caches `Library/ScriptAssemblies` with other `Library` folders. If the cache key doesn't hash `.cs` files, a cached stale DLL survives even when source changed → tests run old code.
 
-**Current key** (correct):
+**Current key** (hashes Editor and test-project sources, not `unity-plugin/Runtime/` or `unity-plugin-reload/`):
 ```yaml
 key: unity-library-${{ runner.os }}-${{ hashFiles('...packages-lock.json', '...ProjectSettings/**', 'unity-plugin/Editor/**/*.cs', 'unity-test-project/Assets/**/*.cs') }}
 ```
@@ -84,7 +63,7 @@ Tests that `LogAssert.Expect(LogType.Warning, ...)` for validation errors will b
 
 ## 5. DSL `ARG path str` blocks create actions
 
-`ARG path str` (no DEFAULT) generates `RequireString` → throws on empty. Tools with `ACTION create` that don't need `path` (they use `asset_path` or create new objects) must declare `ARG path ostr DEFAULT None`.
+`ARG path str` (no DEFAULT) generates `RequireString` → throws on empty. Tools with `ACTION create` that don't need `path` in C# (they use `asset_path` or create new objects) must declare `ARG path str WIRE_OPTIONAL`: the public parameter stays required and C# reads it without requiring it.
 
 Affected tools: `animation`, `particle`, `timeline`.
 
@@ -96,10 +75,25 @@ Affected tools: `animation`, `particle`, `timeline`.
 
 ## 7. SonarCloud is external and non-blocking
 
-SonarCloud Code Analysis is an external quality gate. It fails independently of our CI. Pre-existing on master. Not a merge blocker.
+`.github/workflows/ci-sonar.yml` uploads to SonarCloud, which judges its quality
+gate outside the repository's tests. Treat that gate as advisory, not a merge
+blocker.
 
 ## 8. jscpd baseline is pinned
 
 `JSCPD_BASELINE_REF` in `ci-python.yml` is a pinned commit SHA. After bulk file moves or extractions that increase duplication count, bump the baseline to the commit that introduced the new clones.
 
 **After squash merge:** the baseline SHA from the feature branch disappears from master history. Update `JSCPD_BASELINE_REF` to the squash merge commit SHA on master immediately after merge.
+
+## Workflows
+
+| Workflow file | What it covers |
+|---|---|
+| `ci-python.yml` | ruff on `server/src`, `install` and `scripts`; server, installer and script tests (import boundaries run inside pytest); README facts; tool quality; jscpd |
+| `ci-pure-dotnet.yml` | .NET tests under `unity-plugin/Tests~/` that need no Unity |
+| `unity-tests.yml`, `unity-compat.yml`, `ci-conformance.yml` | Unity tests, version compatibility and conformance |
+| `version-check.yml` | version and changelog mirror sync |
+| `docs.yml` | tool schema page and strict MkDocs build |
+
+See `.github/workflows/` for the rest (release, nightly, CodeQL, Sonar, C#
+inspection, player playtests, mutation regression).

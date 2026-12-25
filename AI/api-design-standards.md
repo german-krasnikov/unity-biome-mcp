@@ -12,7 +12,7 @@ link developer documentation to an installed `.claude/` copy.
 | Concern | Canonical source |
 |---|---|
 | Public Python signature and description | `server/src/unity_mcp/tools/*.py` |
-| Category, visibility, timeout, mutability, runtime and batch surface | `dsl/tools.biome` (see `dsl/README.md`); `server/src/unity_mcp/tools/tool_specs.py` for the few tools it does not own |
+| Category, visibility, timeout, mutability, runtime and batch surface | `dsl/tools.biome` (see `dsl/README.md`), merged by `server/src/unity_mcp/tools/tool_specs.py` |
 | Canonical category membership | derived by `tools/gating.py` from `ToolSpec` |
 | Deferred schema registry | `tools/schema_registry.py` and `server_filtering.py` |
 | Unity command and argument behavior | `unity-plugin/Editor/CommandRouter*.cs` and helpers |
@@ -93,6 +93,9 @@ explicitly as lowercase strings:
 {"active": "true" if active else "false"}
 ```
 
+Generated wrappers encode booleans with `rt.w_bool`. The patterns above apply to
+hand-written bodies.
+
 Do not pass a raw Python `bool` to `_args()` and assume it will be converted.
 The API-standard AST tests enforce the supported patterns and maintain a small,
 reviewed exception set.
@@ -123,46 +126,30 @@ Rules:
 
 ## Tool Metadata and Visibility
 
-Every public tool has one `ToolSpec` entry. `_SPECS` drives the category catalog,
-core/tier visibility, TCP timeout, read/write fail-closed behavior, Play Mode
-guard, and `direct_only` surface.
+Declare the tool in `dsl/tools.biome` and run `scripts/dsl.sh generate && scripts/dsl.sh check`.
+Never add an entry to `_SPECS` by hand. The full steps, including the handler and
+the golden files, are in [`dsl/README.md`](../dsl/README.md#add-a-tool).
 
-```python
-_SPECS = {
-    "my_tool": ToolSpec(category="SCENE", mutability="read"),
-}
-```
+The `ToolSpec` fields, tiers and categories are owned by
+[`tools-reference.md`](tools-reference.md). Design rules:
 
-- `core=True`: always visible with a full schema; reserve for the minimum
-  cross-domain workflow.
-- `tier1=True`: bypasses category gating, but a non-CORE tool can still be
-  hidden by Unity tool settings.
-- neither: category-gated and enabled through `discover_tools`.
-- `direct_only=True`: may be called as a typed MCP tool but is rejected inside
-  the batch DSL.
-- `runtime_only=True`: the Python guard requires cached Play Mode state before
-  sending the command.
-
-New tools default to category-gated. Promotion requires a documented use case
-and schema/token-budget review. Plugin tools remain dynamically registered and
-must not be copied into the built-in catalog.
-
-The canonical authored categories are SCENE, COMPONENTS, ASSETS, UGUI,
-UITOOLKIT, MEDIA, VERIFY, RUNTIME, TESTS, and SYSTEM. CORE is a catalog group,
-not an additional `discover_tools` category. Legacy aliases are compatibility
-metadata in `gating.py`; do not add an alias casually.
+- Reserve `core=True` for the minimum cross-domain workflow.
+- New tools default to category-gated. Promotion requires a documented use case
+  and schema/token-budget review.
+- Plugin tools remain dynamically registered and must not be copied into the
+  built-in catalog.
+- Legacy category aliases are compatibility metadata in `gating.py`; do not add an
+  alias casually.
+- `runtime_only=True` makes Python block the call when the Editor is known to be
+  outside Play Mode; Unity enforces the rule as well.
 
 ## Deferred Schemas
 
-`server_filtering.py` keeps full schemas for core tools and for an explicit
-`_SCHEMA_KEEP_FULL_EXTRA` allowlist. The allowlist contains non-core tools whose
-required arguments must remain constructible before a deferred-schema fetch.
-
-Most non-core schemas are replaced in `ListTools` by a stub and are retrieved
-with `resolve_tool_schema`. Adding to the allowlist requires evidence that the
-initial call cannot be constructed reliably through discovery plus schema
-resolution, as well as updates to filtering/schema tests. It is not a general
-"frequently changing schema" list.
+Which schemas are deferred is owned by
+[`tools-reference.md`](tools-reference.md#deferred-schemas). Tag a tool
+`schema_keep_full` only with evidence that its initial call cannot be constructed
+reliably through discovery plus schema resolution, and update the filtering and
+schema tests. It is not a general "frequently changing schema" list.
 
 ## Compatibility and Removal
 

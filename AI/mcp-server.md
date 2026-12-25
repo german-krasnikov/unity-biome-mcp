@@ -2,10 +2,10 @@
 
 ## Overview
 
-Python MCP server for controlling Unity Editor. `_UnstructuredMCP(FastMCP)` +
-ConnectionSlot + capability gating + the middleware pipeline. External plugins
-can add tools dynamically. Structured output is disabled on all tools to avoid
-duplicating `content` and `structuredContent` in MCP responses. Derive the
+Python MCP server for controlling Unity Editor. `UnityMCP` (a `CompactMCP`
+subclass) + ConnectionSlot + capability gating + the middleware pipeline. External
+plugins can add tools dynamically. No output schema is declared, so results stay
+compact text or MCP media blocks. Derive the
 current tool and middleware counts from code/tests; do not preserve them here.
 
 ## Architecture (for Architect)
@@ -15,10 +15,8 @@ Selected files and ownership boundaries (not an exhaustive generated tree):
 ```
 server/src/unity_mcp/
 ├── server.py           # FastMCP instance, lifespan, tool registration
-├── bridge/              # UnityBridge (TCP, heartbeat, keepalive)
-├── connection_slot.py  # ConnectionSlot (single connection)
-├── lockfile.py         # Per-session PID presence locks and stale-file cleanup
-├── compile_state.py    # CompileStateProbe (heuristic Unity compile detection)
+├── bridge/              # UnityBridge, ConnectionSlot, heartbeat, retry, lockfile
+├── reload/              # compile_state, reload_state, sync, reload_ladder
 ├── middleware.py        # Middleware state and feature composition; owns the session alias cache
 ├── middleware_alias.py  # Pure alias functions (stdlib only): parse_aliases_from_hierarchy, parse_aliases_from_get_aliases, resolve_aliases_in_args, strip_alias_block
 ├── middleware_pipeline.py  # wrap_send() — assembles all hooks in order
@@ -67,9 +65,7 @@ server/src/unity_mcp/
 │   ├── profiling.py    # get_frame_stats, profile sessions, get_memory
 │   ├── rendering.py    # render_analyze — dispatches to RenderAnalyzer.cs
 │   ├── scene_health.py # Scene hierarchy/health audit
-│   ├── sync.py         # sync_compilation — unified Unity reload API
 │   ├── watch.py        # Watch system — path-based field polling in Play Mode
-│   ├── reload_ladder.py     # T0-T5 reload-recovery ladder
 │   ├── transaction.py       # scene_change_plan + apply_scene_change (transactional scene edits)
 │   └── verify.py            # verify_after_change orchestration
 └── plugins/
@@ -83,10 +79,8 @@ it is not maintained in this architecture document. `AI/tools-reference.md`
 owns visibility and schema-loading behavior, while generated
 `docs/tools-schema/index.md` owns exhaustive public parameters.
 
-The canonical discoverable categories are SCENE, COMPONENTS, ASSETS, UGUI,
-UITOOLKIT, MEDIA, VERIFY, RUNTIME, TESTS, and SYSTEM. CORE is a catalog group,
-not another discoverable category. `direct_only` and full-schema exception sets
-are also derived/verified from metadata rather than copied here.
+Categories, tiers and schema deferral are owned by
+[`tools-reference.md`](tools-reference.md).
 
 ### Compile-Tool Corroboration (v0.7.0+)
 
@@ -100,7 +94,7 @@ target paths. Replaces manual `get_component` + parsing when auditing event wiri
 - CORE tools remain visible with full schemas. Tier 1 bypasses category gating,
   but Unity settings can still hide a non-CORE Tier 1 tool.
 - Categories enabled per-session via `discover_tools(category, enable=True)`
-- Double-filtered: Python gating × Unity-side MCPSettings (tool cache from `get_enabled_tools`)
+- Double-filtered: Python gating × Unity-side MCPSettings (cache of Unity-disabled tools from `get_disabled_tools`)
 - Plugin self-registration: `gating.register_tools("category", tools_set)` adds
   tools to the category-gated surface; plugins have no tier1 escape hatch
 
@@ -113,64 +107,70 @@ target paths. Replaces manual `get_component` + parsing when auditing event wiri
 Schema stripping happens only after both stages. Category visibility and the
 disabled cache affect `ListTools`; they are not authorization boundaries.
 
-**InitializedNotification Hook (`install_initialized_hook`, server_filtering.py):**
-- Registers a `notification_handlers[InitializedNotification]` handler on the MCP server.
-- On MCP handshake completion, reads `session.client_params.clientInfo.name`.
-- If name is absent or equals `_DEFAULT_CLIENT_LABEL = "Claude Code"` (already the C# default), returns immediately — no TCP call.
-- Otherwise fires `bridge_.send("set_client_label", {"label": name}, timeout=3.0)` asynchronously via `asyncio.ensure_future`.
-- Send failures log at DEBUG level, never raise. Handler errors also swallowed at DEBUG.
-- Wired in `server.py` alongside `install_list_tools_filter`:
-  ```python
-  install_list_tools_filter(mcp, lambda: _disabled_tools_cache)
-  install_initialized_hook(mcp, lambda: slot.bridge if slot else None)
-  ```
+**Client label:** the first `ListTools` request of a connection sends the client
+name to Unity. See [`connection-tools.md`](connection-tools.md#set_client_label).
 
 ### Server Startup
 
 ```python
 # server.py
-# _UnstructuredMCP(FastMCP) subclass forces structured_output=False on all tools
-mcp = _UnstructuredMCP("UnityMCP", lifespan=lifespan)
-register_all(mcp, _send, _args, get_slot=lambda: slot, get_middleware=lambda: _middleware)
+# mcp_server.UnityMCP keeps results as compact text or media blocks (no output schema)
+mcp = UnityMCP("UnityMCP", lifespan=lifespan, reject_unknown_args=True, ...)
+register_all(mcp, _send, _args, get_slot=lambda: slot, ...)
 load_plugins(mcp, _send, _args)
+register_resources(mcp, _send, _args)
 
 # Port configuration (v0.57.0)
 # - DEFAULT_PORT = 9500 centralized in constants.py (replaces magic strings)
-# - Auto-discovered from ~/.unity-biome-mcp/ports/*.port or UNITY_MCP_PORT env
-#   (v0.96.1: iter_port_files() also checks legacy ~/.unity-mcp/ports/ as fallback)
+# - Discovered from ~/.unity-biome-mcp/ports/*.port or UNITY_MCP_PORT env;
+#   main() renames a legacy ~/.unity-mcp directory once
 # - Used throughout: lockfile creation, bridge connection, test harnesses
 
 @asynccontextmanager
 async def lifespan(app):
     # 1. Auto-discover Unity port from ~/.unity-biome-mcp/ports/*.port or UNITY_MCP_PORT env
-    # 2. Cleanup stale port-scoped config files (v0.53.0): unity-biome-mcp-config-{port}.json older than 2h
+    # 2. Stop duplicate or orphaned MCP server processes, then delete stale lock and port files
     # 3. Acquire this session's presence lock:
     #    ~/.unity-biome-mcp/server-{port}-{pid}.lock
     # 4. Create ConnectionSlot, connect bridge
-    # 5. Wire middleware layers (if UNITY_MCP_MIDDLEWARE=1)
+    # 5. Build middleware (on by default through ToolHinter; UNITY_MCP_MIDDLEWARE adds sampling)
     # 6. Wire ToolHinter (default on, disable with UNITY_MCP_HINTS=0)
     # 7. Wire budget tracking (default on, disable with UNITY_MCP_BUDGET=0)
     # 8. Wire optional layers: SceneBrief, SpeculativeLayer, Lessons, Watchdog, Inference
-    # 9. Fetch enabled tools cache, start heartbeat, register reconnect callbacks
+    # 9. Fetch the disabled-tools cache, start heartbeat, register reconnect callbacks
     yield
-    # Shutdown: stop heartbeat, cancel watchdog, close bridge, release lock, delete own config
+    # Shutdown: stop heartbeat, cancel watchdog, close bridge, release lock
 
 def main():
     _last_useful_activity = time.monotonic()
     _last_transport_activity = time.monotonic()
     _in_flight_count = 0
-    _start_idle_watchdog()  # daemon: exits if parent dies + idle > UNITY_MCP_IDLE_TIMEOUT (default 300s), or if subagent > UNITY_MCP_USEFUL_IDLE_TIMEOUT (default 0)
+    _start_idle_watchdog()  # daemon thread, see "Idle watchdog and orphan exit"
     transport = os.environ.get("UNITY_MCP_TRANSPORT", "stdio")
     if transport == "http":
         port = int(os.environ.get("UNITY_MCP_HTTP_PORT", "8765"))
-        mcp.run(transport="streamable-http", host="127.0.0.1", port=port)
+        mcp.run(transport="http", host="127.0.0.1", port=port, host_origin_protection=True)
     else:
         mcp.run(transport="stdio")
 ```
 
-**Idle watchdog (T4: Activity Tracking)** — daemon thread with two idle timeout paths:
-- **Path A (Subagent)**: UNITY_MCP_USEFUL_IDLE_TIMEOUT env var (default 0 = off). When set, exits regardless of parent liveness if useful activity idle > timeout. Used by subagent runtimes to enforce timeout independent of stdio parent.
-- **Path B (Orphan Reaper)**: UNITY_MCP_IDLE_TIMEOUT env var (default 300s). Only exits when parent process has changed (truly orphaned) AND idle > timeout. Alive parent → watchdog remains dormant, acting as orphan-reaper only. Key gate: `if os.getppid() == _ORIGINAL_PPID: continue` — parent alive so skip exit.
+### Idle watchdog and orphan exit
+
+A daemon thread has two idle paths:
+
+- **Subagent path:** `UNITY_MCP_USEFUL_IDLE_TIMEOUT` (seconds, default 0 = off).
+  Exits when useful activity is idle longer, whatever the parent does.
+- **Idle parent / orphan path:** `UNITY_MCP_IDLE_TIMEOUT` (seconds), else
+  `idle_timeout_min` in `~/.unity-biome-mcp/global-config.json` (default 30
+  minutes). With a live parent the process stays and the bridge is suspended
+  (`dormant`) when auto-suspend is on (`UNITY_MCP_AUTO_SUSPEND`, default on).
+  With a dead parent the process exits.
+
+Separately, the bridge heartbeat watches the parent PID captured at import.
+`GlobalConfig` decides: a permanent bridge keeps running; otherwise it waits the
+orphan grace period (2 minutes by default), schedules a hard exit and stops the
+heartbeat. Overrides: `UNITY_MCP_TERMINATE_ORPHAN`,
+`UNITY_MCP_ORPHAN_GRACE_MIN`.
 
 **Activity Tracking Split (v1.x)**:
 - `_last_useful_activity` — updated by `_touch_useful_activity()` before every MCP tool dispatch (in `_send()`). Measures work being done.
@@ -180,46 +180,35 @@ def main():
 
 ### Bridge / Connection
 
-- **ConnectionSlot**: single `UnityBridge` connection
-  - `connect(port)`, `close()`, `bridge` property
-  - `status` property (v0.78.10): delegates to `bridge.status`; returns `"disconnected"` when bridge is None
-- **UnityBridge**: single TCP connection
-  - `status` property: `"connected"`, `"reconnecting"`, `"domain-reloading"`,
-    `"disconnected"`, `"dormant"`, or `"waking"`. The canonical meanings are
-    in [`connection-tools.md`](connection-tools.md).
-  - Protocol: JSON over TCP, 4-byte big-endian length prefix
-  - Socket: `TCP_NODELAY`, `SO_KEEPALIVE` (macOS: idle=60s, interval=10s, count=3)
-  - Heartbeat: 15-second interval and 5-second ping timeout. Dead sockets close
-    immediately; live-process timeouts use bounded stall windows. Disconnected
-    polling waits 2 seconds, or 5 seconds while the compile probe is busy.
-  - Reconnect backoff (v0.52.7): exponential (5s→60s, reset on success, ±10% jitter), cooldown re-armed on every attempt. Ping verification, fires callbacks
-  - **DomainReloadError fast-fail (v0.81.4):** `send()` raises `DomainReloadError("Domain reload in progress — retry after recompile")` immediately on entry if reload state is active (checked via `_reload.is_active()`). No retry inside send(); caller must handle timeout/retry post-recompile. Reload state tracked independently via `DomainReloadTracker` (90s expiry window, marked when `going_away` event fires or explicit reload detection).
-  - **ConnectionRefused during reload:** When Unity closes TCP during domain reload, bridge detects it through stale reload state + connection failure pattern. Fast-fail gate prevents commands from queuing during reload window.
+One `ConnectionSlot` holds one `UnityBridge` per server process. Framing, status
+values, heartbeat, reconnect backoff, retry and reload behavior are owned by
+[`tcp-bridge.md`](tcp-bridge.md).
 
-### Server Control (server_control.py)
+### Duplicate server cleanup
 
-- `list_servers` — list all running MCP server PIDs/ports (reads
-  `~/.unity-biome-mcp/server-{port}-{pid}.lock` files)
-- `stop_server(port)` — graceful SIGTERM (Unix) or taskkill (Windows) shutdown of running server
+At startup `lifespan` calls `biome_mcp.server_control.evict_duplicate_servers` on
+`~/.unity-biome-mcp`. It stops other MCP servers that have the same parent process
+or a dead parent (SIGTERM, then SIGKILL; `taskkill` on Windows). The installer uses
+`stop_server` from the same module. Neither is an MCP tool. Lock files are
+described in [`tcp-bridge.md`](tcp-bridge.md).
 
-### Compile State Probe (compile_state.py)
+### Compile status
 
-Simplified detector for Unity C# compile/domain-reload:
-- **State file**: reads `~/.unity-biome-mcp/state/port-{port}.state` (ready/compiling/reloading)
-- `is_process_dead()`: PID cross-check from port file
+The compile probe and the Unity state file are owned by
+[`tcp-bridge.md`](tcp-bridge.md).
 
-**compile_status** response format (v0.89.x):
+The internal `compile_status` command returns `<state>|<seconds>|reload=<sync state>`:
 
 ```
-idle                     # compile finished, domain-reload complete
-compiling|2.3            # compiling, elapsed seconds
-idle-stale               # isCompiling=false but no compilationFinished — wedge suspected
-reloading|ready          # domain reload in progress, assembly side ready
-reloading|compiling      # domain reload in progress, compile still running
+idle|8.2|reload=idle            # clean, last compile duration
+idle-never|0|reload=idle        # nothing compiled this session
+idle-failed|3.1|reload=failed
+compiling|2.3|reload=compiling
+idle-stale|310.0|reload=idle    # compiling for more than 300 s, wedge suspected
 ```
 
-`|reload=` suffix is appended by `SyncHelper` when a domain reload is tracked.
-Use `compile_status` polling instead of a sleep loop to detect reload completion.
+The `reload=` field is `SyncHelper.SyncState` (`idle`, `compiling`, `ready` or
+`failed`) and is always present.
 
 **console mark_id format (v0.89.x):** `mark_console()` accepts any non-empty string as
 label. `get_console_logs_since(mark)` uses tolerant parsing — leading `mark:`, timestamps,
@@ -228,8 +217,8 @@ to the underlying `get_console_logs` call.
 
 ```python
 # All equivalent:
-mark = await mark_console()                      # → "mark:1720000000.0"
-mark = await mark_console(label="before_spawn")  # → "mark:1720000000.0:before_spawn"
+mark = await mark_console()                      # → "mark:1720000000.0:e1"
+mark = await mark_console(label="before_spawn")  # → "mark:1720000000.0:e2:before_spawn"
 errors = await get_console_logs_since(mark, keyword="NullRef", count_only=True)
 # → "3"  (count of matching errors since mark)
 ```
@@ -258,7 +247,11 @@ Static and dynamic resource URIs registered with `biome://` scheme:
 - `biome://editor/state` — editor state (play mode, scene, selection)
 - `biome://tools/categories` — available tool categories
 
-**Dynamic resources** (auto-refreshed on connect/reconnect):
+`register_operations_skill` also serves the bundled operations skill under
+`skill://unity-mcp-operations/`.
+
+**Dynamic resources** (auto-refreshed on connect/reconnect). They need the
+Chat.CLI assembly, which provides `search_context`; without it none are registered.
 - `biome://go/<path>` — GameObject at hierarchy path; reads via `inspect` command
 - `biome://cs/<path>` — C# script asset; reads via `asset` command
 - `biome://pfb/<path>` — Prefab asset; reads via `prefab` command
@@ -272,23 +265,12 @@ Static and dynamic resource URIs registered with `biome://` scheme:
 - Stale URIs removed, new URIs added on each refresh
 - Called automatically on server lifespan init and on TCP reconnect
 
-### SamplingService Singleton (v0.57.0, commit 787a397)
+### Sampling service
 
-**Refactored from instance to module-level singleton:**
-```python
-# sampling.py — module-level singleton
-sampling_service = SamplingService()
-```
-
-**Usage:** `SamplingService._get_semaphore()` returns shared asyncio.Semaphore across all callers.
-
-**Benefits:**
-- Centralized concurrency control: UNITY_MCP_VISUAL_CONCURRENCY (default 4) enforced globally
-- Clean shared state: no instance passing required
-- Testability: pytest can mutate module-level `sampling_service` directly (no dependency injection)
-- Memory efficiency: one shared service instance for configured sampling calls
-
-**Related:** Budget tracking in `sampling.py` (metrics, latency tracking) — wired from server.py lifespan.
+`sampling.py` exports `sampling_service`; other callers construct their own
+`SamplingService`. All instances share one class-level semaphore
+(`UNITY_MCP_VISUAL_CONCURRENCY`, default 4). `UNITY_MCP_VISUAL_VERIFY=1` enables
+sampled visual verification. Spend tracking is wired in `server_lifespan.py`.
 
 ### Plugin System
 
@@ -296,6 +278,9 @@ Discovery sources:
 1. **pkgutil built-in**: discovers modules inside `plugins/` package
 2. **entry_points**: `importlib.metadata.entry_points(group="unity_mcp.plugins")` for pip-installed packages
 3. **UNITY_MCP_PLUGIN_DIRS**: env var pointing to filesystem directories with plugin modules
+
+`UNITY_MCP_SKIP_PLUGINS` skips plugins by name prefix. Atomic registration is
+described in [`architecture.md`](architecture.md).
 
 Each plugin implements `register(mcp, send_fn, args_fn)`. Plugin API facade (`plugin_api.py`) provides stable exports: `API_VERSION`, `RO`, `RW`, `RW_IDEM`, `DEL`, `SamplingService`, `strip_fences`, `sanitize_intent`, `register_dsl_tools()`, `register_read_cmds()`, `register_write_cmds()`, `register_tools()`, `register_features()`.
 
@@ -309,25 +294,15 @@ the refresh/compile handshake.
 
 - `compile_preflight` — pre-compile validation + type inference for code edits
 
-### Deferred MCP Tool-Schema Loading (F4, server 0.3.0)
+### Deferred tool schemas
 
-Non-core tools return a **stub inputSchema** `{"type":"object"}` from `list_tools` instead of full schemas. Full schemas are served lazily via a new meta-tool:
-
-```
-resolve_tool_schema(tools: "comma,separated,names") -> plain text
-```
-
-Returns a plain-text schema block (no JSON), one tool per section. Filtering
-changes only the `ListTools` response object; the FastMCP manager retains the
-real schema and dispatch rejects unknown arguments. Environment escape hatch:
-`UNITY_MCP_FULL_SCHEMAS=1` disables stripping (default off).
-
-This reduces the schema payload exposed on each turn. It is enabled by default;
-discovery-gated tools show a stub until explicitly enabled in session.
+`resolve_tool_schema(tools="comma,separated,names")` returns the full schema of
+deferred tools as plain text. Which tools are deferred is owned by
+[`tools-reference.md`](tools-reference.md).
 
 ### Chat Relay Permissions and User Input
 
-ACP (Agent Communication Protocol) backend events are normalized server-side in `server/src/unity_mcp/stream_transform.py` and dispatched directly to `MCPChatWindow.HandleEvent()` with no intermediate parser:
+The Python relay normalizes backend output before C# sees it (`stream_transform.py` for stream-json backends, `adapters/acp_parser.py` for ACP). The chat window receives `ChatEvent` values:
 
 - `PermissionPrompt` events render `ToolApprovalCard`, apply Ask/Agent policy, and send responses via `RelayBackend.SendControlResponse()`
 - `AskUser` events render `AskUserCard` with user choice collection
@@ -338,7 +313,7 @@ ACP (Agent Communication Protocol) backend events are normalized server-side in 
 Do not add backend-native JSON-RPC or stream parsers to the C# window. The
 canonical detailed relay contract is [`agent-chat.md`](agent-chat.md).
 
-### Middleware (`UNITY_MCP_MIDDLEWARE=1`)
+### Middleware (on by default)
 
 The current layers and order are defined by `middleware_pipeline.py` and its
 focused tests. They cover retry/circuit behavior, taint and dead-write guards,
@@ -356,28 +331,37 @@ Two hooks wired into `wrap_send()` (middleware_pipeline.py):
   block.
 - Cache format: `{name: "path|comp|field"}` — keys WITHOUT `$` prefix.
 - Cache cleared on `reset_session()`.
-- **Batch $alias guard (REMOVED v0.78.8):** `$alias` in batch DSL IS supported — `BatchHelper.cs` calls `AliasExpander.ExpandText()` C#-side before key=value parsing. No Python-side guard. Python pre-call alias hook still resolves `$name` in direct (non-batch) tool args.
-- **`AliasExpander.BuildPipePath` (v0.78.11):** `GetTable()` previously returned only `a.path` for `ValPath` aliases, dropping `|component|field`. Fixed via private helper `BuildPipePath(QueryAlias a)` that appends `|component` and `|field` when non-empty, so expansion in `ExpandText()` always delivers the full pipe-format value (`path|Comp|field`) needed for C#-side key extraction.
+- `$alias` in batch lines is expanded in C#, not here (see [`batch.md`](batch.md)).
 
-**Middleware Pipeline Order (v0.57.0, commit 85c03bf; v0.72.x: play-mode fail-fast added):**
+**Middleware pipeline order** (`wrap_send`):
 
-Guard conditions and reroute logic have been reordered for correctness:
+1. Alias resolution in arguments.
+2. PrefetchCache hit (served even when the circuit is half-open), then the circuit breaker.
+3. Advisory warnings are computed: taint, dead write, blast radius, verification,
+   batch conflicts. Read-only batches (`_is_batch_readonly()`) skip blast-radius
+   and verification.
+4. Blocking checks on the **original** command: read-only, retry dedup, Play Mode
+   required.
+5. Play Mode reroute (`set_component_property` → `set_runtime_property`), then
+   speculation and inference.
+6. Path resolution, schema guard and component check; each can block the call.
+7. Send to Unity (with a ping first if the last success is older than 30 s), then
+   post-processing.
 
-1. **Cache-above-circuit check** (PrefetchCache, must run first even when circuit HALF_OPEN)
-2. **Circuit breaker check** (prevents requests during outage)
-3. **Pre-call checks first** (retry, taint, dead-write, blast-radius, verification, batch conflicts) — **guards see ORIGINAL cmd before reroute**. Read-only batches (`_is_batch_readonly()`) skip blast-radius and verification checks entirely (v0.78.10).
-3.5. **Play Mode fail-fast guard** (`check_play_mode_required` — blocks `_RUNTIME_ONLY_CMDS` when `_play_state_known=True` and `is_playing=False`; returns early before TCP)
-4. **Play mode auto-routing** (`reroute_cmd` — applied AFTER guards)
-5. **Tier C features** (speculation tracking, lessons, inference)
-6. **Command execution** (actual send to Unity)
+Keep the guards ahead of the reroute, so a reroute cannot bypass them.
 
 **Read/write classification:** `middleware_types.py` owns command-level
 classification, including dual-use `editor` actions. The exact sets are tested
 against `ToolSpec`; do not duplicate their roster in documentation.
 
-**The fix:** Previously reroute was applied BEFORE guards, allowing Play Mode reroutes to bypass safety checks (taint, dead-write detection). Now guards check original command intent, then reroute applies. Example: `update_player_pos` in Play Mode would reroute to `set_runtime_property`, but taint checks now see `update_player_pos` intention first.
-
 ### Additional Env-Gated Features
+
+Other switches: `UNITY_MCP_READ_ONLY=1` rejects mutating commands,
+`UNITY_MCP_NO_GATING` shows every tool, `UNITY_MCP_GD_TOOLS=0` drops the
+scene, component, asset, media and UI categories, `UNITY_MCP_VALIDATE=0` disables the schema guard,
+`UNITY_MCP_PREFETCH_CACHE=0` disables the prefetch cache and
+`UNITY_MCP_REFLECT=0` disables response reflection. A response can start with a
+one-time `[...]` notice when Unity moved to another port.
 
 | Env Var | Default | Feature |
 |---------|---------|---------|
@@ -398,12 +382,12 @@ against `ToolSpec`; do not duplicate their roster in documentation.
 ```python
 @mcp.tool()
 async def tool_name(arg1: str, arg2: int = 10) -> str:
-    """Short description under 20 tokens."""
+    """Short description. Declare the tool in dsl/tools.biome."""
     return await _send("cmd_name", {"arg1": arg1, "arg2": arg2})
 ```
 
 `_send()` raises `ToolError` on `!ok`, returns `data` or a file path, and routes
-through the middleware pipeline when `UNITY_MCP_MIDDLEWARE=1`. Timeout ownership
+through the middleware pipeline. Timeout ownership
 is split between typed wrappers, the 120s Python retry session, and Unity's
 per-command request deadlines; use the canonical table in
 [`AI/tcp-bridge.md`](tcp-bridge.md).
@@ -445,26 +429,24 @@ def register(mcp, send_fn, args_fn):
 ## TDD Scenarios (for Developer)
 
 Tests organized by module in `server/tests/`:
-- `test_server.py` — tool registration, _send helper, ToolError handling
+- `core/test_server.py` — tool registration, _send helper, ToolError handling
 - `server/tests/bridge/` — TCP connection, circuit breaker, heartbeat, keepalive, DomainReloadError
-- `test_connection_slot.py` — single connection slot management
-- `test_lockfile.py` — per-PID presence lock, stale cleanup, PID liveness
-- `test_compile_state.py` — probe signals, estimated remaining
-- `test_middleware.py` — each middleware layer independently
-- `test_middleware_play_guard.py` — play mode fail-fast guard: state-unknown passthrough, edit-mode block, watch_remove exclusion
-- `test_middleware_read_cmds.py` — `READ_CMDS`/`WRITE_CMDS` classification,
+- `bridge/test_connection_slot.py` — single connection slot management
+- `config/test_lockfile.py` — per-PID presence lock, stale cleanup, PID liveness
+- `bridge/test_compile_state.py` — probe signals, estimated remaining
+- `middleware/test_middleware.py` — each middleware layer independently
+- `middleware/test_middleware_play_guard.py` — play mode fail-fast guard: state-unknown passthrough, edit-mode block, watch_remove exclusion
+- `middleware/test_middleware_read_cmds.py` — `READ_CMDS`/`WRITE_CMDS` classification,
   `_is_batch_readonly()` edge cases (empty, comments, editor dual-use, mixed
   read/write), and read-only batch guard bypasses. Keep changing set membership
   and test counts in source and run evidence, not this guide.
-- `test_tool_descriptions.py` — all TIER1 tools have `[Play Mode]` prefix where runtime=true
-- `test_docstring_crossrefs.py` — all `use \`tool\`` cross-references in docstrings name real tools in _SPECS
-- `test_gating.py` — tier filtering, category enable/disable
-- `test_server_filtering.py` — `install_initialized_hook`: label sent for non-default client ("Cursor", "Codex"), skipped for "Claude Code", skipped when `client_params` is None
-- `test_tool_schema_coverage.py` — validates actual JSON Schema generated by FastMCP for TIER1 tools (required params, type annotations, optional with defaults); catches schema drift between Python signatures and what MCP clients see
-- `test_plugins.py` — plugin loader, skip env, error handling
-- `test_tools_*.py` — per-tool argument validation and response parsing
-
-**C# TestRunner `DeleteTempScene` (v0.78.11):** `RunFinished` now schedules `EditorApplication.delayCall += DeleteTempScene`. The helper replaces the active scene with an empty one if it still points at the temp path (prevents dirty-scene dialog), then deletes the temp asset via `AssetDatabase.DeleteAsset`. Avoids leaving a dangling `__UnityMCP_Temp.unity` after every NUnit run.
+- `boundary/test_tool_descriptions.py` — description rules, and `[Play Mode]` survives the short description
+- `boundary/test_docstring_crossrefs.py` — all `use \`tool\`` cross-references in docstrings name real tools in _SPECS
+- `config/test_gating.py` — tier filtering, category enable/disable
+- `core/test_server_filtering.py` — list filtering and the client label
+- `boundary/test_tool_schema_coverage.py` — validates actual JSON Schema generated by FastMCP for TIER1 tools (required params, type annotations, optional with defaults); catches schema drift between Python signatures and what MCP clients see
+- `core/test_plugins.py` — plugin loader, skip env, error handling
+- `tools/` — per-tool argument validation and response parsing
 
 ## Review Checklist (for Reviewer)
 
@@ -474,14 +456,14 @@ Tests organized by module in `server/tests/`:
 - [ ] ToolError for user-facing errors
 - [ ] Logging to stderr, not stdout
 - [ ] Type hints everywhere
-- [ ] New tools added to gating.py (TIER1 or category)
+- [ ] New tools declared in `dsl/tools.biome` (category, tier, effect) and regenerated with `scripts/dsl.sh generate`
 - [ ] Plugin tools use `register(mcp, send_fn, args_fn)` pattern
 - [ ] Middleware layers idempotent and env-gated
 
 ## Deployment Notes
 
-- **Python changes** (F03, F04, F08, F12): take effect only after MCP server restart (`/mcp` command or process restart). Live MCP server will continue showing old behavior until restarted.
-- **C# changes** (F02, F13, F18): live immediately after Unity recompile.
+Python changes take effect after the MCP server restarts. C# changes take effect
+after Unity recompiles.
 
 ## Related
 

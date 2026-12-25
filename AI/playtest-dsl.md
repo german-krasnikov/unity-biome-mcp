@@ -1,17 +1,13 @@
 # Playtest DSL Reference
 
-Run Play Mode scenarios with deterministic step-by-step assertions. Parser processes directives in phases: INCLUDE expansion → MACRO collection → CALL expansion → VAL substitution → VAR binding → step execution.
+Run Play Mode scenarios (or Edit Mode scripts marked `# @needs editmode`) with step-by-step assertions. Parser phases: header scan → INCLUDE → MACRO and COMMENT → FOR and CALL expansion → VAL substitution → line parsing (VAR, SETUP, TEARDOWN, steps).
 
-## Public Contract: One Verdict (N0b)
+## Public Contract: One Verdict
 
-`run_playtest` and `run_playtest_suite` enforce a single, symmetric verdict across all routes:
-
-- **Pass outcome:** Returns the structured report (text or JSON per `format` parameter) via normal completion. Only a fully passed playtest (all assertions true, teardown succeeded) returns normally.
-- **Non-pass outcomes (fail/error/aborted/malformed/empty):** Raise `ToolError` carrying the full report text or JSON receipt. This applies to both:
-  - Synchronous blocking calls (`run_playtest` with timeout ≤ 120s)
-  - Asynchronous start/poll routes (`run_playtest` with timeout > 120s)
-
-Error messages include the complete diagnostic output so agents can troubleshoot failures without a secondary query.
+`run_playtest` returns normally only for a passing run; every other outcome raises `ToolError` with the full report (a `fresh=True` readiness timeout instead returns a `PLAYTEST: 0/1 ERROR…` string).
+`run_playtest_suite` does not raise for failed files: it returns a matrix.
+Report formats and classification: [runtime-playtest.md](runtime-playtest.md#outcome-classification).
+Some failures do not change the verdict: see [Verification Rules](#verification-rules).
 
 ## Path Syntax
 
@@ -26,23 +22,29 @@ Use backslash to escape literal `/` or `\` characters in GameObject names:
 
 **Example:** A GameObject named `Day/Night` (slash in name):
 ```
-ASSERT Day\/Night|Health > 0      # escapes the embedded /
-MOVE to Day\/Night                # same rule applies to all path contexts
+# the slash in the name is escaped
+ASSERT /Day\/Night|Health|hp > 0
+CLICK /Day\/Night
 ```
 
 **Round-trip guarantee:** `ComponentSerializer.GetPath(go)` always generates a path that `FindObject` can resolve back to the original object, preserving special characters.
+
+**Partial paths:** if the exact path does not exist, objects are matched by last name (ignoring case), then by the end of their full path. Only the first five same-named objects are considered. One match is used, several are an error. Scene-qualified paths do not fall back.
 
 ### Bracket Protection
 
 Square brackets protect content from path splitting. Use brackets when a GameObject name already contains `/` and escaping is inconvenient:
 
 ```
-[Zone A/Zone B]                    # single path segment, slash is literal
-/[Zone A/Zone B]/Child             # child of "Zone A/Zone B"
+# one path segment, the slash is literal
+ASSERT /[Zone A/Zone B]|Comp|field == value
+# a child of "Zone A/Zone B"
 ASSERT /[Zone A/Zone B]/Child|Comp|field == value
 ```
 
 Brackets are nested-depth aware: `[[nested]]` is valid (inner brackets are data, not delimiters).
+
+A path with a space must be quoted in verbs that take the path as one token (`INVOKE`, `SET`, `CLICK`, `TELEPORT` and others).
 
 ### Multi-Scene Paths
 
@@ -53,7 +55,7 @@ SceneName:/RootObj/Child           # path in a specific scene
 SceneName:/RootObj|Component|field # works with component paths too
 ```
 
-Only the rightmost `/` before the path body is split by the parser. Slashes inside brackets or escaped with `\` are preserved.
+The path is split at every `/` that is not escaped or inside brackets.
 
 ### Component Tokens (UIDocument, PanelRenderer, UI)
 
@@ -61,7 +63,7 @@ When accessing UI element properties, the component token identifies the host:
 
 ```text
 ASSERT /UIRoot|UIDocument|element|text == "Label"       # explicit UIDocument
-ASSERT /UIRoot|PanelRenderer|element|text == "Label"    # PanelRenderer (Unity 6.4+)
+ASSERT /UIRoot|PanelRenderer|element|text == "Label"    # PanelRenderer (Unity 6.5+)
 ASSERT /UIRoot|UI|element|text == "Label"               # generic UI (normalized to UIDocument)
 ```
 
@@ -69,8 +71,8 @@ All three forms `|UIDocument|`, `|PanelRenderer|`, and `|UI|` resolve to the
 same internal representation at parse time. This allows playtest scripts to
 reference UI hosts compatibly across Unity versions:
 
-- Unity 6.0–6.3 use only `UIDocument`; `|PanelRenderer|` and `|UI|` are normalized to `|UIDocument|`
-- Unity 6.4+ may have either component; the parser accepts all three forms and selects the correct host at runtime
+- Unity 6.0–6.4 use only `UIDocument`; `|PanelRenderer|` and `|UI|` are normalized to `|UIDocument|`
+- Unity 6.5+ may have either component; the parser accepts all three forms and selects the correct host at runtime
 
 ### Parser Internals
 
@@ -78,8 +80,8 @@ reference UI hosts compatibly across Unity versions:
   - Double quotes: `"text with spaces"`
   - Square brackets: `[content/with/slashes]`
   - Backslash escapes: `\"` and `\[` inside quotes; `\/` and `\\` in paths
-- **ParseQOV** (Query-Operator-Value): Scans tokens for operators (`==`, `!=`, `>`, `<`, `>=`, `<=`), extracts query/op/value. Empty op = bool shorthand (e.g., `ASSERT $flag` = `ASSERT $flag == True`). Bool value normalization (InputNormalizer): case-insensitive aliases map to `True` or `False`: `true/yes/on` → `True`; `false/no/off` → `False`. Applies to `SET_ACTIVE`, `SET`, `ASSERT`, and all comparisons.
-- **NormalizeUIHostPath**: Replaces `|PanelRenderer|` and `|UI|` tokens with `|UIDocument|` to unify host reference syntax across versions
+- **Line reader**: the generated grammar (`dsl/constructs/playtest.construct`) reads each line and `StepBuilder` builds the step. An empty operator is boolean shorthand (`ASSERT $flag` means `ASSERT $flag == True`). `SET_ACTIVE` and `SET` accept `true`, `false`, `1`, `0` as booleans; `ASSERT` compares text without case, so write `True` or `False`.
+- **UI host tokens**: `|PanelRenderer|` and `|UI|` mean `|UIDocument|` in `CLICK`, `TAP`, `FILL` and `FOCUS` paths and in queries.
 
 ## Setup and Teardown Blocks
 
@@ -96,7 +98,7 @@ SETUP
 SETUP_END
 
 # main steps
-ASSERT /Player|Score > 0
+ASSERT /Player|Score|value > 0
 ```
 
 **Syntax:** `SETUP` → steps → `SETUP_END` (no other tokens required)
@@ -124,6 +126,20 @@ TEARDOWN_END
 Without global abort, TEARDOWN continues through its steps even when an ordinary
 main or TEARDOWN step fails. Global abort stops immediately after any failed
 step or automatic console failure, so remaining TEARDOWN steps are skipped.
+
+---
+
+## Run Rules
+
+- One run at a time; a second one returns `Playtest already running`.
+- The run `timeout` is a global deadline; when it expires the report ends with `ABORTED`.
+- `TIMESCALE` uses `PlaytestConfig.timeScaleClass` and `timeScaleProperty` when set, otherwise `Time.timeScale`. The scale returns to 1 when the run ends.
+
+**Edit Mode** (`# @needs editmode`):
+
+- The run is refused while a loaded scene has unsaved changes.
+- `MOVE`, `MOVE_PATH`, `SWEEP_PATH`, `SIMULATE`, `CAPTURE_FRAMES` and `TIMESCALE` are rejected at parse time.
+- Scene changes stay after a successful run. The run's Undo group is reverted only when it aborts (global fail-fast, global timeout, unhandled exception); `INVOKE` side effects are not Undo-recorded.
 
 ---
 
@@ -196,7 +212,7 @@ The grammar of each verb, printed from `dsl/constructs/playtest.construct` by `s
 
 ### ALIAS (removed — use VAL)
 
-**ALIAS was removed from the parser in v0.92.x.** The keyword is no longer recognized; scripts using ALIAS will have the line treated as an unknown command. `PlaytestLinter` emits **ERROR** (not just WARN) when ALIAS is detected. Migrate to `VAL $name value`.
+**ALIAS was removed from the parser in v0.92.x.** The parser rejects the line with `PT_UNKNOWN_KEYWORD`. `PlaytestLinter` emits **ERROR** (not just WARN) when ALIAS is detected. Migrate to `VAL $name value`.
 
 ```
 # Old (BROKEN — parser no longer handles ALIAS):
@@ -241,29 +257,33 @@ WAIT_UNTIL /Enemy|AI|IsDead == true TIMEOUT 10 ABORT
 Test single property value with comparison operator.
 
 ```
-ASSERT Player/Health == 100
-ASSERT Player/Score > 50
-ASSERT Enemy/Status != active
+ASSERT /Player|Health|hp == 100
+ASSERT /Player|Score|value > 50
+ASSERT /Enemy|Status|name != active
 ASSERT /Player|HP|value > 0 AS "player must be alive"
 ```
 
-**Syntax:** `ASSERT path/component/field op value [AS "description"]`  
-**Operators (numeric):** `==`, `!=`, `>`, `<`, `>=`, `<=`  
-**Operators (string):** `==` (case-insensitive), `!=`, `contains` (substring match)  
-**Float equality:** `==` uses 0.001f tolerance — no `~=` operator exists  
-**AS suffix:** inline label shown in report instead of raw query  
-**Timeout:** default 5s
+**Syntax:** `ASSERT path|component|field op value [TIMEOUT n] [AS "description"]`\
+**Operators (numeric):** `==`, `!=`, `>`, `<`, `>=`, `<=`\
+**Operators (string):** `==` (case-insensitive), `!=`, `contains` (substring match)\
+**Float equality:** `==` uses 0.001f tolerance — no `~=` operator exists\
+**AS suffix:** label appended to the result line in `[brackets]` (not when `TIMEOUT` is used)\
+**Timeout:** none by default, the value is checked once. `TIMEOUT n` retries until true or n seconds pass.
 
 **Bool sugar (single-token form):** omit op and value when the field is boolean:
 
 ```
-ASSERT $isAlive            # expands to: ASSERT $isAlive == True
-ASSERT !$isAlive           # expands to: ASSERT $isAlive == False
-ASSERT ($hp,$mana)         # batch: all listed $sigils must equal True
-ASSERT !($hp,$mana)        # batch: all listed $sigils must equal False
+# same as ASSERT $isAlive == True
+ASSERT $isAlive
+# same as ASSERT $isAlive == False
+ASSERT !$isAlive
+# every listed $sigil must equal True
+ASSERT ($hp,$mana)
+# every listed $sigil must equal False
+ASSERT !($hp,$mana)
 ```
 
-- Token must be a `$sigil` (or `!$sigil`); bare paths without `$` are rejected
+- The token is a `$sigil` or a `/path|component|field` query, optionally with `!`
 - Group form `($a,$b,...)` expands to an `ASSERT_BATCH` with `op=="==" value=="True"`
 - Standard 3-token form unchanged when operator is present
 
@@ -271,13 +291,13 @@ ASSERT !($hp,$mana)        # batch: all listed $sigils must equal False
 
 ### ASSERT_BATCH...END
 
-Multiple assertions in one block, stops at first failure.
+Multiple assertions in one step. Every line is evaluated; the step fails if any line fails.
 
 ```
 ASSERT_BATCH
-  ASSERT Player/Health == 100
-  ASSERT Enemy/Health > 0
-  ASSERT Score != -1
+  ASSERT /Player|Health|hp == 100
+  ASSERT /Enemy|Health|hp > 0
+  ASSERT /Game|Score|value != -1
 END
 ```
 
@@ -300,7 +320,7 @@ Check distance between two GameObjects ≤ threshold (meters).
 ASSERT_NEAR Player Enemy 5.0
 ```
 
-**Syntax:** `ASSERT_NEAR path1 path2 distance_threshold`  
+**Syntax:** `ASSERT_NEAR path1 path2 distance_threshold`\
 **Output:** `(dist=X.XX)` actual distance in result
 
 ---
@@ -314,39 +334,40 @@ ASSERT_CTA VISIBLE
 ASSERT_CTA CLICKABLE
 ```
 
-**Syntax:** `ASSERT_CTA VISIBLE | ASSERT_CTA CLICKABLE`  
-**Default:** `VISIBLE` if mode omitted
+**Syntax:** `ASSERT_CTA VISIBLE | ASSERT_CTA CLICKABLE`\
+**Default:** `VISIBLE` if mode omitted\
+**Target:** `PlaytestConfig.ctaPath`, else the object tagged `CTA`, else the first object whose name starts with `CTA`. `VISIBLE` means active in the hierarchy; `CLICKABLE` also requires an interactable `Button` when there is one.
 
 ---
 
 ### ASSERT_CONSERVED
 
-Check that a sum of quantities remains constant over a time window (conservation law check).
+Check that a sum of quantities stays the same.
 
 ```
-ASSERT_CONSERVED SUM /Player|Health + /Enemy|Health == CONSTANT OVER 5
-ASSERT_CONSERVED SUM ammo_current + ammo_used == CONSTANT OVER 2
+ASSERT_CONSERVED SUM /Player|Wallet|Gold + /Shop|Wallet|Gold OVER 5
 ```
 
-**Syntax:** `ASSERT_CONSERVED SUM q1 + q2 [+ q3...] == CONSTANT OVER duration`  
-**duration:** seconds to observe conservation  
-**Use case:** verify totals are preserved (health sum, ammo conservation, resource balance)
+**Syntax:** `ASSERT_CONSERVED [SUM] q1 + q2 [+ q3...] [== CONSTANT|number] OVER seconds`
+
+The sum is taken when the step runs (or is the number you give), then compared after `OVER` seconds and on every later update. The step itself counts as passed. Violations are printed under the report and do not fail the run.
 
 ---
 
 ### ASSERT_CAPTURED
 
-Verify captured value matches condition.
+Compare the current value with a captured one.
 
 ```
-CAPTURE initial_pos /Player|Transform|position
-MOVE Player TO 100,100,0
-ASSERT_CAPTURED initial_pos != 100,100,0
+CAPTURE gold_before /Player|Wallet|Gold
+INVOKE /Store StoreFront BuyItem sword
+ASSERT_CAPTURED gold_before DECREASED
+ASSERT_CAPTURED gold_before DECREASED_BY == 50
 ```
 
-**Syntax:** `ASSERT_CAPTURED label op [subOp value]`  
-**3-token form:** `ASSERT_CAPTURED label op` — checks mode only (no value comparison)  
-**5-token form:** `ASSERT_CAPTURED label MODE subOp value` — MODE in Op, subOp in Args, value in Value
+**Syntax:** `ASSERT_CAPTURED label MODE [subOp value]`\
+**MODE:** `INCREASED`, `DECREASED`, `UNCHANGED`, `INCREASED_BY`, `DECREASED_BY`. The `*_BY` modes need `subOp value`.\
+Numeric values only (text reads as 0). Use `ASSERT_CHANGED` for text.
 
 ---
 
@@ -366,15 +387,17 @@ ASSERT_CHANGED status_before
 
 ### ASSERT_CONSOLE_CLEAN
 
-Verify no error/exception logs since last call.
+Fail on error entries in the captured console.
 
 ```
 ASSERT_CONSOLE_CLEAN
 ASSERT_CONSOLE_CLEAN IGNORE "NullReferenceException,deprecation_warning"
 ```
 
-**Syntax:** `ASSERT_CONSOLE_CLEAN [IGNORE "pattern1,pattern2"]`  
-**Filters out:** comma-separated substring patterns (trimmed, quotes stripped) — all matched as substrings against Console error text
+**Syntax:** `ASSERT_CONSOLE_CLEAN [IGNORE "pattern1,pattern2"]`\
+**Scope:** the last 20 error entries of the captured console, not limited to this run\
+**Filters out:** comma-separated substring patterns (trimmed, quotes stripped)\
+Exceptions and asserts logged while a step runs are reported separately as `CONSOLE_ERR`; `IGNORE` does not filter them.
 
 ---
 
@@ -415,11 +438,11 @@ Snapshot current value for later comparison.
 ```
 CAPTURE health_before /Player|Health|currentHealth
 SET Player Health currentHealth 50
-ASSERT_CAPTURED health_before != 50
+ASSERT_CAPTURED health_before DECREASED
 ```
 
-**Syntax:** `CAPTURE label query`  
-**label:** key used later in ASSERT_CAPTURED  
+**Syntax:** `CAPTURE label query`\
+**label:** key used later in `ASSERT_CAPTURED`, `ASSERT_CHANGED` and `WAIT_CAPTURED`\
 **query:** `path|Component|field` expression evaluated at capture time
 
 ---
@@ -444,6 +467,22 @@ Use the label with `ASSERT_FRAMES_DIFFER` or `ASSERT_FRAMES_STATIC`.
 
 ---
 
+### CAPTURE_MIN / CAPTURE_MAX and ASSERT_MIN / ASSERT_MAX
+
+Track the lowest or highest value of a numeric field from this step on, then assert on it.
+
+```
+CAPTURE_MIN lowest_hp /Player|Health|hp
+WAIT 5
+ASSERT_MIN lowest_hp > 0
+```
+
+**Syntax:** `CAPTURE_MIN name query`, `CAPTURE_MAX name query`, `ASSERT_MIN name op value`, `ASSERT_MAX name op value`
+
+Write the name without `$`. The value is sampled on every editor update; a query that cannot be read aborts the run. The grammar accepts `OVER n` on the capture, but the runner ignores it.
+
+---
+
 ### COMPLETE_PURCHASE
 
 Parse-time expansion: invoke `PlacementPurchase.CompletePurchase()` then wait for all expected conditions.
@@ -451,7 +490,7 @@ Parse-time expansion: invoke `PlacementPurchase.CompletePurchase()` then wait fo
 ```
 COMPLETE_PURCHASE /Store/Item EXPECT
   /Store|PlacementPurchase|IsPurchased
-  /Player|Currency|Coins > 0
+  /Player|Currency|HasCoins
 TIMEOUT 5
 ```
 
@@ -480,11 +519,27 @@ CLICK /WorldObject/Button WAIT 0.5
 TAP /UI/ResumeButton
 ```
 
-**Syntax:** `CLICK path [WAIT delay]` or `TAP path [WAIT delay]`  
-**WAIT:** optional post-click delay in seconds before next step  
-**Priority:** tries `Button.onClick.Invoke()` first; falls back to `ExecuteEvents` with `IPointerClickHandler`  
-**ERR:** object not found, object inactive, or `Button.interactable == false`  
-**FAIL:** object has neither `Button` nor `IPointerClickHandler`
+**Syntax:** `CLICK path [WAIT delay]` or `TAP path [WAIT delay]`\
+**WAIT:** optional post-click delay in seconds before next step\
+**Priority:** tries `Button.onClick.Invoke()` first; falls back to `ExecuteEvents` with `IPointerClickHandler`\
+**ERR:** object not found, object inactive, or `Button.interactable == false`\
+**FAIL:** object has neither `Button` nor `IPointerClickHandler`\
+**UI Toolkit:** `CLICK /obj|UIDocument|element`
+
+---
+
+### FILL / FOCUS
+
+Type into, or focus, a UI Toolkit element.
+
+```
+FILL /UIRoot|UIDocument|username "Ada"
+FOCUS /UIRoot|UIDocument|username
+```
+
+**Syntax:** `FILL path|UIDocument|element [value]`, `FOCUS path|UIDocument|element`
+
+Only the UI Toolkit form is supported. `FILL` needs a text field.
 
 ---
 
@@ -499,8 +554,23 @@ DESC "check health after spawn"
 ASSERT /Player|Health|current == 100
 ```
 
-**Syntax:** `DESC "label text"`  
+**Syntax:** `DESC "label text"`\
 **Scope:** applies to the immediately following step only; label is cleared after use
+
+---
+
+### EXPECT_FAIL
+
+Invert the result of the next step.
+
+```
+EXPECT_FAIL
+ASSERT /Player|Health|hp < 0
+```
+
+**Syntax:** `EXPECT_FAIL` on its own line before any step.
+
+A failure counts as a pass and a pass as a failure. Console errors still count as failures.
 
 ---
 
@@ -523,35 +593,38 @@ INCLUDE shared/combat.defs
 
 ### INVARIANT
 
-Assert condition continuously through next phase.
+Check a condition on every editor update, from this step to the end of the run.
 
 ```
-INVARIANT Player/Health > 0
-MOVE Player TO (100,0,0)  # health must stay > 0 during move
+INVARIANT /Player|Health|hp > 0
+MOVE Player TO 100,0,0
 ```
 
 **Syntax:** `INVARIANT query op value`
+
+Violations are printed under the report. They do not fail the run.
 
 ---
 
 ### INVOKE
 
-Call public method on component via reflection.
+Call a method on a component by reflection.
 
 ```
-INVOKE Player Rigidbody AddForce 10,0,0
-INVOKE Enemy HealthComponent TakeDamage 25
-INVOKE /Player PlayerController Heal           # no arguments
+INVOKE /Player PlayerController Launch 10,0,0
+INVOKE /Enemy HealthComponent TakeDamage 25
+# no arguments
+INVOKE /Player PlayerController Heal
 ```
 
-**Syntax:** `INVOKE path component method [args]`  
-**path:** GameObject path (token 1)  
-**component:** component type name (token 2)  
-**method:** method name (token 3)  
-**args:** single token of space-joined arguments (token 4, optional)  
-**Returns:** "PASS" if method executed, "ERR" if component/method not found
+**Syntax:** `INVOKE path component method [args]`\
+**path:** GameObject path (token 1)\
+**component:** component type name (token 2)\
+**method:** method name (token 3)\
+**args:** comma-separated values (a `Vector3` takes three)\
+**Returns:** the method result (`void` if none). An exception or a missing component or method marks the step `ERR`.
 
-**Overload matching (v1.15.0):** Arity-based resolution — if the method is overloaded, the system picks the overload whose parameter count matches the provided args. If multiple overloads match (e.g., two zero-arg variants), the first declaration wins. Optional C# parameters are supported; callers may omit trailing optional arguments.
+**Overloads:** chosen by the number of value slots. Zero or several matches is an error (for example `Rigidbody.AddForce` with three values). Trailing optional parameters may be omitted only when the method is not overloaded.
 
 ---
 
@@ -564,9 +637,9 @@ SET_ACTIVE /Player true
 SET_ACTIVE /Boss false
 ```
 
-**Syntax:** `SET_ACTIVE path active_state`  
-**path:** GameObject path  
-**active_state:** `true` or `false`  
+**Syntax:** `SET_ACTIVE path active_state`\
+**path:** GameObject path\
+**active_state:** `true`, `false`, `1` or `0`\
 **Returns:** "PASS" if state was set, "ERR" if path not found
 
 **Difference from MOVE/INVOKE:** SET_ACTIVE is a first-class DSL command optimized for readability in play-mode test scripts. Equivalent to reflection: `SetActive(bool)`.
@@ -601,65 +674,50 @@ Print message to results.
 
 ```
 LOG Starting combat test
-INVOKE Enemy Attack
+INVOKE /Enemy EnemyAI Attack
 LOG Combat finished
 ```
 
 **Syntax:** `LOG message_text`
 
+A passing run with no `SECTION` or `SNAPSHOT` returns only the header line, so its `LOG` lines are not shown.
+
 ---
 
 ### MCP
 
-Execute an MCP command through the CommandRouter, capturing output into an optional result variable for later assertions.
+Execute an MCP command through the CommandRouter. In Play Mode, scene-editing commands are rejected as they are outside a playtest (`Play mode active`), so this example runs in Edit Mode.
 
 ```
-MCP create_node name=TestCube primitive=Cube
+# @needs editmode
+MCP create_node name=cube_$RUN_ID primitive=Cube
+MCP set_component_property path=/cube_$RUN_ID component=Transform prop=position value=1,2,3
+ASSERT /cube_$RUN_ID|Transform|localPosition.x == 1
 MCP get_scene_tree depth=2 INTO $tree
-ASSERT $tree contains TestCube
-MCP set_component_property path=/TestCube component=Transform prop=position value=1,2,3
-ASSERT /TestCube|Transform|position.x == 1
+ASSERT $tree contains cube_$RUN_ID
+MCP delete_node path=/cube_$RUN_ID
 ```
 
 **Syntax:** `MCP <cmd> param1=value1 [param2=value2 ...] [INTO $varname]`
 
-**Parameters:** MCP command parameters as `key=value` pairs (no spaces around `=`). See `tool_specs.py` for available commands and their parameter names.
+**Parameters:** `key=value` pairs, no spaces around `=`. Values `true`, `false`, `null`, numbers and `[...]` / `{...}` are sent as JSON; quote a value with spaces. Commands and parameters are listed in the [tool catalog](../docs/tools/index.md).
 
-**INTO clause (optional):** Capture the raw response into a VAL for use in subsequent steps:
-```
-MCP get_component path=/TestCube component=Transform INTO $result
-ASSERT $result contains "position"
-```
+**INTO clause (optional):** keeps the response for a later `ASSERT $varname ...` without `TIMEOUT`. It works in an inline `script=` only: a file run with `path=` rejects the unknown `$varname`.
 
-**System variable `$RUN_ID`:** Automatically injected parallel-safe unique ID per playtest run (hexadecimal, fixed length). Use in object names to avoid collisions:
-```
-MCP create_node name=obj_$RUN_ID primitive=Cube
-MCP delete_node path=/obj_$RUN_ID
-```
+**System variable `$RUN_ID`:** 8 hex characters, unique per run. Use it in object names to avoid collisions.
 
-**EXPECT_FAIL modifier (single step):** Expect a step to fail (error, missing path, type mismatch). Inverts pass/fail for that step only; console errors are still checked unless EXPECT_FAIL precedes:
-```
-EXPECT_FAIL
-MCP set_component_property path=/NonexistentObject component=Transform prop=position value=1,2,3
-```
+**Restrictions:**
 
-**MCP Command Restrictions (enforced at compile time):**
-- Play Mode gate: MCP steps require Play Mode unless the script has `# @needs editmode` header
-- EditMode execution policy: `# @needs editmode` scripts may call MCP commands only if the target tools support EditMode dispatch
-- Denied commands (9): `play`, `stop`, `pause`, `step`, `set_timescale`, `editor(action='play')`, `editor(action='stop')`, `editor(action='play_single')` (mode-transition and timing-control commands always require Play Mode state transition)
-- Runtime mutation guard: mutations (`set_component_property`, `set_active`, `create_node`, etc.) are rejected at dispatch time if called during Play Mode simulation
+- Denied: `await_compile`, `batch`, `build`, `execute_code`, `package`, `run_playtest`, `run_tests`, `smart_build`, `source_patch_write`, `sync_compilation`, `editor` with `action=play|stop|pause|unpause`, and retired command names (the error names the replacement).
+- In `# @needs editmode` scripts, runtime-only commands are rejected.
 
-**Format and receipts:**
-- Default format is text (human-readable report)
-- `run_playtest(format="json")` produces structured output with per-step receipt objects
-- Each MCP step receipt includes `command`, `status` (ok/error), `error_message` (if failed), and response data
-- Canonical receipt JSON persisted to `PlaytestReceiptStore.ReceiptPath(runId)` for archival
+**Receipts:** `run_playtest(format="json")` returns one entry per step with `index`, `type`, `ok`, `ms`, `source_file`, `source_line`, `raw_passed`, `expected_fail`, `console_errored`. Successful command output is normally not in the receipt: `text_report` is the filtered text report, without passing step lines. Check a reply with `INTO $var` and `ASSERT`. The same JSON is saved at `PlaytestReceiptStore.ReceiptPath(runId)`.
 
 ---
 
 ### MACRO / CALL
 
-Define reusable command blocks with positional parameters. Macros are collected in phase 0 (before ALIAS), expanded in place. Nesting up to 10 levels. Cannot nest MACRO definitions.
+Define reusable command blocks with positional parameters. Macros are collected first, then expanded in place at each `CALL`. Nesting up to 10 levels. Cannot nest MACRO definitions.
 
 ```
 MACRO check_health $path $expected
@@ -670,50 +728,71 @@ CALL check_health /Player 100
 CALL check_health /Enemy 50
 ```
 
-**Define syntax:** `MACRO name $param1 $param2 ... ` → body lines → `END_MACRO`  
-**Call syntax:** `CALL name arg1 arg2 ...`  
-**Parameters:** positional `$1`/`$param` style — whole-word substitution in body lines  
+**Define syntax:** `MACRO name $param1 $param2 ... ` → body lines → `END_MACRO`\
+**Call syntax:** `CALL name arg1 arg2 ...`\
+**Parameters:** names declared on the `MACRO` line, replaced as whole words in the body\
 **Forward references:** CALL may appear before MACRO definition in the script
+
+---
+
+### FOR / COMMENT
+
+Repeat lines at parse time, or disable a block.
+
+```
+FOR $i IN 0..3
+  LOG item $i
+END_FOR
+
+COMMENT
+  nothing here runs
+END_COMMENT
+```
+
+**Syntax:** `FOR $var IN start..end` ... `END_FOR`, `COMMENT` ... `END_COMMENT`
+
+The range excludes `end` (the example logs 0, 1, 2) and is limited to 10000 iterations.
 
 ---
 
 ### MONITOR
 
-Watch expression value during the following steps, show graph in results. Data is collected until `MONITOR STOP` or end of script, then appended to the report.
+Start a monitor provided by your project: a class implementing `IPlaytestMonitor`, addressed by its `Name`. The package ships none, so an unknown name fails the step.
 
 ```
-MONITOR Player/Health
-WAIT 3.0
-MOVE Player TO 100,0,0
+MONITOR frame_budget
+WAIT 3
 MONITOR STOP
 ```
 
-**Syntax:** `MONITOR query` to start, `MONITOR STOP` to stop  
-**STOP:** emits a Monitor step with null query — stops all active monitors  
-**Report:** sampled values appended after main PLAYTEST summary
+**Syntax:** `MONITOR name` to start, `MONITOR STOP` to stop all
+
+Monitors that are still running at the end add their report to the output. `MONITOR STOP` stops them and discards their reports.
 
 ---
 
 ### MOVE
 
-Pathfind and walk character to world position.
+Ask the project's movement component to move an object. MCP does no pathfinding: the component needs a public `(Vector3, Action<bool>)` method (see [PlaytestConfig](playtest-composer.md#playtestconfig-scriptableobject)).
 
 ```
 MOVE Player TO 100,50,0
-MOVE TO 0,0,0             # auto-detect Player path
-MOVE Player TO @/Enemy.position            # use enemy's current position
-MOVE Player TO @/Enemy.position + (5,0,0)  # offset from enemy
-MOVE Player TO @/Enemy.position - (0,0,3)  # negative offset
+# no path: the configured or detected player
+MOVE TO 0,0,0
+# another object's position; write an offset without spaces
+MOVE Player TO @/Enemy.position
+MOVE Player TO @/Enemy.position+(5,0,0)
+MOVE Player TO @/Enemy.position-(0,0,3)
 ```
 
-**Syntax:** `MOVE [path] TO x,y,z | @/GoPath.position [+|- (dx,dy,dz)]`  
+**Syntax:** `MOVE [path] TO x,y,z | @/GoPath.position[+(dx,dy,dz)|-(dx,dy,dz)]`\
 **Position forms:**
 - Literal `x,y,z` — resolved at parse time
-- `@/GoPath.position` — resolved at runtime from the referenced GameObject's `transform.position`; optional `+` or `-` offset tuple appended
+- `@/GoPath.position` — resolved at run time from the object's `transform.position`. An offset written after a space is silently dropped.
 
-**Speed:** 15 m/s default  
-**Timeout:** default 5s  
-**Returns:** "PASS" when within 0.1m of target
+**Player detection (no path):** `PlaytestConfig.characterPath`, else `Player`, `GridPlayer`, `Character`, `Hero`, else the first object with `moveComponent`.\
+**Timeout:** 5s\
+**Result:** the step counts as passed however the movement ends, and the report does not show the outcome. Only a position that cannot be resolved is an `ERR`. Verify arrival with `ASSERT_NEAR`.
 
 ---
 
@@ -726,9 +805,9 @@ MOVE_PATH 1,0,0 > 5,0,0 > 10,0,3
 MOVE_PATH 0,0,0 > 5,0,5 > 10,0,0 TIMEOUT 8
 ```
 
-**Syntax:** `MOVE_PATH x1,y1,z1 > x2,y2,z2 [> ...] [TIMEOUT n]`  
-**Expansion:** each `x,y,z` segment between `>` separators becomes one `MOVE` step  
-**TIMEOUT:** applied to every expanded step  
+**Syntax:** `MOVE_PATH x1,y1,z1 > x2,y2,z2 [> ...] [TIMEOUT n]`\
+**Expansion:** each `x,y,z` segment between `>` separators becomes one `MOVE` step\
+**TIMEOUT:** applied to every expanded step; without it each segment waits up to 15s\
 **Path:** uses auto-detect player path (no explicit path token supported)
 
 **Need dwell at each waypoint or a stop condition?** Use `SWEEP_PATH` instead.
@@ -737,14 +816,14 @@ MOVE_PATH 0,0,0 > 5,0,5 > 10,0,0 TIMEOUT 8
 
 ### SNAPSHOT
 
-Capture game view (optional visual verification).
+Read several values into the report.
 
 ```
-SNAPSHOT width=1280 height=720 camera="MainCamera"
+SNAPSHOT /Player|Health|hp, /Enemy|Health|hp
 ```
 
-**Syntax:** `SNAPSHOT [width=640] [height=480] [camera="name"]`  
-**Output:** `.png` path in result
+**Syntax:** `SNAPSHOT q1, q2, ...`\
+**Output:** one `Component.field=value` line per query. For screenshots use `CAPTURE_FRAMES`.
 
 ---
 
@@ -756,7 +835,7 @@ Group header shown in report regardless of pass/fail state. Use to divide a long
 SECTION "Setup"
 TELEPORT Player 0,0,0
 SECTION "Combat"
-INVOKE Enemy Attack
+INVOKE /Enemy EnemyAI Attack
 SECTION "Teardown"
 ASSERT_CONSOLE_CLEAN
 ```
@@ -767,7 +846,7 @@ ASSERT_CONSOLE_CLEAN
 
 ### SIMULATE
 
-Run a named simulator for a duration with optional parameters.
+Run a simulator provided by your project (a class implementing `IPlaytestSimulator`, addressed by its `Name`; the package ships none) for a duration with optional parameters.
 
 ```
 SIMULATE physics DURATION 1.0
@@ -775,28 +854,28 @@ SIMULATE ai_patrol DURATION 2.0 TIMESCALE 2.0 TARGET "Enemy"
 SIMULATE wave_spawner DURATION 5.0 FREQUENCY 10
 ```
 
-**Syntax:** `SIMULATE name [DURATION n] [TIMESCALE n] [TARGET "path"] [FREQUENCY n]`  
-**name:** simulator identifier (required)  
-**DURATION:** seconds (stored as Timeout)  
-**TIMESCALE:** time scale multiplier (stored as Delay)  
-**TARGET:** GameObject path (quoted)  
+**Syntax:** `SIMULATE name [DURATION n] [TIMESCALE n] [TARGET "path"] [FREQUENCY n]`\
+**name:** simulator identifier (required)\
+**DURATION:** seconds (stored as Timeout)\
+**TIMESCALE:** time scale multiplier (stored as Delay)\
+**TARGET:** GameObject path (quoted)\
 **FREQUENCY:** rate parameter (stored as Value)
 
 ---
 
 ### SET
 
-Set runtime property on object (Play Mode only).
+Set a field or public property on a component.
 
 ```
-SET Player Rigidbody velocity "0,10,0"
+SET Player Rigidbody linearVelocity "0,10,0"
 SET Enemy Health currentHealth 50
 ```
 
-**Syntax:** `SET path component field value`  
-**path:** GameObject path (token 1)  
-**component:** component type name (token 2)  
-**field:** field/property name (token 3)  
+**Syntax:** `SET path component field value`\
+**path:** GameObject path (token 1)\
+**component:** component type name (token 2)\
+**field:** field/property name (token 3)\
 **value:** new value (token 4)
 
 ---
@@ -820,7 +899,7 @@ SWEEP_PATH <path> DWELL <seconds>
 
 **Expansion** (parse time):
 1. One `Move` step + one `Wait <dwell>` per waypoint
-2. Optional `WaitUntil` from the `UNTIL` line (reads TIMEOUT from that line; default none)
+2. Optional `WaitUntil` from the `UNTIL` line (reads TIMEOUT from that line; default 5s)
 
 - Waypoints on any number of following lines until `UNTIL` or next DSL keyword
 - `>` separator between coordinates (ignored as separator token)
@@ -839,10 +918,11 @@ Instantly move GameObject to position (no pathfind).
 ```
 TELEPORT Player 100,50,0
 TELEPORT Boss 0,0,0
-TELEPORT Enemy @/Player.position + (2,0,0)  # spawn offset from player
+# spawn at an offset from the player; no spaces in the offset
+TELEPORT Enemy @/Player.position+(2,0,0)
 ```
 
-**Syntax:** `TELEPORT path x,y,z | @/GoPath.position [+|- (dx,dy,dz)]`
+**Syntax:** `TELEPORT path x,y,z | @/GoPath.position[+(dx,dy,dz)|-(dx,dy,dz)]`
 
 Position forms identical to MOVE: literal `x,y,z` or `@/GoPath.position` runtime-resolved with optional offset.
 
@@ -853,9 +933,10 @@ Position forms identical to MOVE: literal `x,y,z` or `@/GoPath.position` runtime
 Change Time.timeScale for slow-mo / speedup.
 
 ```
-TIMESCALE 0.5  # half speed
-TIMESCALE 2.0  # double speed
-TIMESCALE 1.0  # normal
+# half speed, double speed, normal
+TIMESCALE 0.5
+TIMESCALE 2.0
+TIMESCALE 1.0
 ```
 
 **Syntax:** `TIMESCALE scale_factor`
@@ -864,31 +945,24 @@ TIMESCALE 1.0  # normal
 
 ### TRACE_FLOW
 
-Trace data/event flow between two GameObjects over a field.
+Reserved, not implemented: the step parses and always fails. Use `ASSERT` to check the field.
 
-```
-TRACE_FLOW FROM /Player TO /Enemy FIELD health
-TRACE_FLOW FROM /Spawner TO /WaveManager FIELD waveCount TIMEOUT 10
-```
-
-**Syntax:** `TRACE_FLOW FROM /path1 TO /path2 FIELD fieldName [TIMEOUT n]`  
-**FROM:** source GameObject path  
-**TO:** destination GameObject path  
-**FIELD:** field name to observe  
-**TIMEOUT:** seconds (default 5)
+**Syntax:** `TRACE_FLOW FROM /path1 TO /path2 FIELD fieldName [TIMEOUT n]`
 
 ---
 
 ### VAL
 
-Static text substitution at parse time (Phase 0.7). Uses `$name` sigil — not whole-word replacement.
+Static text substitution at parse time. Uses the `$name` sigil, not whole-word replacement.
 
 ```
 VAL $player_start 100,50,0
 VAL $hp_path /Player|Health|currentHp
 
-MOVE Player TO $player_start       → expands to: MOVE Player TO 100,50,0
-ASSERT $hp_path > 0               → expands to: ASSERT /Player|Health|currentHp > 0
+# expands to: MOVE Player TO 100,50,0
+MOVE Player TO $player_start
+# expands to: ASSERT /Player|Health|currentHp > 0
+ASSERT $hp_path > 0
 ```
 
 **Syntax:** `VAL $name value`
@@ -904,17 +978,31 @@ ASSERT $hp_path > 0               → expands to: ASSERT /Player|Health|currentH
 
 ---
 
+### PATH_PREFIX
+
+Prefix every VAL value that starts with `/`.
+
+```
+PATH_PREFIX /World/Level1
+# $hp becomes /World/Level1/Player|Health|hp
+VAL $hp /Player|Health|hp
+```
+
+**Syntax:** `PATH_PREFIX prefix`
+
+The first `PATH_PREFIX` wins, including one from an `INCLUDE`d file.
+
+---
+
 ### VAR
 
-Runtime-resolved sigil. Query executed via `ReadValue()` at each step that uses the variable (not at parse time).
+Runtime-resolved sigil, read with `ReadValue()` when a step runs (not at parse time).
 
 ```
 VAR $hp @/Player|Health|currentHp
-VAR $pos @/Enemy|Transform|position
 
-ASSERT $hp > 0          → reads /Player|Health|currentHp at assertion time
+ASSERT $hp > 0
 WAIT_UNTIL $hp < 50 TIMEOUT 10
-TELEPORT Boss $pos      → reads enemy position each time this step runs
 ```
 
 **Syntax:** `VAR $name @path|Component|field`
@@ -922,36 +1010,36 @@ TELEPORT Boss $pos      → reads enemy position each time this step runs
 **Rules:**
 - Query must start with `@`
 - Must have pipe-separated `path|Component|field` format (3 parts minimum)
-- `$name` replaced by live Unity value each step it appears
+- In a query position `$name` stands for that query; in a value position it is replaced by the current value
+- Not supported as a `MOVE` or `TELEPORT` position (parse error)
 - VAL sigils in the `@query` are expanded at parse time (allows `VAR $hp @$base|Health|hp`)
-- Collected in Phase 1.1; `PlaytestVarRegistry` holds bindings and expands per-step
+- `PlaytestVarRegistry` holds bindings and expands per step
 
-**Use case:** values that change during the script (dynamic positions, live health values).
+**Use case:** values that change during the script (live health, counters).
 
 ---
 
 ### Sigil Resolution and Error Handling
 
-During parsing (Phase 0.7), `$sigil` tokens are matched against defined VAL and VAR names.
+During parsing, `$sigil` tokens are matched against defined VAL and VAR names.
 Unresolved sigils trigger different behavior based on the source:
 
-- **File-based .playtest**: strict mode enabled → unresolved `$sigil` **fatal error** (ParseResult.Errors list) blocks execution
-- **Inline script= parameter**: lenient mode → unresolved `$sigil` **warning** (ParseResult.Warnings list) logged but allows continuation
+- **File run with `path=`** (also in suites): strict mode → unresolved `$sigil` is a **fatal error** (`ParseResult.Errors`) that blocks execution
+- **Inline `script=`**: lenient mode → unresolved `$sigil` is a **warning** (`ParseResult.Warnings`), execution continues
 
-This prevents silent failures in saved fixtures (which are often used for conformance and regression testing)
-while permitting exploratory inline scripts to degrade gracefully. Both modes suggest the closest matching VAL/VAR name.
+This prevents silent failures in saved fixtures while permitting exploratory inline scripts to degrade gracefully. Both modes suggest the closest matching VAL/VAR name.
 
-Example (strict mode rejects):
+Example (strict mode rejects, "did you mean $player?"):
 ```
 VAL $player /Player
-ASSERT $palyer == true   # Fatal: unresolved $palyer (did you mean $player?)
+ASSERT $palyer == true
 ```
 
 Example (lenient mode warns but runs):
 ```
 run_playtest(script="""
 VAL $player /Player
-ASSERT $palyer == true   # Warning: unresolved $palyer
+ASSERT $palyer == true
 """)
 ```
 
@@ -966,7 +1054,7 @@ WAIT 2.0
 WAIT 0.1
 ```
 
-**Syntax:** `WAIT duration_seconds`  
+**Syntax:** `WAIT duration_seconds`\
 **Blocks:** all subsequent steps until delay expires
 
 ---
@@ -976,8 +1064,8 @@ WAIT 0.1
 Poll condition with timeout, continue when true.
 
 ```
-WAIT_UNTIL Player/Health == 100 TIMEOUT 10
-WAIT_UNTIL Enemy/IsDead == true
+WAIT_UNTIL /Player|Health|hp == 100 TIMEOUT 10
+WAIT_UNTIL /Enemy|Health|IsDead == true
 ```
 
 **Compound conditions — AND (all must be true):**
@@ -999,12 +1087,13 @@ WAIT_UNTIL /Enemy|AI|IsPatrolling == true TIMEOUT 5 ABORT
 `ABORT_ON_FAIL` directive for fail-fast behavior across every step type and
 automatic console failures.
 
-**Syntax:** `WAIT_UNTIL query op value [AND|OR query op value ...] [TIMEOUT n] [ABORT]`  
-**Operators (numeric):** `==`, `!=`, `>`, `<`, `>=`, `<=`  
-**Operators (string):** `==` (case-insensitive), `!=`, `contains` (substring)  
-**Constraint:** cannot mix AND and OR in the same step  
-**Default timeout:** 5s  
-**Poll interval:** 0.05s
+**Syntax:** `WAIT_UNTIL query op value [AND|OR query op value ...] [TIMEOUT n] [ABORT]`\
+**Operators (numeric):** `==`, `!=`, `>`, `<`, `>=`, `<=`\
+**Operators (string):** `==` (case-insensitive), `!=`, `contains` (substring)\
+**Constraint:** up to three terms joined by AND, or three by OR, never both; `TIMEOUT` and `ABORT` come after the last term\
+**Flag form:** `WAIT_UNTIL $flag` works for a VAR, not for a VAL\
+**Default timeout:** 5s, or `SET_DEFAULT_TIMEOUT`\
+**Polling:** every editor update; the third read error within one step ends it with `ERR`
 
 ---
 
@@ -1027,43 +1116,70 @@ WAIT_CAPTURED gold UNCHANGED OVER 2 TIMEOUT 8
 |------|-----------|
 | `INCREASED` | current > captured |
 | `DECREASED` | current < captured |
-| `UNCHANGED` | current == captured |
+| `UNCHANGED` | current == captured (numbers only) |
 | `INCREASED_BY` | current − captured (subOp) value |
 | `DECREASED_BY` | captured − current (subOp) value |
 
 - `subOp value` (optional for `*_BY` modes): e.g., `== 50`, `>= 10`
 - `OVER n`: for `UNCHANGED`, requires condition stable for n seconds (window check)
-- `TIMEOUT n`: max wait in seconds (default 5s); TIMEOUT and OVER are independent keywords
+- `TIMEOUT n`: max wait in seconds (default 5s; `SET_DEFAULT_TIMEOUT` does not apply); TIMEOUT and OVER are independent keywords
 - The step polls the same query used in the original CAPTURE, reading its live value each tick
+
+---
+
+### WAIT_STABLE
+
+Wait until a numeric value stops changing.
+
+```
+WAIT_STABLE /Ball|Rigidbody|speed DELTA 0.05 OVER 1 TIMEOUT 8
+```
+
+**Syntax:** `WAIT_STABLE query DELTA d OVER seconds [TIMEOUT n]`
+
+The step passes as soon as the last `OVER` seconds hold at least two samples and all of them are within `DELTA`; it does not wait for the whole window. Default timeout 5s.
+
+---
+
+### SET_DEFAULT_TIMEOUT
+
+```
+SET_DEFAULT_TIMEOUT 15
+```
+
+**Syntax:** `SET_DEFAULT_TIMEOUT seconds`
+
+Sets the timeout of every `WAIT_UNTIL` that has no `TIMEOUT`.
 
 ---
 
 ## DSL Structure
 
 ```
-# Phase -1: INCLUDE inlines Assets/PlaytestDefs/ files before anything else
-INCLUDE shared_aliases.defs   # expands inline
+# inline files from Assets/PlaytestDefs/
+INCLUDE shared_aliases.defs
 
-# Phase 0: MACRO definitions extracted (not emitted as steps)
-MACRO move_patrol $start $end
+# a macro is collected, not run
+MACRO patrol $start $end
   MOVE_PATH $start > $end > $start
 END_MACRO
 
-# Phase 0.7: VAL = static substitution at parse time
+# VAL: static substitution at parse time
 VAL $player_start 100,0,0
 VAL $hp_query /Player|Health|currentHp
 VAL $enemy_patrol 50,0,50
 
-# Phase 1.1: VAR = runtime-resolved per-step
+# VAR: read while the step runs
 VAR $live_hp @/Player|Health|currentHp
 
 ABORT_ON_FAIL
 
 SECTION "Patrol intercept"
-LOG Test: Enemy patrol intercept
-CAPTURE initial_pos Enemy
+LOG Test: enemy patrol intercept
+CAPTURE initial_pos /Enemy|Transform|position
 
-CALL move_patrol $enemy_patrol 80,0,80   # macro expanded to 2 MOVE steps
+# expands to three MOVE steps
+CALL patrol $enemy_patrol 80,0,80
 
 WAIT_UNTIL $hp_query > 0 AND /Enemy|AI|IsPatrolling == true TIMEOUT 8
 
@@ -1072,48 +1188,48 @@ ASSERT /Player|Score|value > 0 AS "player scored during patrol"
 
 ASSERT_BATCH
   ASSERT $hp_query > 0
-  ASSERT Enemy/IsDead == false
+  ASSERT /Enemy|Health|IsDead == false
 END
 
 TELEPORT Player $player_start
-ASSERT $live_hp > 0     # $live_hp resolved fresh from Unity each time
-ASSERT_CONSOLE_CLEAN IGNORE "warning"
-SNAPSHOT
+ASSERT $live_hp > 0
+ASSERT_CHANGED initial_pos
+SNAPSHOT $hp_query
 LOG Test completed
+ASSERT_CONSOLE_CLEAN IGNORE "warning"
 ```
 
 ## Method Args in Field Queries
 
-Fields support method dispatch via `field(args)` syntax in query strings:
+A query field can be a method call, and fields can be chained with `.`:
 
 ```
 WAIT_UNTIL /Inventory|Inventory|HasItem(sword) == true
-ASSERT /Player|Movement|DistanceTo(5,0,3) < 1.0
+ASSERT /Player|Movement|DistanceFromOrigin() < 1
+ASSERT /Player|Player|stats.score > 0
 ```
 
-**Syntax:** `path|Component|MethodName(arg1,arg2)` — reflection invoked with parsed args  
-**Vector3:** method taking Vector3 consumes 3 comma-separated values (smart grouping)  
+**Syntax:** `path|Component|MethodName(arg1,arg2)` — reflection invoked with parsed args\
+**Arguments:** one value per parameter, without decimal points (the query is split on `.`). `Vector3` parameters are not supported here.\
 **Zero-arg:** `MethodName()` — invoked with no arguments
 
 ## Parsing Rules
 
-**Preamble injection (v0.78.9):** Before Parse() is called, `PlaytestRunner` prepends two VAL blocks to the user script: (1) Unity Tag strings (spaces → underscores), always; (2) `PlaytestAliasHelpers.FormatVALBlock(config.aliases)` from the active `PlaytestConfig` asset (skipped when aliases list is empty). Because VAL resolution uses last-write-wins, any `VAL $name` or `INCLUDE` directive in the user script overrides the preamble defaults.
+**Preamble:** before parsing, `PlaytestRunner` prepends VAL lines: Unity tags (spaces → underscores), the aliases of the first `PlaytestConfig` asset, and `$RUN_ID` (reserved: a script cannot redeclare it). The last VAL wins, so a `VAL` or `INCLUDE` in your script overrides the tag and config defaults.
 
-**AliasExpander pipe fix (v0.78.11):** `AliasExpander.GetTable()` — the C#-side lookup used for `$sigil` expansion in batch DSL lines and direct MCP tool argsJson — now correctly builds `path|component|field` via `BuildPipePath`. Before this fix, ValPath aliases with a component+field set would expand to path-only, silently stripping the `|Comp|field` suffix. `FormatVALBlock` → `CollectVals` (playtest DSL parse path) was always correct; the regression only affected the `AliasExpander` table used outside the DSL parser.
+**Outside the DSL:** `$aliases` are also expanded in MCP tool arguments and batch lines (`AliasExpander`), from `PlaytestConfig` assets and `Assets/PlaytestDefs/*.defs`.
 
-1. **Phase -1 — INCLUDE:** `INCLUDE filename` replaced inline with content of `Assets/PlaytestDefs/filename`; recursive max depth 5; path traversal rejected
-2. **Phase 0 — MACROs:** All `MACRO … END_MACRO` blocks collected and removed
-3. **Phase 0.5 — CALL expansion:** `CALL name arg1 arg2` replaced with expanded body lines (recursive, max depth 10)
-4. **Phase 0.7 — VAL:** `VAL $name value` lines collected; `$sigil` regex substitution applied to all remaining lines; VAL-in-VAL chain resolved via topo-sort; cycles rejected at parse time
-5. **Phase 1 — ALIAS (removed v0.92.x):** ALIAS keyword removed from parser; linter emits ERROR if encountered. Use `VAL $name value` instead.
-6. **Phase 1.1 — VAR:** `VAR $name @path|Comp|field` collected into `PlaytestVarRegistry`; each step that contains a known sigil is expanded at runtime by `ReadValue()`
-7. **Comments:** Lines starting with `#` ignored
-8. **Whitespace:** Leading/trailing trimmed; tokens split by space
-9. **Case-insensitive:** Commands (`MOVE`, `move`, `Move` equivalent)
-10. **Queries:** Path syntax = `Parent/Child/Component.field` or `Component.field` (scene root)
-11. **Position resolver (MOVE/TELEPORT):** `@/GoPath.position` deferred until step execution; literal `x,y,z` parsed at step parse time. ParseResult stores deferred form in `step.RawPosition` (null for literals).
-11. **DESC:** consumed and stored as pending label; applied to next step, not emitted itself
-12. **ABORT_ON_FAIL:** consumed as global directive; not emitted as step
+1. **Header:** `# @name` lines are scanned first
+2. **INCLUDE:** `INCLUDE filename` is replaced with the content of `Assets/PlaytestDefs/filename`; max depth 5; path traversal rejected
+3. **MACRO and COMMENT:** `MACRO … END_MACRO` blocks are collected and removed, `COMMENT` blocks dropped
+4. **FOR and CALL:** expanded (nesting max 10)
+5. **VAL:** `$sigil` substitution in all remaining lines, with [`PATH_PREFIX`](#path_prefix); cycles rejected
+6. **Lines:** the grammar reads each line; `VAR`, `SETUP`, `TEARDOWN`, `DESC`, `ABORT_ON_FAIL` and `EXPECT_FAIL` are directives, not steps; an unknown keyword is an error
+7. **Comments:** a line starting with `#`. There are no trailing comments: a `#` after a command is a parse error or becomes part of its last value
+8. **Tokens:** split by spaces; quotes and brackets keep spaces
+9. **Case:** command words, enum values and VAL/VAR names are case-insensitive (`MACRO` parameters and `FOR` variables are not); the parser keeps paths as written
+10. **Queries:** `path|Component|field`; `path|activeSelf`, `activeInHierarchy`, `tag`, `layer`, `name` read the GameObject
+11. **Positions (MOVE/TELEPORT):** `@/GoPath.position` is resolved when the step runs; a literal `x,y,z` at parse time
 
 ## Provenance Tracking
 
@@ -1121,19 +1237,22 @@ Each parsed step carries four optional fields populated during parse:
 
 | Field | Content |
 |-------|---------|
-| `SourceFile` | Origin `.defs` or `.playtest` filename; null = inline script |
-| `SourceLine` | 0-based line index within `SourceFile` (or inline script) |
-| `MacroStack` | Non-null when step came from a MACRO CALL; outermost-first chain, e.g. `["outer_macro", "inner_macro"]` |
+| `SourceFile` | Origin `.defs` file; null = main script |
+| `SourceLine` | 0-based line index within `SourceFile` (or the script) |
+| `MacroStack` | Non-null when step came from a `CALL` or `FOR`; outermost first, e.g. `outer -> inner`, `FOR:0` |
 | `SectionContext` | `SECTION` label active when the step was parsed; null = no enclosing section |
 
-On failure, the provenance is appended inline:
+On failure, the provenance follows the line:
 
 ```
-[3] ASSERT $hp == 100 — FAIL (75)  [source: combat.defs:12 | macro: check_hp | section: Combat]
+[3] ASSERT /Player|Health|hp==100 — FAIL (75)
+source: combat.defs:12
+macro: check_hp
+section: Combat
 ```
 
-- `source:` omitted when step is inline
-- `macro:` omitted when step is not inside a MACRO body
+- `source:` omitted for lines of the main script
+- `macro:` omitted outside a `MACRO` or `FOR` body
 - `section:` omitted when no enclosing SECTION
 
 ## Verification Rules
@@ -1141,153 +1260,65 @@ On failure, the provenance is appended inline:
 - **PASS:** condition satisfied
 - **FAIL:** condition false or timeout expired
 - **ERR:** exception during evaluation (e.g., path not found, component missing)
-- **CONSOLE_ERR:** A console error/exception occurred during step execution. This increments the failed-step count even if other assertions passed.
+- **CONSOLE_ERR:** an error, exception or assert was logged during the step. It increments the failed count even if the step passed.
 - **Result format:** `[step_number] COMMAND ... — PASS/FAIL/ERR`
-- **Failure provenance:** source file, line, macro chain, and section label appended on FAIL (see Provenance Tracking above)
-- **Failure snapshot** (`snapshot_on_failure=true`): on FAIL or ERR, appends current `$sigil` values and recent console errors inline — controlled by `run_playtest(snapshot_on_failure=True)` or `run_playtest(path="...", snapshot_on_failure=True)`
+- **Failure provenance:** appended on FAIL (see [Provenance Tracking](#provenance-tracking))
+- **Failure snapshot** (`snapshot_on_failure=true`): appends recent console errors to the failing line
 
-## GD Integration (@label namespace)
+**Not covered by the verdict:**
 
-`GdSnapshotSerializer.ToPlaytestPreamble(snapshots)` converts GD region annotations to `VAL $label` preamble lines using the `@label` namespace (updated v0.92.x from ALIAS to VAL format):
+- `MOVE` counts as passed whatever the movement reported
+- `INVARIANT` and `ASSERT_CONSERVED` violations are printed but not counted
 
-```
-# generated preamble
-VAL $spawn_zone 5.00,0.00,3.00
-VAL $patrol_start_0 1.00,0.00,0.00
-VAL $patrol_start_1 10.00,0.00,0.00
+## Player Runtime Support
 
-# script uses them via $sigil substitution
-TELEPORT Player $spawn_zone
-MOVE_PATH $patrol_start_0 > $patrol_start_1
-```
-
-**Label format:** `$<sanitized_label>` — lowercase, underscores, stripped special chars  
-**Annotation types:** `Point` → single VAL; `Path` → `_start`/`_end` pair + vertex list `_0`, `_1`, …
-
-## Player Runtime Support (v1.53.0+)
-
-The playtest DSL can run in Player builds as well as EditMode/PlayMode. Player runtime is
-enabled by the `UnityMCP.Playtest.Core` engine-free assembly and shared `Compare()` 
-evaluation logic.
+The playtest DSL also runs in Player builds, through the engine-free `UnityMCP.Playtest.Core` assembly and the shared `Compare()` logic.
 
 ### Supported Step Types in Player
 
-Player runtime supports 9 core step verbs (validation, assertions, and flow):
+Player runs nine verbs: `ASSERT`, `ASSERT_CONSOLE_CLEAN`, `WAIT`, `WAIT_UNTIL`, `INVOKE`, `SET`, `SNAPSHOT` (reads the values, fails if one is unreadable), `TIMESCALE` and `LOG` (adds a receipt line). Every other verb is rejected before the first step.
 
-1. `ASSERT` — test value with operators (`==`, `!=`, `>`, `<`, `>=`, `<=`, `contains`)
-2. `ASSERT_BATCH` — multiple assertions, stop at first failure
-3. `ASSERT_NEAR` — distance check between GameObjects
-4. `ASSERT_CONSOLE_CLEAN` — verify no console errors
-5. `WAIT` — simple delay by seconds
-6. `WAIT_UNTIL` — loop until condition true or timeout
-7. `LOG` — write to console
-8. `SNAPSHOT` — capture query values (no-op in Player, logged)
-9. `INVOKE` — call method by reflection with parse-time argument binding
+- Queries are `/Path|field` or `/Path|Component|field`. No tag, `PlaytestConfig` or `$RUN_ID` aliases are injected.
+- `INVOKE` arguments are separated by spaces in Player (by commas in the Editor).
+- `INCLUDE` reads `StreamingAssets/PlaytestDefs/`.
+- Launch flags: `-unityMcpPlaytest <file>`, `-unityMcpPlaytestJson <out>`, `-unityMcpPlaytestJunit <out>`, `-unityMcpPlaytestExit` (exit code 0 or 1).
 
-Unsupported: `MCP` (no Player bridge), `MOVE`, `TELEPORT`, `CLICK`, `FILL`, `FOCUS` (Editor-only verbs).
-
-### Pre-Scan Gate (Player Load-Time Validation)
-
-Before any Player script runs, `PlayerPlaytestRunner.Parse()` performs a pre-scan that:
-- Rejects scripts with unsupported verbs (e.g., `MCP`, `MOVE`)
-- Rejects `# @needs editmode` header (EditMode-only directive)
-- Validates path syntax and operator tokens
-- Returns a **detailed error** naming the offending line
-
-Failed pre-scan halts execution without entering Play Mode simulation. This catch-all gate
-prevents script failures mid-run and ensures deterministic behavior across platform builds.
-
-### Player Profile Preflight (F1)
+### Player Profile Preflight
 
 Before a Player script runs, `PlayerProfilePreflight.Validate(ParseResult)` in the
-engine-free `Playtest.Core` assembly performs comprehensive pre-flight checks:
+engine-free `Playtest.Core` assembly rejects it when it has:
 
-- Detects fatal parse errors (malformed directives, syntax violations)
-- Rejects `# @needs editmode` header (EditMode-only)
-- Detects SETUP/TEARDOWN blocks (Player unsupported)
-- Detects EXPECT_FAIL modifier (Player unsupported)
-- Detects compound WAIT_UNTIL with AND/OR (Player unsupported)
-- Detects ASSERT...TIMEOUT retry semantics (Player-incompatible)
-- Detects empty main section (no body steps to run)
+- fatal parse errors
+- `# @needs editmode`
+- a `SETUP` or `TEARDOWN` block, `ABORT_ON_FAIL`, `SET_DEFAULT_TIMEOUT` or a `VAR`
+- an unsupported verb
+- `EXPECT_FAIL`, `ASSERT ... TIMEOUT`, `WAIT_UNTIL` with `AND`/`OR` or `ABORT`, or `ASSERT_CONSOLE_CLEAN IGNORE`
+- an empty main section
 
-`PlayerPlaytestRunner.Run()` wraps load+parse in try/catch and delegates the gate
-decision to the preflight. Invariant: unsupported Player scripts are rejected with
-a terminal receipt before any body action executes.
-
----
-
-## Reserved DSL Header Fields (PR-07)
-
-The following header fields are parsed at load time but not enforced by the runtime
-(their semantics are deferred to a future release or specialized runner):
-
-- `NeedsPlaymode` — parsed from `# @needs editmode` directive
-- `ExpectSteps` — optional expected step count
-- `ExpectFailed` — expected failure count (for test tracking)
-- `SuiteOnly` — marks suite-only scripts (not for individual runs)
-
-Parsers must recognize and preserve these fields; runners that ignore them are
-conformant. Each field appears as a property on `PlaytestHeader` and
-`PreparedPlaytest` for future extensibility.
+`PlayerPlaytestRunner.Run()` wraps load and parse in try/catch and delegates the gate
+decision to the preflight. An unsupported script ends with a terminal receipt before
+any step runs.
 
 ---
 
-## Prepared Playtest Data (PR-07)
+## Header Directives
 
-The immutable `PreparedPlaytest` container proves data isolation across runs:
+Lines of the form `# @name ...` in the main file (not in `INCLUDE`d files):
 
-```csharp
-public class PreparedPlaytest
-{
-    public PlaytestHeader Header { get; }
-    public List<PlaytestStep> Steps { get; }
-    public string RawScript { get; }
-    public string FilePath { get; }  // optional
-    
-    // Query consolidated reserved fields
-    public bool NeedsPlayMode => Header.NeedsPlaymode;
-}
-```
+| Line | Effect |
+|---|---|
+| `# @needs editmode` | run in Edit Mode, see [Run Rules](#run-rules) |
+| `# @tags a b` | selected by the suite `tag=` filter |
+| `# @needs player` | selected by `scripts/run_player_playtests.py` |
+| `# @timescale-ok` | silences the linter's timescale warning for the next line |
 
-This container is created once at parse time; step execution receives only this
-snapshot, preventing late mutations or side effects from corrupting the script
-state. JSON serialization includes `ConsoleErrored` field for receipt archival
-(additive, backward-compatible).
+`# @needs playmode`, `# @expect steps=N failed=N` and `# @suite-only` are parsed (`PlaytestHeader`) but no runner enforces them.
 
 ---
 
 ## Async Dispatch (Long-Running Playtests)
 
-`run_playtest()` with `timeout > 120s` automatically routes through the **async dispatch pair**:
-1. `start_playtest` — non-blocking dispatch, returns `run_id=<hex-id>`
-2. `get_playtest_run` — compact poll, returns running status or terminal report
-
-The internal constant `_RUN_PLAYTEST_SYNC_CEILING_S = 120.0` (Python) and
-`RunPlaytestTimeoutSeconds` (C# in `MCPServer.cs`) define when to switch
-strategies. Single TCP calls blocking longer than this threshold would timeout
-before completion.
-
-**Flow (transparent to agents):**
-```
-run_playtest(script="...", timeout=300)
-  → start_playtest(script="...", timeout=20)  [non-blocking]
-    returns: "run_id=abc123"
-  ← poll loop (timeout budget = 300s, interval = 1s, tcp_buffer = 20s)
-      get_playtest_run(run_id="abc123", timeout=20)
-      → "phase=running|step=1/5|elapsed_ms=2000"
-      → "phase=running|step=3/5|elapsed_ms=4500"
-      → "PLAYTEST: 5/5 passed (12.3s)" [terminal]
-    returns: final report
-```
-
-**Poll response formats:**
-- Running: `phase=running|step=N/M|elapsed_ms=<ms>`
-- Terminal (success): `PLAYTEST: M/M passed/failed (Ts) ...`
-- Terminal (error): Error detail or exception message
-
-Internal module: `playtest_async.run_via_start_poll()` owns dispatch and
-bounded polling; `runtime.py` branches into it only when the timeout criterion
-is met (R-04).
+`run_playtest` with a `timeout` above 120 s starts the run and polls it instead of blocking. The flow, reply formats and time limits are in [runtime-playtest.md](runtime-playtest.md#async-dispatch-long-running-playtests).
 
 **See also:** `run_playtest` (inline `script=` or file `path=`) in
 `AI/runtime-playtest.md`, `AI/playtest-composer.md` for the visual editor, and

@@ -5,8 +5,9 @@ It applies to this repository and its disposable workers. It is not installed
 into consumer projects with `ClientSkills`.
 
 The canonical Unity test project uses Unity `6000.0.83f1` and the Editor's
-built-in Unity Test Framework `1.6.0`. Product code, fixtures, and runners target
-the Unity `6000.0` contract; do not add newer-Unity compatibility branches.
+built-in Unity Test Framework `1.6.0`. Product code, fixtures, and runners are
+written against Unity `6000.0`. `.github/workflows/unity-compat.yml` also compiles
+newer editors, so production code has a few version branches.
 
 ## Three Test Carriers (CI & local)
 
@@ -14,17 +15,15 @@ Tests live in **three** locations; different CI lanes exercise each:
 
 | Location | What | CI Lane | Mode | When to update |
 |----------|------|---------|------|----------------|
-| `unity-plugin/Editor/Tests/` | Plugin unit tests (shipped in UPM) | pr-unity-core, master-conformance | EditMode, PlayMode | Always — primary location |
+| `unity-plugin/Editor/Tests/` | Plugin unit tests (shipped in UPM) | pr-unity-core | EditMode | Always — primary location |
 | `unity-test-project/Assets/Tests/Editor/` | EditMode corpus and integration | pr-unity-core | EditMode | When plugin API or contract changes |
 | `unity-test-project/Assets/Tests/PlayMode/` | PlayMode corpus (E06a, E06b) | unity-tests.yml PlayMode job | PlayMode | When runtime DSL/MCP protocol changes |
 
-**Coverage (Wave E):**
-- **EditMode:** 9 fixture files (F, I1, I2, I3, A/B/C chain, INVOKE args, L long, MOVEMENT profiles) via `PlaytestCorpusEditModeTests`
-- **PlayMode:** 3 Play-bound files (C_shared_finish coroutines, DSL_types, I3_independent_pass) via `PlaytestCorpusPlayModeTests` (E06b, `-testPlatform PlayMode --filter PlaytestCorpusPlayModeTests`)
-- **Player (fan-out):** 6 `.playtest` files in `StreamingAssets/Playtests/` via `scripts/run_player_playtests.py` (`--jobs N`, `@needs player` tag filter) — runs Player builds on Linux, macOS, Windows
-- **Python .suite lane:** Stress-tests EditMode + PlayMode carriers with stateful A→B→C chain via `run_playtest_suite(tag="@suite-only")` (tests/live/test_playtest_suite_corpus.py)
-
-**Total honest CI coverage: 18/22 files** (9 EditMode + 3 PlayMode + 6 Player).
+**Corpus coverage:**
+- **EditMode:** 8 fixture files (F, I1, I2, A→B chain, INVOKE args, L long, MOVEMENT profiles) plus `ci_smoke` and `biome_smoke`, via `PlaytestCorpusEditModeTests`
+- **PlayMode:** 3 Play-bound files (C_shared_finish coroutines, DSL_types, I3_independent_pass) plus the A→B→C chain in one session, via `PlaytestCorpusPlayModeTests` (`-testPlatform PlayMode -testFilter PlaytestCorpusPlayModeTests`)
+- **Player:** `scripts/run_player_playtests.py` fans out the 3 files tagged `# @needs player` in `StreamingAssets/Playtests/`. Smoke, expected-failure, preflight-reject and optional graphics smoke have their own steps in `unity-player-playtest.yml` (Linux and Windows, macOS best-effort; pull requests run Linux only)
+- **Python `.suite` lane (local, live):** `server/tests/live/test_playtest_suite_corpus.py` runs `ABC_shared.suite` in one Play session and `I123_isolated.suite` with restarts, via `run_playtest_suite(suite_path=…)`
 
 When changing RefManager, ComponentSerializer, ValueParser, or any public API:
 grep for stale references in BOTH C# test projects before committing. Player
@@ -79,13 +78,10 @@ Every Unity fixture inherits the narrowest supported base:
 | `SceneCleanTestBase` | Scene tests that also detect leaked root objects |
 | `MultiSceneTestBase` | Additive and multi-scene behavior |
 
-**MCPFeedbackFixture** (`unity-test-project/Assets/MCPFeedbackFixture/`): Real conformance test
-fixture with C# components (FixtureState, FixtureMover, FixtureReceiver, FixtureId, FixtureAsync),
-12 DSL playtest files (9 EditMode-capable, 3 Play-bound-only), shared definitions, and suite configurations. The fixture scene (`McpFeedbackFixture.unity`) loads into both EditMode and PlayMode test carriers to verify protocol contracts end-to-end:
-
-- **EditMode carrier** (`PlaytestCorpusEditModeTests.cs`): Runs 9 Edit-capable files (F, I1, I2, I3 independent pass tests; A/B/C shared-state chain; INVOKE args; L long pass; MOVEMENT profiles) via `PlaytestRunner.Run(..., requiresPlayMode: false)` — tests DSL execution, EditMode MCP dispatch, and shared state persistence within a session
-- **PlayMode carrier** (`PlaytestCorpusPlayModeTests.cs`): Runs 3 Play-bound-only files (C_shared_finish with coroutine callbacks, DSL_types, I3_independent_pass) via `PlaytestRunner.Run(..., requiresPlayMode: true)` — tests runtime coroutines, Play-only MonoBehaviour tick, and DSL type assertions
-- **Python .suite lane** (`server/tests/live/test_playtest_suite_corpus.py`): Stress-tests both carriers via `run_playtest_suite()` with `--tag @suite-only` filter on A/B/C (stateful chain), verifying restart semantics and cumulative state across suite runs
+**MCPFeedbackFixture** (`unity-test-project/Assets/MCPFeedbackFixture/`): conformance test
+fixture with C# components (FixtureState, FixtureMover, FixtureReceiver, FixtureId, FixtureAsyncState),
+11 DSL playtest files (8 EditMode-capable, 3 Play-bound) and 4 `.suite` files. The fixture scene
+(`McpFeedbackFixture.unity`) loads into both EditMode and PlayMode carriers listed above to verify protocol contracts end-to-end.
 
 Use this fixture as the MCP + DSL protocol compliance baseline.
 
@@ -236,20 +232,17 @@ coverage suite) — Named guards RG-01 through RG-11 prevent specific confirmed 
 reoccurring; each guard documents the prior break and its fix. Audit coverage tests
 validate protocol lifecycle fences (session identity, command durability, Play Mode
 readiness), edge cases (console overflow, zero-match filters, pre-existing dirty state),
-and schema prerequisites. All are CI-safe. ~14 new Python modules + 557-line guards suite.
+and schema prerequisites. All are CI-safe.
 
 **Seam tests** (`server/tests/seams/`, markers: `live + conformance`) — Live
 round-trip conformance tests that verify batch completeness, surface consistency,
 differential behavior (batch vs. sequential), and invariants against a running
-Unity endpoint. ~113 tests covering core tool contracts.
+Unity endpoint, covering core tool contracts.
 
 **Wire tests** (`server/tests/wire/`, marker: `wire`) — Protocol-level CI tests
 without a running Unity process. Use `FakeUnityServer`, MITM fault injection, and
 cassette playback to validate TCP shape, timeout behavior, command ordering, and
-error recovery. ~26 tests; run in `ci-python.yml` without editor dependency.
-
-See `.claude/skills/testing-tdd.md` section "Cross-Boundary Test Layers" for
-implementation patterns, fixture usage, and conformance gating details.
+error recovery. They run in `ci-python.yml` without editor dependency.
 
 ## EditMode DSL Execution
 
@@ -257,21 +250,21 @@ The playtest DSL now supports EditMode execution through the `# @needs editmode`
 
 - **Header parsing** (B05): `PlaytestHeaderScanner.Scan()` detects `# @needs editmode` at parse time. `AsyncRunPlaytest` uses this to opt out of the Play Mode gate
 - **ExecutionPolicy** (B06): `PlaytestRunner.Run(..., requiresPlayMode: false)` bypasses Play Mode checks. EditMode steps run through `EditorApplication.update` ticks (not `delayCall`) via a centralized `MainThreadDispatcher`
-- **Mutation guard** (B08): EditMode MCP steps are validated at dispatch time; mutations are rejected immediately if called from `execute_code` or other runtime paths
+- **Isolation** (B08): an Edit-mode run opens an Undo group and reverts it only when the run aborts. User-facing rules: [playtest-dsl.md](playtest-dsl.md#run-rules)
 - **Fixture scene** (B21): EditMode carrier opens the MCPFeedbackFixture via `EditorSceneManager.OpenScene(..., Additive)` to resolve loose ASSERT/INVOKE paths against real GameObjects
-- **No `fresh` in EditMode** (B05): `run_playtest(fresh=true, script="# @needs editmode")` errors before Run() — Play Mode restart cannot be used in EditMode scripts
+- **`fresh` and EditMode** (B05): the wire command rejects `fresh` with `# @needs editmode`. The public tool enters Play Mode itself and does not forward `fresh`, so do not combine them
 
 ## Policy Vector Tests (PR-04)
 
 The C# and Python policy-vector tests cover command read/write, batch eligibility, retry-safety,
-and metadata classification for 5 representative commands (e.g., `set_component_property`,
-`get_component`, `run_playtest`). Each command's registration site declares
+and metadata classification for five commands (`inspect`, `set_component_property`,
+`editor`, `run_playtest`, `uitk_file`). Each command's registration site declares
 `MutatingArgsPolicy` delegate (for argument-aware classification) and `NotBatchable`
 bool. Vectors validate parity between:
 
 - Python `WRITE_CMDS` and C# mutating flag
 - Batch eligibility per command and argument combinations
-- Retry-safety guarantees (e.g., `move_to` is retriable even if mutating)
+- Retry-safety guarantees
 - Metadata (timeout, category, required/optional params)
 
 The Python vectors are in `server/tests/boundary/test_pr04_policy_vectors.py`, and the C#
@@ -298,21 +291,12 @@ state that would execute in subsequent runs.
 
 ## DSL Preflight Validation Tests (F1)
 
-Player and Editor tests validate that `PlayerProfilePreflight.Validate()` correctly
-rejects unsupported DSL constructs before execution:
+`PlayerProfilePreflight.Validate()` rejects unsupported DSL constructs before a Player
+run executes any step. The rejected constructs are listed in
+[playtest-dsl.md](playtest-dsl.md#player-profile-preflight).
 
-**Pure Dotnet tests** (runs in `UnityMCP.Playtest.Core.Tests.csproj`):
-- Detects `# @needs editmode` header
-- Detects SETUP/TEARDOWN blocks
-- Detects EXPECT_FAIL modifier
-- Detects compound WAIT_UNTIL AND/OR
-- Detects ASSERT...TIMEOUT retry logic
-- Detects empty main section
-- Returns detailed error naming offending line
-
-**Player runtime tests** (E09 lane):
-- Pre-scan gate halts before Play Mode entry on violation
-- Error message is player-readable
+- Pure dotnet cases: `unity-plugin/Tests~/Pure/PlayerProfilePreflightTests.cs`
+- Player workflow: `player_ci_preflight_reject.playtest` must be rejected with a readable receipt
 
 ## SourcePatch Off/Absence Proof Tests (PR-06)
 
@@ -364,7 +348,7 @@ Tests here must not reference Unity or Editor types. Any new utility pulled from
 
 ## Offline Contract Validation: Freshness, Reload Readiness, and Adapter
 
-Three additional offline NUnit projects validate critical contracts without Editor:
+Six further offline NUnit projects validate critical contracts without Editor:
 
 **`unity-plugin/Tests~/AssemblyFreshness/UnityMCP.AssemblyFreshness.Tests.csproj`**
 - Proves DLL/PDB bytecode comparison logic in `AssemblySourceFreshness`
@@ -388,7 +372,7 @@ dotnet test unity-plugin/Tests~/SourcePatchReadiness/UnityMCP.SourcePatchReadine
 
 **`unity-plugin/Tests~/MutationAdapterContract/AdapterContract.Tests.csproj`**
 - Validates SourcePatch seam contract and adapter Apply outcomes
-- `AdapterApplyOutcomeTests` exercises all Apply result types (Pass, NoChange, Fail, Obsolete)
+- `AdapterApplyOutcomeTests` exercises the Apply outcomes (Applied, Rejected, Uncertain)
 - `Seam.csproj` compiles the public seam types; seam-drift negative control ensures renamed members break the build
 - Adapter sources fetched and pinned by `scripts/gauntlet/fetch_adapter_sources.py` (SHA256 atomic lock)
 
@@ -419,7 +403,17 @@ Run with:
 dotnet test unity-plugin/Tests~/ChatTurn/ChatTurn.Tests.csproj -c Release
 ```
 
-All five projects use the `~` folder convention to stay invisible to the Editor. They validate implementation-critical runtime invariants that cannot be observed through Editor UI alone. CI gates all five before running live mutation tests.
+**`unity-plugin/Tests~/PlaytestGrammar/UnityMCP.Playtest.Grammar.Tests.csproj`**
+- Holds the generated playtest reader and grammar table (`dsl/constructs/playtest.construct`), compiled at C# 9 with warnings as errors
+
+Run with:
+```bash
+dotnet test unity-plugin/Tests~/PlaytestGrammar/UnityMCP.Playtest.Grammar.Tests.csproj -c Release
+```
+
+All seven projects use the `~` folder convention to stay invisible to the Editor. `ci-pure-dotnet.yml` runs them on changes to the paths it lists.
+
+The generated files of `dsl/` also have their own checks (`scripts/dsl.sh check`, `server/tests/dsl/`); see [dsl/README.md](../dsl/README.md#checks).
 
 ## Test Taxonomy and Lanes
 
@@ -431,7 +425,7 @@ Test organization is data-driven via two canonical JSON files:
 - `editmode`: DSL header value `@needs editmode` (PlayMode default, EditMode opt-in)
 - `playmode`: DSL header value `@needs playmode` (symmetric to editmode)
 
-**`ci/biome-test-lanes.json`** (C15): 4 lanes matching real CI jobs (pr-python-core, pr-unity-core, master-conformance, nightly-full). Each lane specifies:
+**`ci/biome-test-lanes.json`** (C15): the lanes listed under [CI Lanes](#ci-lanes-and-acceptance-order). Each lane specifies:
 - `filter`: layer/mode/environment/speed/include-tags/exclude-tags/exclude-capabilities selectors
 - `source`: exact CI job reference (file path and line number)
 - Cross-checked against taxonomy-map.json by `scripts/tests/test_lanes_config.py`
@@ -445,35 +439,21 @@ Test organization is data-driven via two canonical JSON files:
 
 ## Why No C# .suite Driver
 
-C# EditMode tests cannot enter Play Mode mid-test (would require domain reload), so a suite fixture in C# cannot coordinate stateful PlayMode runs (A→B→C without reset). The Python `.suite` lane (`server/tests/live/test_playtest_suite_corpus.py`) bridges this by calling `run_playtest_suite(pattern="Assets/MCPFeedbackFixture/PlayTests/*.playtest")` with `--tag @suite-only` to select A/B/C (marked `# @suite-only` in their headers). Python's async/await model lets it orchestrate multiple runs with shared state recovery between them.
+C# EditMode tests cannot enter Play Mode mid-test (it would require a domain reload), so
+suite orchestration with restarts is tested from Python:
+`server/tests/live/test_playtest_suite_corpus.py` runs the fixture `.suite` files.
 
 ## Source Patch (Mutation Mode) Qualification
 
-Optional FSR-based body-only source patching uses a dedicated CI qualification matrix
-in `.github/workflows/fsr-qualification.yml`. Qualification requires two pass cells
-(Unity 6000.0.65f1 on macOS ARM64 and Linux x64); Windows x64 is documented as
-INFRASTRUCTURE_BLOCKED (headed-GUI unavailable on GH-hosted runners) and engineering-supported
-with CI qualification pending. **The 6000.0.65f1 qualification lock is frozen for v2.0.0;
-re-qualification on the current product baseline (6000.0.83f1) is a post-release follow-up.**
-U_MAX (6000.5.10f1) is shelved in P2-07 for a reviewed compatibility change with new matrix evidence.
+The optional body-only source patching is checked by
+`.github/workflows/mutation-regression.yml` (weekly and manual; macOS ARM64 and Linux
+x64), described under [CI Lanes](#ci-lanes-and-acceptance-order). The provider pin
+(`scripts/source_patch_provider_pin.json`) follows a branch and is resolved to one SHA
+per run. `.github/workflows/fsr-qualification.yml` is superseded and kept for history;
+its results are in [source-patch-release-evidence.md](source-patch-release-evidence.md).
 
-**Test fixtures:** New C# tests use existing `UnityMcpTestBase`, `SceneTestBase`, and
-`BiomeWorkerOnly` patterns. Source Patch mutations are forbidden in standard T5
-(read-only) test projects; only mutation-specific fixtures with the disposable worker
-marker use `mcp_status() → source_patch_state` to verify ON/Recovery transitions and
-confirm provider registration.
-
-**CI qualification scope:**
-- Install/compile/Roslyn-loader proof per platform
-- Mutation Mode intent → ON-ready path verification (zero compile, retained state)
-- Logical OFF via intent → exact one domain reload path (receipt-based validation)
-- Physical package removal → package-absent clean compile proof
-- Post-qualification runs are deterministic focused seams, not full-suite multiplication
-
-Adapter SHA pinning is maintained in `scripts/source_patch_provider_pin.json`; any
-binary or dependency change reopens the full matrix. See the CI qualification matrix
-in `.github/workflows/fsr-qualification.yml` and `scripts/fsr_qualification_lock.json`
-for the locked Unity window, platform attestation, and evidence structure.
+Source Patch mutations run only in disposable provider workers. `mcp_status()` reports
+`source_patch_state`.
 
 ## Cross-Runtime Parity Gate (`csharp_parity` marker)
 
@@ -529,34 +509,28 @@ Review the affected instructions against the live tool and product contracts.
 ## CI Lanes and Acceptance Order
 
 **Core CI lanes** (data-driven by `ci/biome-test-lanes.json`):
-- `pr-python-core`: Python quick-check (35s via focused markers)
+- `pr-python-core`: Python tests without `live`, `monkey` and `slow` (plus install and scripts tests)
 - `pr-unity-core`: C# EditMode + PlayMode corpus on PR branches (pr-gating)
-- `master-conformance`: Seams/conformance live suite on master branch
-- `nightly-full`: Complete Python live suite + Player fan-out (requires graphics)
+- `master-conformance`: Python tests without `live` and `monkey`, plus the hosted disposable-Unity round trip in `ci-conformance.yml`
+- `nightly-full`: all non-live Python tests (including `monkey` and `slow`), install and scripts tests, and a full EditMode run. The Player workflow has its own nightly schedule
+
+Other workflows: `unity-compat.yml` (newer Unity editors on pull requests), `ci-csharp-inspect.yml`, `ci-sonar.yml`, `codeql.yml`, `version-check.yml`, `release-preflight.yml`.
 
 **Mutation Regression Lane** (`.github/workflows/mutation-regression.yml`):
-- Opt-in, enabled by `UNITY_MCP_RUN_MUTATION_LIVE=1` environment variable
-- Python suite (`server/tests/mutation`) with pytest marker `mutation_live`; run via `scripts/run_mutation_regression_cell.py --mode full` (driver, 1800 s budget per job)
-- Requires a disposable provider worker: `BIOME_FINAL_PORT_A`, `BIOME_WORKER_A` with FastScriptReload package installed and marked disposable
+- Weekly and manual runs; live cases are gated by `UNITY_MCP_RUN_MUTATION_LIVE=1`
+- Python suite (`server/tests/mutation`) with pytest marker `mutation_live`; run via `scripts/run_mutation_regression_cell.py --mode full` (1800 s budget for the Python lane)
+- Requires a disposable provider worker. The driver creates it from `--worker-dir`, `--port` (default 9610) and `--receipt`. To run the suite directly set `UNITY_MCP_PORT`, `UNITY_MCP_PROJECT_PATH` and `UNITY_MCP_RUN_MUTATION_LIVE=1`
 - Stories S11–S16c: explicit disable (S14), source restore (S15), provider absence (S16), isolation (S16), remove (S16b), re-add (S16c)
-- Supersedes legacy `fsr-qualification.yml`; CI-gated by pure dotnet projects (`AssemblyFreshness`, `SourcePatchReadiness`, `MutationAdapterContract`, `Decisions`, `ChatTurn`) in `ci-pure-dotnet.yml`
+- Supersedes legacy `fsr-qualification.yml`
 
-**Player fan-out runner** (v0.81.4+):
+**Player fan-out runner:**
 ```bash
-python scripts/run_player_playtests.py \
-  --jobs 2 \
-  --project /path/to/unity-test-project \
-  --timeout 1800 \
-  --builds-dir /tmp/player_builds
+python scripts/run_player_playtests.py --player <built player> --jobs 2 \
+  "unity-test-project/Assets/StreamingAssets/Playtests/*.playtest"
 ```
-Filters `.playtest` files by `@needs player` tag, builds standalone Player for
-each platform (Linux, macOS, Windows), runs in parallel, returns matrix:
-```
-Player CI: 6/6 passed
-  Linux:   3/3 passed
-  macOS:   3/3 passed
-  Windows: 3/3 passed (skipped on infrastructure)
-```
+Runs each file tagged `# @needs player` in its own process of an already built Player
+and merges JUnit into `--out`. Other flags: `--timeout` (per file, default 600 s) and
+`--extra-arg`. Prints `PLAYER FANOUT: N/M files clean -> <out>`.
 
 **Acceptance Order (pre-release):**
 Freeze executable files before a formal release gate. Run these lanes
@@ -567,9 +541,10 @@ sequentially, with no edits or parallel test process:
 3. From `server`: `uv run pytest tests -m 'not live' -q`
 4. Complete C# EditMode suite twice against one disposable worker (Worker A), followed by
    cleanup fault injection and the domain-reload scenarios.
-5. Python `.suite` lane: `uv run pytest tests/live/test_playtest_suite_corpus.py -m "live" --tag @suite-only -q`
-6. Player fan-out: `python scripts/run_player_playtests.py --jobs 2 --project ... --timeout 1800`
-7. **Mutation regression lane** (separate disposable provider worker): Set `BIOME_FINAL_PORT_A`, `BIOME_WORKER_A` to Worker A's final port and path, then run mutation suite (never concurrent with other Unity lanes; separate provider-equipped worker preferred): `uv run pytest server/tests/mutation -m mutation_live -q` or `python scripts/run_mutation_regression_cell.py --mode full`
+5. Python `.suite` lane, from `server`: `uv run pytest tests/live/test_playtest_suite_corpus.py -m live -q`
+6. Player fan-out: `python scripts/run_player_playtests.py --player <built player> --jobs 2 "unity-test-project/Assets/StreamingAssets/Playtests/*.playtest"`
+7. **Mutation regression lane** (separate disposable provider worker, never concurrent with other Unity lanes):
+   `python scripts/run_mutation_regression_cell.py --mode full --worker-dir <dir> --receipt <file>`
 8. Rediscover and verify the final worker port (Worker A).
 9. From `server`, run project-pinned deterministic `tests/live` with the final
    host, port, and `UNITY_MCP_PROJECT_PATH`.

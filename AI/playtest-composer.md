@@ -4,7 +4,7 @@ Visual editor for building and running Playtest DSL scripts step-by-step, withou
 
 ## Opening
 
-- **Menu:** `MCP / Playtest Composer` — shortcut `Shift+Alt+P`
+- **Menu:** `🧬MCP > Playtest Composer` — shortcut `Shift+Alt+P`
 - **Chat toolbar:** "Composer" button
 
 State persists across Unity sessions in `<ProjectRoot>/Library/PlaytestComposerState.json`.
@@ -15,9 +15,9 @@ State persists across Unity sessions in `<ProjectRoot>/Library/PlaytestComposerS
 
 | Control | Action |
 |---------|--------|
-| **▶ Run** | Run step list in Play Mode; disabled when any step has a validation error |
+| **▶ Run** | Run step list in Play Mode; after an edit, disabled when the list is empty or a step is invalid |
 | **Save** | SaveFilePanel → `.playtest` file; default folder `<ProjectRoot>/Playtests/` (auto-created) |
-| **Load** | OpenFilePanel → parses DSL via PlaytestParser → repopulates step list (macros/aliases are expanded and flattened) |
+| **Load** | OpenFilePanel → parses the main section into the step list (see the [round-trip warning](#file-format)) |
 | **Copy DSL** | Copies raw DSL text to clipboard |
 | **Copy for AI** | Copies a fenced ` ```playtest timeout=N abort_on_fail=true/false ``` ` block for an agent chat |
 | **＋ Smart Command** | Opens the NL→DSL entry window (see below) |
@@ -39,7 +39,7 @@ State persists across Unity sessions in `<ProjectRoot>/Library/PlaytestComposerS
 
 ## Step Row Fields
 
-Each row has a **Type** dropdown (all `StepType` values) and a **Description** field (becomes a `DESC` line in DSL). The detail panel below the header switches based on type:
+Each row has a **Type** dropdown (17 step types, the rows below) and a **Description** field (becomes a `DESC` line in DSL). The detail panel below the header switches based on type:
 
 | Type(s) | Editable fields |
 |---------|----------------|
@@ -50,16 +50,15 @@ Each row has a **Type** dropdown (all `StepType` values) and a **Description** f
 | Assert, Invariant | Query, Op, Value |
 | Section, Log | Message text |
 | Invoke, Set | Path, Component, Method (`Invoke`) / Field (`Set`), Args |
-| Monitor | Query |
+| Monitor | Query. The runner reads it as a [monitor name](playtest-dsl.md#monitor), so a field query fails |
 | Click | Path, Wait-delay (seconds after click) |
 | Capture | Label, Query |
-| AssertCaptured | Label, Mode (`DELTA` / `RATIO` / `INCREASED` / `DECREASED` / `UNCHANGED` / `CHANGED`) |
+| AssertCaptured | Label, Mode. Use `INCREASED`, `DECREASED` or `UNCHANGED`; the dropdown also lists `DELTA`, `RATIO` and `CHANGED`, which the parser rejects |
 | AssertNear | Path A, Path B, Distance threshold |
 | AssertConsoleClean | Ignore pattern (comma-separated substrings) |
-| WaitCaptured | Label (capture key), Mode (`INCREASED`/`DECREASED`/`UNCHANGED`/`INCREASED_BY`/`DECREASED_BY`), optional sub-op + value, Timeout, OVER (stability window) |
 
 **Shared interactions on Path and Query text fields:**
-- **Double-click** — pings the GameObject in Hierarchy (`EditorGUIUtility.PingObject`)
+- **Double-click** on the Move/Teleport path pings the GameObject (`EditorGUIUtility.PingObject`)
 - **Drag & Drop** — see section below
 
 ---
@@ -85,7 +84,7 @@ Drag one or more GameObjects from the Hierarchy directly onto the list area. For
 
 ### Drop onto a Path field
 
-Shows a contextual menu:
+On a Move or Teleport path, a menu appears:
 
 | Option | Effect |
 |--------|--------|
@@ -93,7 +92,7 @@ Shows a contextual menu:
 | Set path only | Fills path only |
 | Set position only (x,y,z) | Fills position only |
 
-Drop a **Component** directly → skips the "Set path" menu and opens the field/method picker immediately.
+On an Invoke or Set path, the field/method picker opens. On Click and AssertNear paths the path is filled in.
 
 ### Drop onto a Query field
 
@@ -115,15 +114,15 @@ Shown when a drop onto a query/invoke/set field reaches the member level.
 - **Properties/** — public readable instance properties (excludes index properties and base types)
 - **Methods/** — public zero-argument instance methods (excludes special names and base types)
 
-For **Assert / WaitUntil / Monitor / Capture**: sets `query = path|Component|member` and pre-fills `value` with the current runtime value.  
-For **Invoke**: sets `path`, `component`, `method` (strips `()` suffix).  
+For **Assert / WaitUntil / Monitor / Capture**: sets `query = path|Component|member` and pre-fills `value` with the current runtime value.\
+For **Invoke**: sets `path`, `component`, `method` (strips `()` suffix).\
 For **Set**: sets `path`, `component`, `method`, and pre-fills `args` with the current value.
 
 ---
 
 ## Smart Command (＋ Smart Command)
 
-Modal 400×360 window for entering steps in natural language.
+A 400×360 utility window for entering steps in natural language.
 
 1. Type a description in Russian or English (multi-line).
 2. Drop GameObjects into the text field:
@@ -135,8 +134,8 @@ Modal 400×360 window for entering steps in natural language.
    - **Use AI off** → `NlStepParser.ConvertToDsl` heuristic only
 4. Preview pane shows each output line:
    - Green = valid parseable DSL
-   - Red = `LOG # UNPARSED: <original text>` — LLM could not convert this fragment
-5. **OK** → appends all valid parsed steps to the Composer list (invalid lines silently skipped).
+   - Red = a line the parser rejects, or `LOG # UNPARSED: <original text>` (a fragment the LLM could not convert)
+5. **OK** → appends every parseable line, including `LOG # UNPARSED` ones; rejected lines are dropped.
 
 ---
 
@@ -144,28 +143,27 @@ Modal 400×360 window for entering steps in natural language.
 
 - Extension: `.playtest` (plain UTF-8 text, raw DSL)
 - Default folder: `<ProjectRoot>/Playtests/` (auto-created on first Save)
-- Last used path is remembered per session
-- **Load round-trip note:** Parser-only structure such as macros, static
-  `VAL`/`PATH_PREFIX` directives, and comments is not reconstructed from the
-  loaded step list. An ordinary step type that the Composer cannot edit
-  visually keeps its exact source `RawLine`. If static `VAL` or `PATH_PREFIX`
-  processing changed that line, export uses `ExpandedRawLine` instead so the
-  saved step is self-contained. Runtime `VAR` sigils are not statically
-  expanded and remain intact.
+- Last used path is remembered across sessions
+- **Load round-trip warning:** Load keeps main-section steps only. `SETUP`/`TEARDOWN`
+  blocks, `VAR`, `ABORT_ON_FAIL`, `EXPECT_FAIL`, `SET_DEFAULT_TIMEOUT`, `# @` headers,
+  comments and macros are not kept;
+  `ASSERT_BATCH` keeps only its first line; `AND`/`OR` terms, `ASSERT` `TIMEOUT`/`AS`
+  and console `IGNORE` are dropped. Do not Save over a hand-written file.
+- A step type that the Composer cannot edit visually keeps its source line. If static
+  `VAL` or `PATH_PREFIX` processing changed that line, the expanded line is saved.
 
 ---
 
 ## PlaytestConfig (ScriptableObject)
 
-Optional per-project configuration. Create via `Assets > Create > MCP > Playtest Config`.
+Optional per-project configuration; the first asset found is used. Create via `Assets > Create > 🧬MCP > Playtest Config`.
 
 | Field | Purpose |
 |-------|---------|
 | `characterPath` | Default player path for `MOVE` auto-detect (fallback searches for "Player", "GridPlayer", "Character", "Hero") |
 | `moveComponent` | Component type with movement API |
-| `moveMethod` | Method name to call for movement |
-| `isMovingField` | Field to poll for "still moving" (default `IsMoving`) |
-| `arrivalOp` / `arrivalValue` | Arrival detection condition (default `== False`) |
+| `moveMethod` | Movement method with signature `(Vector3, Action<bool>)` |
+| `isMovingField`, `arrivalOp`, `arrivalValue` | Not used by the current runner |
 | `timeScaleClass` / `timeScaleProperty` | Static property to set instead of `Time.timeScale` |
 | `ctaPath` | GameObject path for `ASSERT_CTA` |
 | `aliases` | List of `QueryAlias` — maps short alias strings to full `path|component|field` tuples |
@@ -199,7 +197,8 @@ Visual manager for `PlaytestConfig.aliases` — maps short `$name` sigils to `pa
 
 ### Opening
 
-- **Menu:** `MCP / Alias Manager` — shortcut `Shift+Alt+A`
+- **Menu:** `🧬MCP > Alias Manager` — shortcut `Shift+Alt+A`
+- Creates `Assets/PlaytestDefs/PlaytestConfig.asset` when the project has no `PlaytestConfig`
 - **Chat toolbar:** "Aliases" button (order 21; `MenuOnly = true` so the button opens the window rather than inline)
 
 ### Toolbar
@@ -256,7 +255,7 @@ Below the list, a live preview shows the full `VAL` block that will be generated
 
 | Method | Purpose |
 |--------|---------|
-| `FormatLine(alias)` | Type-dispatched: ValPath → `"VAL $name path\|comp\|field"`, ValConst → `"VAL $name literal"`, VarRuntime → `"VAR $name @path\|comp\|field"` (no trailing pipes when comp/field empty) |
+| `FormatLine(alias)` | Type-dispatched: ValPath → `"VAL $name path\|comp\|field"`, ValConst → `"VAL $name literal"`, VarRuntime → `"VAR $name @path\|comp\|field"` (`ValPath` omits an empty `comp`/`field`; `VarRuntime` always writes both pipes) |
 | `FormatVALBlock(aliases)` | Newline-joined block of `FormatLine` calls; empty string when list is empty |
 | `ExportToDefs(aliases, filename="aliases")` | Write to `Assets/PlaytestDefs/<filename>.defs`; returns absolute path |
 | `TokenSavingsEstimate(aliases)` | Net tokens saved assuming ≥3 uses per alias; returns 0 when aliases don't pay off |
@@ -266,14 +265,22 @@ Below the list, a live preview shows the full `VAL` block that will be generated
 
 1. Open Alias Manager (`Shift+Alt+A`).
 2. Drag GameObjects from Hierarchy into the drop zone.
-3. Set `component` and `field` via **Pick…** or manually.
-4. Click **Copy defs block** and paste it at the top of the DSL script, or open
-   **DSL Preview**, click **Export .defs**, and add `INCLUDE aliases.defs` to the
-   script.
-5. Alternatively: pass the block as `defs` to `run_playtest(script, defs=block)` from Python, or save the script to `Playtests/` and call `run_playtest(path="Playtests/x.playtest")` for minimal token cost.
+3. Choose `component` and `field` in the card's dropdowns, or drop a Component on the path field.
+4. Run scripts as usual: `PlaytestConfig` aliases are injected automatically. Save the
+   script to `Playtests/` and call `run_playtest(path="Playtests/x.playtest")`. Use
+   **Copy defs block**, or **Export .defs** with `INCLUDE aliases.defs`, only to share
+   the definitions elsewhere.
 
 ---
 
 **See also:** `AI/playtest-dsl.md` for the full DSL contract and
 `unity-plugin/ClientSkills/skills/unity-testing-verification/SKILL.md` for the
 consumer-agent verification workflow.
+
+---
+
+## Playtest Launcher
+
+`🧬MCP > Playtest Launcher` lists the `.playtest` files under `<ProjectRoot>/Playtests/` and runs the selected one, entering Play Mode first when needed.
+
+---

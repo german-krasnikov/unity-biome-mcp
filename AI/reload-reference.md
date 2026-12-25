@@ -151,7 +151,7 @@ detail.
 
 | Repo | Refresh trigger | Reload survival | Reconnect | Steal |
 |---|---|---|---|---|
-| CoplayDev/unity-biome-mcp | `Refresh(ForceUpdate\|ForceSynchronousImport)` + optional `RequestScriptCompilation`; returns state, client polls | EditorPrefs resume-flag + heartbeat file "reloading" + 6-step retry ladder (0→1→3…30s) | Python waits ≤20s for session; in-flight → `hint="retry"` | heartbeat-during-reload; resume ladder. Beware their #1173 Windows socket race |
+| CoplayDev/unity-mcp | `Refresh(ForceUpdate\|ForceSynchronousImport)` + optional `RequestScriptCompilation`; returns state, client polls | EditorPrefs resume-flag + heartbeat file "reloading" + 6-step retry ladder (0→1→3…30s) | Python waits ≤20s for session; in-flight → `hint="retry"` | heartbeat-during-reload; resume ladder. Beware their #1173 Windows socket race |
 | CoderGamester/mcp-unity | `RequestScriptCompilation()` + respond inside `compilationFinished` (pre-reload, socket still alive) | delayCall-scheduled restart; no state | WS exp backoff 1–30s + jitter, cap 50; play-mode 3s poll; queue+replay commands | reply-before-reload; queue/replay |
 | Arodoid/UnityMCP | none | `[InitializeOnLoad]` rebirth + naive 5s loop | in-flight hangs | anti-pattern baseline — skip |
 | IvanMurzak/Unity-MCP | `Refresh(ForceSynchronousImport)`; if isCompiling → `Processing`+requestId, push result post-compile | explicit disconnect-before/reconnect-after | SignalR retry; KeepConnected | two-phase Processing/follow-up for reload-crossing ops |
@@ -161,8 +161,8 @@ detail.
 - Differentiator 1: does the in-flight request get a real answer (respond-pre-reload / Processing+push / persist-by-requestId / retry-hint punt)?
 - Differentiator 2: is reload state persisted (EditorPrefs flag, session port file) vs re-derived from `[InitializeOnLoad]`?
 - NOT FOUND: any `LockReloadAssemblies` use across all 5 repos (uLoopMCP's "CompilationLockService" is a lock *file*).
-- [LOW | https://github.com/CoplayDev/unity-biome-mcp/issues/1173] Field lesson: Windows TcpListener leak across reload — 500ms release-wait too short (fix was 2000ms + `ExclusiveAddressUse=true` + `listener?.Server?.Dispose()` in beforeAssemblyReload); silent port-fallback masked it while the client stayed on the old port.
-- [LOW | https://github.com/AnkleBreaker-Studio/unity-biome-mcp-server] Sixth candidate located, not investigated.
+- [LOW | https://github.com/CoplayDev/unity-mcp/issues/1173] Field lesson: Windows TcpListener leak across reload — 500ms release-wait too short (fix was 2000ms + `ExclusiveAddressUse=true` + `listener?.Server?.Dispose()` in beforeAssemblyReload); silent port-fallback masked it while the client stayed on the old port.
+- [LOW | https://github.com/AnkleBreaker-Studio/unity-mcp-server] Sixth candidate located, not investigated.
 
 ## §9 Compile-finished signals & state machine (T9)
 
@@ -251,7 +251,7 @@ RELOADING ─▶ RELOADED (new code live)                         in-process: In
 | Added/deleted asset files (non-code or unknown set) | `Refresh()` (full scan adds+removes); `ImportAsset(path)` only when path known AND not load-bearing for compile (C1: never ImportAsset-only for .cs) | `isUpdating` settles + no new console errors |
 | Need recompile with ZERO dirty scripts | `RequestScriptCompilation(CleanBuildCache)` — `None` is a silent no-op | confirm `assemblyCompilationFinished` actually fired, not `assemblyCompilationNotRequired` (IN-93874 no-op caveat; the no-op event doesn't exist on 2021.3) |
 | Verify compile finished from OUTSIDE Unity process | no official signal (NOT FOUND, §9) — use TCP drop+reconnect handshake, state file, Editor.log markers (`Begin MonoManager ReloadAssembly`, `Domain Reload Profiling`, Bee/Csc lines), DLL freshness heuristic | at least two independent signals (both-signals gate) |
-| Unity in Play mode | DON'T refresh — queue until play exits (Rider precedent); otherwise governed by "Script Changes While Playing" pref; default = mid-play domain reload | playmode state check before Refresh |
+| Unity in Play mode | DON'T refresh — queue until play exits (Rider precedent; Biome rejects `sync` in Play Mode, §13); otherwise governed by "Script Changes While Playing" pref; default = mid-play domain reload | playmode state check before Refresh |
 | Unity in Safe Mode | nothing works in-process (plugin never loaded); no programmatic exit exists | external watchdog: editor process alive + port closed → report Safe Mode/compile failure to user |
 | Auto Refresh disabled by user | irrelevant for us: scripted `Refresh()` is unconditional (§5) | normal gates |
 | Compile FAILED | terminal: NO reload, old assemblies live; `compilationFinished` still fired | `scriptCompilationFailed==true` / CompilerMessage errors → surface errors, do NOT report "synced"; next fix → new `Refresh()` |
@@ -262,6 +262,12 @@ The public agent API is
 `sync_compilation(resolve=False, bump=False, timeout=SESSION_TIMEOUT)` in
 `server/src/unity_mcp/reload/sync.py`. Agents should call it after external C#
 or package changes; they should not call internal recovery commands directly.
+`SESSION_TIMEOUT` is 120 s unless `UNITY_MCP_SESSION_TIMEOUT` overrides it.
+Call it in Edit Mode: in Play Mode Unity rejects the `sync` command.
+
+Besides the steps below, a call returns early with `BLOCKED: <reason>` when Unity
+refuses the sync, or `GUARD-WEDGED: …` when the re-wedge guard fires. If Unity is
+already compiling, Python observes that cycle instead of sending `sync` again.
 
 1. When `bump=True`, Python increments the source checkout's plugin patch
    version at most once per connection session and implies `resolve=True`.
@@ -280,9 +286,10 @@ or package changes; they should not call internal recovery commands directly.
    expected domain swap are retried within the caller's deadline.
 6. A failed state returns compile evidence; it is never reported as synced. A
    timeout returns a stop/manual-recovery result rather than a success.
-7. A ready state is checked for compile errors. When an expected compile leaves a
-   comparable main-assembly MVID frozen, Python invokes bounded internal recovery
-   before it may report success.
+7. A ready state is checked for compile errors and, if there are none, reported
+   as `sync clean`, even when assembly identity did not change. Bounded internal
+   recovery (then the reload ladder from tier 2) runs only when the cycle stays
+   `compiling` with zero compile duration past the focus-hint delay.
 
 `unity-plugin/Editor/SyncHelper.cs` owns the persisted epoch/state/error/stamp
 machine and compilation/reload event handlers. A ready state may come from the

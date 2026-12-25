@@ -4,11 +4,12 @@ Play Mode runtime operations: reflection-based method invocation, state queries,
 movement, and structured playtest DSL execution.
 
 **Guard:** Runtime mutation, movement, and a single `run_playtest` require Play
-Mode. `run_playtest_suite(auto_play=True)` can enter Play Mode itself. Static
+Mode (except scripts marked `# @needs editmode`).
+`run_playtest_suite(auto_play=True)` can enter Play Mode itself. Static
 tools such as `lint_playtest`, `lint_playtest_suite`,
 `validate_playtest_aliases`, `resolve_scene_refs`, and `lint_scene_refs` do not.
 
-## Async Dispatch: Internal Wire Commands (E02–E04)
+## Async Dispatch (Long-Running Playtests)
 
 Two **internal** wire-level commands (not exposed as user-facing MCP tools)
 enable non-blocking playtest dispatch for long-running scripts:
@@ -27,11 +28,7 @@ run ID instead of blocking until completion.
 **Gate:** Accepts identical parse/validation as `run_playtest` via shared
 `CommandRouter.TryBuildPlaytestRunRequest`.
 
-**Read-only Policy (F8):** `start_playtest` is authorized under the same read-only
-rules as `run_playtest`. Removed `_INTERNAL` category filter that previously
-allowed bypass; `start_playtest` now mirrors `SCENE_STATE_NEUTRAL_WRITES` read-only
-classification. Invariant: read-only blocks playtest dispatch regardless of
-sync/async route or category.
+**Read-only:** read-only endpoints block `start_playtest` like `run_playtest`.
 
 ### get_playtest_run (E03)
 
@@ -43,14 +40,14 @@ immediately.
 **Args:** `{"run_id": "<hex-id>"}`
 
 **Response format:**
-- **Running:** `phase=running|step=N/M|elapsed_ms=<ms>` — N steps done of M total, elapsed time
-- **Terminal (pass):** `PLAYTEST: M/M passed (Ts)` — M steps all passed, duration T seconds
-- **Terminal (fail):** `PLAYTEST: M/M (X failed) (Ts) ...` — X failures recorded
-- **Error/receipt after reload:** Stored in `PlaytestReceiptStore.ReceiptPath(run_id)`; fallback when run state is lost
+- **Running:** `phase=running|step=N/M|elapsed_ms=<ms>` — N is the current step, M the total
+- **Terminal (pass):** `PLAYTEST: M/M (Ts) OK`
+- **Terminal (fail):** `PLAYTEST: P/M (Ts)` followed by the failing lines
+- **After a reload:** read from the receipt at `PlaytestReceiptStore.ReceiptPath(run_id)` when the run state is lost
 
 **Poll interval:** 1 second (client-side in `playtest_async.py`)
 
-**Run ID lifetime:** 600+ seconds; persisted across domain reloads via receipt store
+**Run ID lifetime:** the receipt stays in `Library/UnityMCP/playtest/<run_id>.json`; a run killed by a domain reload is converted to an ABORTED receipt
 
 ### Dispatch/Poll Pattern (E04)
 
@@ -70,17 +67,17 @@ _PLAYTEST_POLL_INTERVAL_S = 1.0  # seconds
 ```
 
 **Cross-language contract:**
-- Python `_RUN_PLAYTEST_SYNC_CEILING_S = 120.0` ← must be < C# `RunPlaytestTimeoutSeconds` (130s in MCPServer.cs:65)
+- Python `_RUN_PLAYTEST_SYNC_CEILING_S = 120.0` ← must be < C# `RunPlaytestTimeoutSeconds` (130s in `MCPServer.cs`)
 - Margin absorbs TCP transport + dispatch overhead
-- Verified by `tests/test_playtest_async.py::test_cross_language_ceiling_contract`
+- Verified by `server/tests/playtest/test_playtest_async.py::test_sync_ceiling_stays_below_csharp_hard_dispatch_timeout`
 
 **Agent use:** Transparent — `run_playtest()` auto-selects sync or async based on timeout. Agents never call `start_playtest` or `get_playtest_run` directly.
 
-### Outcome Classification (N0b)
+### Outcome Classification
 
 `run_playtest` classifies every result into one of three outcomes:
 
-- **pass:** Playtest ran to completion, all assertions passed, teardown succeeded.
+- **pass:** Playtest ran to completion, all assertions passed, teardown succeeded. See what [does not fail a run](playtest-dsl.md#verification-rules).
 - **fail:** Playtest ran but one or more assertions failed.
 - **error:** Playtest could not run, or the receipt is uninterpretable (empty, malformed JSON, contradictory ledger, or `0/0`).
 
@@ -91,6 +88,17 @@ On both sync (direct `_send`) and async (start/poll) routes:
 The classification is performed by `_classify_outcome(result, format)` and is symmetric across both routes.
 
 Whether a report passes, its outcome and the layered suite verdict are the generated decisions `passes`, `outcome`, `fileState`, `suiteInner` and `suiteOuter` (`dsl/decisions/verdict.logic`). `decisions/verdict_facts.py` reads a report for the Python plane (`_is_playtest_pass`, `_classify_outcome`, `suite_verdict`); `Editor/Decisions/PlaytestFacts.cs` reads it for the Unity plane (`CommandRouter.IsPlaytestSuccess`). The two planes read the same report differently (a header on any line and failure marker words in Python; the header at the very start in Unity): the rules are shared, the difference lives in the extractors and is an open owner question (Q-V1).
+
+---
+
+## Command Time Limits
+
+Unity cancels a command that runs too long: 30 s for `wait_until`, `move_to` and
+`test_step`, 130 s for a synchronous `run_playtest`. A larger `timeout` argument does
+not extend these limits. `run_playtest_suite` has no async route, so a
+`timeout_per_test` above about 130 s does not help.
+
+---
 
 ## Cache Trust Guard During Playtest Scenarios (N0a)
 
@@ -137,7 +145,7 @@ runtime. The Unity handler searches both public and non-public methods.
 **Example:**
 ```python
 await invoke_method("/Player", "PlayerController", "MoveTo", "10,0,5")
-await invoke_method("/UI/HealthBar", "Slider", "SetValue", "0.5")
+await invoke_method("/UI/HealthBar", "Slider", "SetValueWithoutNotify", "0.5")
 ```
 
 **RW Annotation:** Mutating (increments operation count).
@@ -156,6 +164,8 @@ that disables middleware must not assume that route exists. The playtest DSL
 **Timeout Semantics:**
 - Python timeout = Unity timeout + 5s buffer (prevents Python hanging if Unity lags)
 - Returns after Unity completes or timeout
+
+**Comparison:** text, ignoring case (no numeric tolerance).
 
 **Negate:** If True, waits for field ≠ value.
 
@@ -178,16 +188,17 @@ await wait_until("/Enemy", "AI", "IsDead", "true", timeout=10.0, abort_on_fail=T
 
 **Position Format:** "x,y,z" (e.g., "5,0,-3").
 
-**Returns:**
-- "arrived" → destination reached
-- "blocked" → obstacle prevented arrival
+**Returns:** `MoveTo arrived at (x,y,z) after Ns`, `MoveTo blocked at …` or
+`MoveTo timeout after Ns — still moving`. All three are successful responses, so read
+the text. A missing object or movement method is an error. The object needs a
+component with a `(Vector3, Action<bool>)` method.
 
-**Timeout:** 15s default; increase for long distances or slow characters.
+**Timeout:** 15s default; see [Command Time Limits](#command-time-limits).
 
 **Example:**
 ```python
 await move_to("/Player", "10,0,5", timeout=20.0)
-# → "arrived" or "blocked"
+# → MoveTo arrived at (10.0,0.0,5.0) after 2.3s
 ```
 
 **RW Annotation:** Mutating (modifies object position/state).
@@ -200,18 +211,18 @@ await move_to("/Player", "10,0,5", timeout=20.0)
 
 **$alias expansion (v0.78.11):** `$alias` sigils in the queries string are expanded by `AliasExpander.ExpandJson` on the C# side before execution. ValPath aliases now resolve to the full `path|component|field` pipe string (fix in v0.78.11 — before that, aliases with component+field set would expand to path-only). Aliases are auto-warmed from `PlaytestConfig` assets on connect.
 
-**Returns:** Structured text with one line per query (field value or method return).
+**Returns:** one `Component.field=value` line per query (field value or method return).
 
 **Example:**
 ```python
 await query_state("/GridPlayer|GridPlayer|Score,/GridPlayer|GridPlayer|PosX")
-# → Score: 150
-#   PosX: 5.2
+# → GridPlayer.Score=150
+#   GridPlayer.PosX=5.2
 
 # With $alias (requires PlaytestConfig with alias "score" → /GridPlayer|GridPlayer|Score):
 await query_state("$score,$posX")
-# → Score: 150
-#   PosX: 5.2
+# → GridPlayer.Score=150
+#   GridPlayer.PosX=5.2
 ```
 
 **RO Annotation:** Read-only; no mutation.
@@ -229,14 +240,16 @@ execution.
 2. MOVE: move_to(path, position)
 3. WAIT: sleep wait_after seconds
 4. AFTER: snapshot checks_after fields
-5. CONSOLE: grep for errors/warnings
+5. CONSOLE: last 10 error/warning entries (not limited to this call)
 
 **Returns:** Structured report:
 ```
-BEFORE: Score: 100
-MOVE: arrived
-AFTER: Score: 105
-CONSOLE: no errors
+BEFORE:
+GridPlayer.Score=100
+MOVE: MoveTo arrived at (10.0,0.0,5.0) after 2.3s
+AFTER:
+GridPlayer.Score=105
+CONSOLE: ok
 ```
 
 **RW Annotation:** Mutating (movement + snapshots).
@@ -247,7 +260,7 @@ CONSOLE: no errors
 
 **Mutually exclusive:** `path` XOR `script` — exactly one must be provided.
 
-**path:** Assets-relative or project-root-relative path to a `.playtest` file on
+**path:** project-root-relative path to a `.playtest` file on
 disk (for example, `"Playtests/smoke.playtest"`). C# reads and executes the file
 directly, avoiding an inline DSL payload. Internally sends `_explicit_path=true`
 to bypass middleware path resolution.
@@ -262,31 +275,24 @@ remaining SETUP, main, or TEARDOWN steps run. This is broader than a per-step
 
 **defs:** Optional inline VAL definitions. Works with both `script` and `path`. Format: one `VAL $name path|comp|field` line per entry. Note: `PlaytestConfig.aliases` are auto-injected by `PlaytestRunner` (v0.78.9) — no need to pass them via `defs`.
 
-**snapshot_on_failure:** If True, appends current `$sigil` values and recent console errors to each FAIL/ERR line in the report. Costs extra reads per failure but makes root-cause obvious without a follow-up `query_state`.
+**snapshot_on_failure:** If True, appends recent console errors to each FAIL/ERR line in the report.
 
-**fresh:** If True, stop any existing Play Mode session, enter Play Mode, and wait for the world to be ready before dispatching the playtest.
+**fresh:** If True, stop any existing Play Mode session, enter Play Mode, and wait for the world to be ready before dispatching the playtest. If it is not ready in time, the tool returns a `PLAYTEST: 0/1 ERROR…` string instead of raising.
 
 **before_hook / after_hook:** Optional C# snippets executed through
 `CodeExecutor`. The before hook runs immediately before the runner starts. The
-after hook is scheduled on `EditorApplication.delayCall` after the runner task
-finishes, so the returned report does not prove that asynchronous cleanup hook
-completed. Prefer DSL `SETUP`/`TEARDOWN` when its command set is sufficient and
-reserve hooks for code-only setup or cleanup.
+after hook runs on a later editor update, after the runner finishes, so the
+returned report does not prove that asynchronous cleanup completed. Hooks run
+only on the synchronous route (`timeout` ≤ 120); longer runs ignore them.
+Prefer DSL `SETUP`/`TEARDOWN` when its command set is sufficient and reserve
+hooks for code-only setup or cleanup.
 
 **format:** Output format for the playtest report. Allowed values:
 - `"text"` (default): Human-readable summary with compressed passing steps
-- `"json"`: Full step-ledger receipt JSON with structured per-step objects, no compression. Each step includes command, status, error (if failed), and response data. The canonical receipt is persisted to disk and suitable for archival/CI analysis.
+- `"json"`: Full step-ledger receipt JSON, no compression. Each step has `index`, `type`, `ok`, `ms`, `source_file`, `source_line`, `raw_passed`, `expected_fail`, `console_errored`; `text_report` holds the same filtered summary as the text format: passing step lines are not kept. The canonical receipt is persisted to disk.
 
-**Setup/Teardown Blocks:**
-- `SETUP` → steps → `SETUP_END`: Runs before main steps. Without global abort,
-  a failed SETUP step skips the remaining SETUP and all main steps, then runs
-  TEARDOWN if present.
-- `TEARDOWN` → steps → `TEARDOWN_END`: Runs after normal main completion and
-  after a non-global SETUP failure. Global abort finishes immediately and skips
-  any TEARDOWN steps that have not run.
-- Without global abort, an ordinary main-step failure does not stop later main
-  steps, and TEARDOWN still runs.
-- Use SETUP for one-time initialization (spawn objects, set state). Use TEARDOWN for cleanup (verify final state, collect logs).
+**Setup/Teardown:** `SETUP` and `TEARDOWN` blocks and their failure order are
+described in [playtest-dsl.md](playtest-dsl.md#setup-and-teardown-blocks).
 
 ```python
 defs = "VAL $hp /Player|Health|hp\nVAL $pos /Player|Transform|position"
@@ -385,16 +391,23 @@ first file.
 
 **suite_timeout:** Total wall-clock deadline for the entire suite in seconds (default 300s). Enforced at the suite level, not per-file.
 
-**tag:** Filter files by `# @tags` header value (space-separated tags). Only files whose header includes this exact tag are executed. Filters applied after pattern/suite_path resolution. If the filter matches zero files, the suite returns a fail-closed `SUITE: 0/0` report instead of silently running the unfiltered set.
+**tag:** Filter files by `# @tags` header value (space-separated tags). The server reads each file from its own working directory: run it from the Unity project root, or every file is excluded. Only files whose header includes this exact tag are executed. Filters applied after pattern/suite_path resolution. If the filter matches zero files, the suite returns a fail-closed `SUITE: 0/0` report instead of silently running the unfiltered set.
 
 **Output format:**
 ```
-SUITE: 3/4 passed (45.2s)
+SUITE: 1/2 passed (45.2s) terminal:true play_stopped:true
 OK    10.1s  smoke.playtest
-FAIL  12.3s  combat.playtest  2/5
-  [3] ASSERT ... — FAIL (...)
-OK     8.9s  ui.playtest  4/4
+FAIL  12.3s  combat.playtest  0/0
+
+--- combat.playtest ---
+PLAYTEST: 0/0 ERROR: ToolError: PLAYTEST: 2/5 (12.3s)
+[3] ASSERT ... — FAIL (...)
+SUITE_RESULT|INNER_PASS|OUTER_PASS|aggregate:4/4
 ```
+
+The header may also carry `timed_out:true`. Use the `SUITE: X/Y passed` line as the
+verdict. A file that fails its assertions on a live editor is listed with `0/0` and is
+left out of `SUITE_RESULT`, which can read `INNER_PASS` beside a failed file.
 
 **RW Annotation:** Mutating.
 
@@ -403,17 +416,13 @@ OK     8.9s  ui.playtest  4/4
 **Purpose:** Static preflight check on a `.playtest` file or inline DSL. Read-only — no Play Mode required.
 
 **Checks:**
-- `$sigil` unresolved (not defined in VAL/VAR or PlaytestConfig)
-- Removed `ALIAS` keyword (emits ERROR — migrate to `VAL`)
-- `TRACE_FLOW` (parsed but not executed)
-- `CALL` referencing unknown MACRO
-- Mixed `AND`/`OR` in `WAIT_UNTIL`
-- No evidence commands (ASSERT/WAIT_UNTIL/ASSERT_CONSOLE_CLEAN/ASSERT_BATCH/ASSERT_CAPTURED/ASSERT_CHANGED/ASSERT_ONE_ACTIVE/ASSERT_FRAMES_DIFFER/ASSERT_FRAMES_STATIC)
-- Missing `ASSERT_CONSOLE_CLEAN` at end
+- ERROR: removed `ALIAS` keyword, parse errors (unknown macro, mixed `AND`/`OR`), retired `MCP` command names, `ASSERT_ONE_ACTIVE` with fewer than two paths
+- ERROR: no evidence step (`ASSERT`, `WAIT_UNTIL`, `CAPTURE` and the other checks), or no `ASSERT_CONSOLE_CLEAN` at the end
+- WARN: unresolved `$sigil`, `TRACE_FLOW` (not implemented: the step fails when run), `MCP` step without a following check, polling under `TIMESCALE` above 1 (silence with `# @timescale-ok`)
 
 **path / script:** Mutually exclusive; one required.
 
-**Returns:** `"OK  <file>  no issues"` or severity-tagged lines `ERROR/WARN/INFO  file:line  message`.
+**Returns:** `"OK  <file>  no issues"` or severity-tagged lines `ERROR/WARN/INFO  file:line  message`. A report with an ERROR is returned as a tool error.
 
 **Example:**
 ```python
@@ -434,14 +443,13 @@ await lint_playtest(script="INVOKE /Player PC Heal\nASSERT /Player|PC|Health == 
 `suite_path`.
 
 **Returns:** Aggregated report, one block per file. Summary line:
-`LINT: X/Y clean`.
+`LINT: X/Y clean`. The first file with an ERROR raises, and no aggregate is returned.
 
 **Example:**
 ```python
 await lint_playtest_suite("Playtests/*.playtest")
-# → LINT: 3/4 clean
+# → LINT: 4/4 clean
 #   OK  Playtests/smoke.playtest  no issues
-#   ERROR  Playtests/combat.playtest:5  deprecated ALIAS keyword — use VAL instead
 ```
 
 **RO Annotation:** Read-only.
@@ -455,7 +463,9 @@ workflows.
 
 **asset:** Asset path to `PlaytestConfig`.
 
-**Returns:** `"ok: N aliases in sync"` or a structured diff report with `missing:`, `extra:`, `changed:` sections.
+**Returns:** `"ok: N aliases in sync"` or a diff report with `missing:`, `extra:`, `changed:` sections. A diff also starts with `ok:`, so check for `aliases in sync`.
+
+**Defaults:** `validate_playtest_aliases`, `sync_playtest_aliases_from_defs` and `export_playtest_aliases_to_defs` default to sample-project paths (`Assets/PlaytestDefs/farm_core.defs`, `Assets/Configs/PlaytestConfig.asset`); pass both `defs` and `asset`.
 
 **RO Annotation:** Read-only.
 
@@ -493,7 +503,7 @@ workflows.
 
 ## lint_scene_refs(path=None, snippet=None)
 
-**Purpose:** 3-pass linter for scene references embedded in DSL scripts or batch commands.
+**Purpose:** Linter for scene references embedded in DSL scripts or batch commands.
 
 **path:** Project-relative path to `.playtest` file.
 
@@ -501,7 +511,7 @@ workflows.
 
 **Checks:** Unresolved aliases, embedded alias paths, missing scene objects, ambiguous GameObject names.
 
-**Returns:** `"OK: no issues"` or severity-tagged issues `ERROR`/`WARN` with `file:line:token`.
+**Returns:** `"OK: no issues"` or severity-tagged issues `ERROR`/`WARN` with source, line and token.
 
 **RO Annotation:** Read-only.
 
@@ -525,7 +535,7 @@ not change the Unity run lifecycle.
 generates one. A retry or recovery continuation for the same logical run must
 reuse the original value.
 
-**Returns:** Final test result string, `"TIMEOUT: <last>"`, or `"BLOCKED: <reason>"`.
+**Returns:** Final test result string, `TIMEOUT|request_id=…|run_id=…|snapshot=…` (resume with `get_test_run(run_id)`), or `BLOCKED: <reason>`.
 
 **RW Annotation:** Mutating and non-idempotent. Reuse the original `request_id`
 to recover an uncertain dispatch; do not start a replacement run.
@@ -541,7 +551,7 @@ must treat the value as opaque and pass it back unchanged.
 
 **RO Annotation:** Read-only.
 
-## get_console_logs_since(mark_id, level=None, count=500)
+## get_console_logs_since(mark_id, level=None, count=500, keyword=None, count_only=False)
 
 **Purpose:** Console entries produced after a watermark created by `mark_console()`.
 
@@ -550,6 +560,10 @@ must treat the value as opaque and pass it back unchanged.
 **level:** Optional filter, e.g. `"error,exception,assert"`.
 
 **count:** Max entries to return (default 500).
+
+**keyword:** Case-insensitive substring filter.
+
+**count_only:** Return the match count instead of entries.
 
 **Returns:** Same format as `get_console_logs()` but scoped to the time window after the mark.
 
@@ -593,24 +607,19 @@ be read.
 
 ## mcp_status()
 
-**Purpose:** Compact snapshot of the current MCP/Unity connection state. One TCP call to `get_status`.
+See [`connection-tools.md`](connection-tools.md#mcp_status).
 
-**Returns:** Scene name, dirty flag, play/compile state, port, alias count.
+## scene_change_plan(goal, targets="", dry_run=False)
 
-**RO Annotation:** Read-only.
-
-## scene_change_plan(goal, targets="", dry_run=True)
-
-**Purpose:** Pre-flight gate before a batch of scene mutations. Runs compile check, console error check, resolves target refs, takes a checkpoint. Returns a `plan_id` valid for 600s.
+**Purpose:** Pre-flight before a batch of scene mutations: rejects Play Mode, checks compile errors, resolves target refs and takes a checkpoint. Returns a `plan_id` valid for 600s.
 
 **goal:** Human-readable intent string (stored in plan).
 
 **targets:** Comma-separated `$alias`/`/path`/`t:Type` tokens to pre-resolve. Returns `FAIL` immediately if any miss.
 
-**dry_run:** Retained in the public signature but currently has no behavioral
-effect; planning always performs the same read gates and checkpoint operation.
+**dry_run:** Run the checks only: no checkpoint and no plan.
 
-**Returns:** `plan_id=<id>\ngoal=...\ncompile=clean\nconsole_errors=N` or `"FAIL: ..."`.
+**Returns:** `plan_id=<id>\ngoal=...\ncompile=clean\nconsole_errors=0` or `"FAIL: ..."`. The console is not read at this stage: `console_errors=0` is fixed text.
 
 **RW Annotation:** Mutating (takes checkpoint).
 
@@ -655,7 +664,7 @@ dirty-state readback and may report `saved=PARTIAL dirty=true` or
 | Set runtime field in a playtest | DSL `SET` | Explicit Play Mode write |
 | Wait for event | wait_until | Avoids sleep; true blocking |
 | Multi-field snapshot | query_state | Batch; one TCP call instead of N |
-| Move + validate state | test_step | Atomic before/after with console check |
+| Move + validate state | test_step | Sequential before/after with console read |
 | Ad-hoc script | run_playtest(script=...) | DSL readable; compression saves tokens |
 | Saved script | run_playtest(path="Playtests/x.playtest") | C# reads the file directly |
 | Single file explicit | run_playtest(path="Playtests/x.playtest") | Same execution path |
@@ -668,7 +677,7 @@ dirty-state readback and may report `saved=PARTIAL dirty=true` or
 | Repeat invoke | INVOKE_REPEAT 3 /P PC Heal | N identical calls, one step sequence |
 | Preflight check | lint_playtest(path="Playtests/x.playtest") | Catch unresolved $sigil before Play |
 | Sync .defs → .asset | sync_playtest_aliases_from_defs(...) | Bidirectional alias sync |
-| Failure root cause | run_playtest(path="...", snapshot_on_failure=True) | Inline values + console at each FAIL |
+| Failure root cause | run_playtest(path="...", snapshot_on_failure=True) | Recent console errors at each FAIL |
 | Log-window slice | mark_console() → ... mutations ... → get_console_logs_since(mark_id) | Only see errors from this change |
 | Post-change gate | verify_after_change(run_tests_mode="EditMode") | After `sync_compilation`, combine compile evidence with tests |
 | Safe scene edit | scene_change_plan → apply_scene_change | Pre-flight + checkpoint + post-verify |

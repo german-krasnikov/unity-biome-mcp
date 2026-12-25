@@ -7,6 +7,10 @@ internal plan and generated worker evidence describe materials from that run,
 not files shipped with the repository. See [testing policy](testing.md) for
 current verification.
 
+Since this record, `.github/workflows/fsr-qualification.yml` was superseded by
+`.github/workflows/mutation-regression.yml`, and the provider pin now follows a
+branch. The values below describe the recorded run only.
+
 FINAL — coordinator sign-off granted 2026-09-01. Independent Architecture,
 Test, and Release reviewers returned their verdicts against this index on
 2026-09-01: Architecture GO, Test GO_WITH_GAPS (7 surviving disclosures,
@@ -33,8 +37,9 @@ dependency chain for this optional provider integration.
 | Harmony sha256 (lock) | `77e6901ecc606aec66c2a972782a3779e4f50c037d2d165eb7ececdd4d8f794d` |
 | Two Aggregate-PASS runs bound to | `b4ca2c16e2812d56f5372d5dcf31d59cea811063` (both attempts, §6) |
 
-The qualification lock and provider pin at the recorded revisions are
-`scripts/fsr_qualification_lock.json` and `scripts/source_patch_provider_pin.json`.
+At the recorded revisions the qualification lock and provider pin were stored in
+`scripts/fsr_qualification_lock.json` and `scripts/source_patch_provider_pin.json`;
+the checked-in files have changed since.
 
 ### 1.1 Pin format (offline install, never a base dependency)
 
@@ -220,9 +225,8 @@ separate, subsequent gate, honestly left open (§11), not claimed here.
 
 ### 3.3 Filtered C# re-check: RelayBackendTests + ApproveChatWindowTests (blocker Test #2)
 
-Baseline `uptime` immediately before the run: load averages **3.88 / 4.32
-/ 3.64** (11 users, 18-day uptime) — well below the **9.52 / 9.09 / 10.06**
-load recorded at the original `run-57a2917e` failure.
+Load immediately before the run was less than half of the load recorded at the
+original `run-57a2917e` failure.
 
 The first dispatch attempt (`run-ab18bbdfc7a94fb494c5aaf7600dd73a`) was
 correctly refused by the pre-flight scene-baseline guard: the Editor's

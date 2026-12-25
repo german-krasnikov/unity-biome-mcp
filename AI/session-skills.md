@@ -2,6 +2,9 @@
 
 Persistent reusable code library, scene templates, session recovery, visual regression testing, change tracking.
 
+All `.claude/…` paths below are relative to the working directory of the MCP server
+process, which is not necessarily the Unity project.
+
 ## save_skill(name: str, description: str, code: str)
 
 **Write.** Store reusable C# code or batch commands (`.claude/skills/learned/{name}.json`).
@@ -28,7 +31,7 @@ await save_skill(
   language parser.
 
 **Metadata stored:**
-- `name`, `description`, `code`, `kind`, `created` (timestamp), `used_count` (incremented on use)
+- `name`, `description`, `code`, `kind`, `created` (timestamp), `used_count` and `last_used` (updated on use)
 
 **Use case:** Capture complex editing sequences for replay.
 
@@ -56,8 +59,9 @@ await use_skill("damage_by_amount", params="amount=25")
 - Define: `${key}` in skill code
 - Pass: `key1=value1,key2=value2`
 - Whitespace: trimmed around `=` and `,`
+- Commas inside parentheses do not split, so `pos=(0,0,0)` is one value (templates too)
 
-**Returns:** Result of underlying `execute_code()` or `batch()` call.
+**Returns:** Result of underlying `execute_code()` or `batch()` call. An unknown name returns the `list_skills()` output.
 
 ---
 
@@ -130,9 +134,9 @@ await list_templates()
 
 ---
 
-## fingerprint()
+## fingerprint(path=None, depth=3)
 
-**Read-only.** Compute hash of current scene state (hierarchy + component values).
+**Read-only.** Hash of names and serialized component values for all loaded scenes, or for the subtree at `path`, down to `depth` child levels.
 
 ```python
 fp = await fingerprint()
@@ -191,6 +195,8 @@ changes = await get_changes(clear=True)
 - `SCENE_SAVED:<name>`: scene saved
 - `MCP_<COMMAND>` / `MCP_BATCH_<COMMAND>`: a routed mutation was recorded
 
+Only the newest 50 events are kept.
+
 **clear=False:**
 ```python
 changes = await get_changes(clear=False)  # Read but don't clear log
@@ -204,7 +210,7 @@ changes = await get_changes(clear=False)  # Read but don't clear log
 
 ```python
 await save_session()
-# → Session saved to <project>/.claude/session-context.json
+# → Session saved to <server cwd>/.claude/session-context.json
 ```
 
 **File format:**
@@ -247,7 +253,7 @@ await load_session()
 
 ```python
 await screenshot_baseline("menu_screen", width=1280, height=720, camera="UICamera")
-# → Baseline saved: <project>/.claude/baselines/menu_screen.png
+# → Baseline saved: <server cwd>/.claude/baselines/menu_screen.png
 ```
 
 **Multi-baseline workflow:**
@@ -345,8 +351,8 @@ await screenshot_baseline("boss_arena")
 
 # Every subsequent run: compare
 result = await screenshot_compare("boss_arena", mode="auto")
-# IDENTICAL → green
-# DIFFERENT → red (render bug? layout shift?)
+# "IDENTICAL (pixel)" or "NEAR_IDENTICAL: …"  → green
+# "SIZE_MISMATCH" or "PIXEL: …" (with or without SEMANTIC) → inspect
 ```
 
 ### Change Tracking for Playtest

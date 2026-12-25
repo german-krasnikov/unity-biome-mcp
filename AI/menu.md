@@ -8,12 +8,10 @@ shared `MCPActions` directly rather than routing back through MCP.
 
 ## Architecture
 
-### Python (`server/src/unity_mcp/tools/ui.py`)
-```python
-@mcp.tool(annotations=_RW)
-async def menu(action: str, path: str | None = None) -> str:
-    ...
-```
+### Python
+`menu(action: str, path: str | None = None)` is declared in `dsl/tools.biome`,
+generated into `server/src/unity_mcp/tools/generated/catalog_tools.py`, and
+re-exported by `tools/ui.py`.
 
 ### C# (MenuHelper.cs)
 - `Execute(path)` — validates existence + enabled → `EditorApplication.ExecuteMenuItem`
@@ -21,10 +19,10 @@ async def menu(action: str, path: str | None = None) -> str:
 - `ListRoots()` — enumerates File/Edit/Assets/GameObject/Component/Window/Help/Tools
 
 ### CommandRouter
-- `CommandRouter.Registration.cs` registers `menu` through `CommandRegistry`
+- `Generated/ToolBindings.g.cs` registers `menu` through `CommandRegistry`
   as mutating because `execute` can change Editor or project state.
-- `ExecMenu(args)` owns the `execute` / `list` action switch and delegates to
-  `MenuHelper`.
+- `ExecMenu(args)` in `CommandRouter.MediaHandlers.cs` owns the `execute` / `list`
+  action switch and delegates to `MenuHelper`.
 
 ### Plugin Menu
 
@@ -57,6 +55,7 @@ Python-side `editor` command (wraps EditorStateHelper.cs methods):
 | Action | Args | Description |
 |--------|------|-------------|
 | `state` | none | Get editor state (playing, paused, compiling, scene, dirty, selected, prefab stage) |
+| `mutation_mode` | `enable` (optional) | Query or set the mutation mode |
 | `play` | none | Start play mode |
 | `pause` | none | Toggle pause |
 | `stop` | none | Exit play mode |
@@ -72,7 +71,7 @@ menu action=list  # lists all root menus
 ```
 
 ## Known Limitations
-- `Edit/` menu items not supported by Unity API (long-standing bug since 2011)
+- `Edit/` menu items are not supported by Unity's `ExecuteMenuItem` API
 - Menu items with validation functions may fail if context requirements not met
 - `execute` may open dialogs (Build Settings, Project Settings, etc.)
 
@@ -87,7 +86,7 @@ menu action=list  # lists all root menus
   helper behavior; `unity-plugin/Editor/Tests/BiomeMenuPathTests.cs` covers
   plugin label and status-menu paths
 
-## Static Unity Menu Items
+## Shared editor actions
 
 **MCPActions.cs** provides shared static methods used by the status window and
 status-bar widget:

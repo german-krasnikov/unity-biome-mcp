@@ -30,33 +30,33 @@ Claude Code ←─stdio─→ Python MCP Server ←─TCP:9500─→ Unity Edito
 | `create` | Create an empty or preset ParticleSystem (`path` required by the public schema; `name` and `preset` optional) |
 | `set` | Set single module property (module, prop, value required) |
 | `apply` | Apply preset to existing ParticleSystem (overrides current settings) |
-| `play` | Start particle system playback (calls `ParticleSystem.Play()`) |
-| `stop` | Stop particle system playback (calls `ParticleSystem.Stop()`) |
+| `play` | Restart playback from time 0 |
+| `stop` | Stop playback and clear live particles |
 | `pause` | Pause particle system playback (calls `ParticleSystem.Pause()`) |
 
 ## Modules
 
 | Module | Type | Readable | Writable | Use Case |
 |--------|------|----------|----------|----------|
-| `main` | Main settings | ✓ | ✓ | Duration, loop, start speed/size/color/rotation |
-| `emission` | Emission | ✓ | ✓ | Rate over time/distance, burst events |
+| `main` | Main settings | ✓ | ✓ | duration, startDelay, startLifetime, startSpeed, startSize (and 3D), startColor, gravityModifier, loop, playOnAwake, maxParticles, simulationSpace, scalingMode |
+| `emission` | Emission | ✓ | ✓ | enabled, rateOverTime, rateOverDistance (bursts are read-only) |
 | `shape` | Shape | ✓ | ✓ | Sphere/box/cone/circle emission area |
 | `colorOverLifetime` | Gradient | ✓ | ✓ | Color fade/transition over lifetime |
 | `sizeOverLifetime` | Size curve | ✓ | ✓ | Size scaling over lifetime |
 | `velocityOverLifetime` | Velocity | ✓ | ✓ | Speed/direction over lifetime |
 | `noise` | Noise | ✓ | ✓ | Turbulence, wind, randomness |
-| `renderer` | Rendering | ✓ | ✓ | Material, render mode, order |
-| `trails` | Trails | ✓ | ✓ | Particle trails — 9 settable props: lifetime, material, textureMode, colorOverLifetime, widthOverTrail, minVertexDistance, dieWithParticles, ratio, sizeAffectsWidth |
-| `collision` | Physics | ✓ | ✓ | Bounce, lifetime on hit |
-| `rotationOverLifetime` | Rotation | ✓ | ✓ | Angular velocity curves |
+| `renderer` | Rendering | ✓ | ✓ | renderMode, velocityScale, lengthScale (material and sorting order are read-only) |
+| `trails` | Trails | ✓ | ✓ | enabled, ratio, lifetime, minVertexDistance, worldSpace, dieWithParticles, widthOverTrail, colorOverTrail, colorOverLifetime |
+| `collision` | Physics | ✓ | `enabled` only | Bounce, lifetime loss (read) |
+| `rotationOverLifetime` | Rotation | ✓ | `enabled` only | Angular velocity (read) |
 
 ## Presets
 
 | Preset | Main | Emission | Shape | Color | Size | Use Case |
 |--------|------|----------|-------|-------|------|----------|
-| `fire` | loop, default | 40/s rate | cone | orange→red→black fade | grow+shrink | Fire, explosions |
+| `fire` | loop, default | 40/s rate | cone | yellow→orange→transparent | grow | Fire |
 | `smoke` | loop, default | 15/s rate | cone | gray fade → transparent | slow grow | Smoke, fog |
-| `sparks` | !loop, 0.5s | burst 30-60 | cone | yellow→orange fade | tiny shrink | Sparks, magic |
+| `sparks` | !loop, 0.5s | burst 30-60 | cone | yellow→orange fade | default (tiny) | Sparks |
 | `rain` | loop, default | 500/s rate | box | default (white) | 3D stretch | Rain, weather |
 | `snow` | loop, default | 100/s rate | box | white | default | Snow, blizzard |
 | `explosion` | !loop, 0.5s | burst 50-100 | sphere | white→orange→dark fade | fast shrink | Explosions |
@@ -68,10 +68,11 @@ Claude Code ←─stdio─→ Python MCP Server ←─TCP:9500─→ Unity Edito
 ## Key Implementation Details
 
 ### Create
-- When `path` does not resolve, it is interpreted as the desired new object path.
+- When `name` is omitted and `path` does not resolve, `path` is the new object path. With `name`, an unresolved `path` is an error.
   When it resolves, it is used as the parent and `name` names the new object.
 - If preset provided, applies all preset values immediately
 - Returns the created object's path
+- Assigns a URP particle material, or the built-in one when URP is absent
 - Empty ParticleSystem has sensible defaults (duration=5, loop=true, 10 particles/s)
 
 ### Get
@@ -85,7 +86,12 @@ Claude Code ←─stdio─→ Python MCP Server ←─TCP:9500─→ Unity Edito
 - Single property mutation: `module`, `prop`, `value` all required
 - Only works on existing ParticleSystem
 - Auto-records Undo before modification
-- Returns updated module state for verification
+- Returns `set: module.prop = value`; call `get` with `module` to verify
+
+Value formats:
+- range: `"min,max"`;
+- gradient (`colorOverLifetime.gradient`, trail colors): `"#RRGGBB@t;#RRGGBB@t"`, max 8 keys;
+- curve (`sizeOverLifetime.curve`, `velocityOverLifetime.x|y|z`, `trails.widthOverTrail`): `"t:v;t:v"`.
 
 ### Apply
 - Updates the modules and properties defined by the selected preset
@@ -121,23 +127,22 @@ renderer: Billboard
 | `unity-plugin/Editor/ParticleHelper.cs` | Creation, property edits, and playback |
 | `unity-plugin/Editor/ParticleHelper.Presets.cs` | Built-in preset definitions |
 | `unity-plugin/Editor/CommandRouter.MediaHandlers.cs` | C# action dispatch |
-| `server/src/unity_mcp/tools/animation.py` | Public `particle` wrapper |
+| `server/src/unity_mcp/tools/generated/catalog_tools.py` | Generated `particle` wrapper (declared in `dsl/tools.biome`) |
 
 ## Tests
 
 - `server/tests/tools/test_server_particle.py` verifies the Python wrapper contract.
-- `unity-plugin/Editor/Tests/SerializerTests.cs` covers particle serialization.
-- `unity-plugin/Editor/Tests/BiomeParticleBurstTests.cs` covers the separate Editor UI particle system below.
+- `unity-plugin/Editor/Tests/SerializerTests.cs`, `ParticleSerializerDetailTests.cs` and `ParticleHelperTests.cs` cover serialization and mutation.
 
 Use [`AI/testing.md`](testing.md) for current commands, ownership, and acceptance
 criteria rather than copying volatile test counts here.
 
 ## Error Handling
 
-- Missing GameObject → "ParticleSystem not found at path, create one first"
-- Missing ParticleSystem component → "Add ParticleSystem component to path"
-- Invalid module name → "Unknown module: {name}"
-- Invalid preset → "Unknown preset: {name}"
+- Missing GameObject → the standard object-not-found error
+- Missing component → "'ParticleSystem' not on '{name}'. Available: …"
+- Invalid module → "Unknown module '{module}'. Valid: …"
+- Invalid preset → "Unknown preset '{preset}'. Valid: fire, smoke, …"
 - Read-only `get` → always succeeds (or friendly not-found message)
 
 ## Notes for Agents
@@ -165,58 +170,3 @@ criteria rather than copying volatile test counts here.
 - Tool: `vfx_intent` — NL intent tool for visual effects (See `AI/intent-tools.md`)
 - Architecture: `AI/architecture.md` — System-wide structure
 - Consumer workflow: `unity-plugin/ClientSkills/skills/unity-particles-vfx/SKILL.md`
-
----
-
-## Editor UI Particle System (BiomeParticleBurst.cs)
-
-**Not an MCP tool.** Pure editor-side UI Toolkit particle effects for the plugin's own UI (Hub, Settings headers, Chat, Updates, etc.).
-
-### Classes
-
-| Class | Purpose | Count |
-|-------|---------|-------|
-| `BiomeParticleBurst` | One-shot burst on demand (celebrations, wizard completion, level-up) | 12 particles |
-| `BiomeAmbientParticles` | Continuous ambient field with harmonic motion, pauses on detach | 9 particles |
-| `BiomeParticlePattern` | Enum (8 values) — selects motion profile for ambient field | — |
-
-### BiomeParticleBurst
-
-- `BiomeParticleBurst.Emit(host)` — attach + fire. Pooled: second call reuses the same element, just re-plays.
-- Particles: 12 `VisualElement`s fanned 360°, radius 30–51 px. CSS classes: `--accent`, `--success`, `--warning` (cycling mod-3).
-- Animation: inline style transitions (`translate`, `rotate`, `scale`, `opacity`) via `schedule.Execute`. No permanent update loop.
-- Generation counter prevents stale callbacks from a prior burst.
-
-### BiomeAmbientParticles
-
-- `BiomeAmbientParticles.Attach(host, pattern, entryBurst=true)` — pooled attach. Returns existing instance on repeat calls.
-- Motion: incommensurate harmonics (sin/cos combinations) per-particle, seeded from pattern index. Driven by `ArcadeAnim.SmoothLoop`.
-- `SetState("up"|"listen"|"down")` — toggles `conn-*` CSS class (connection status visual cue).
-- Entry burst: schedules `BiomeParticleBurst.Emit` 220 ms after first `AttachToPanelEvent`.
-
-### Patterns (BiomeParticlePattern)
-
-| Pattern | Motion override |
-|---------|----------------|
-| `DataFlow` | Horizontal bias, compressed Y |
-| `Tools` | Vertical ripple, scale pulse |
-| `Shield` | Orbital paths around center |
-| `Chat` | Smaller orbits, faster spin |
-| `Sampling` | Narrow X, vertical wave |
-| `Updates` | Compressed X, slow drift |
-| `Ecosystem` | Wide X, gentle vertical wave |
-| `Timeline` | Horizontal sweep, flat Y |
-
-### Files
-
-| File | Role |
-|------|------|
-| `unity-plugin/Editor/BiomeParticleBurst.cs` | Both classes and `BiomeParticlePattern` enum |
-| `unity-plugin/Editor/Tests/BiomeParticleBurstTests.cs` | Pooling, particle-count, and CSS-class tests |
-
-### Key Design Constraints
-
-- `pickingMode = PickingMode.Ignore` on all elements — never blocks UI interaction.
-- `UsageHints.DynamicTransform | DynamicColor` per particle for GPU-friendly style updates.
-- `UsageHints.GroupTransform` on container for batch transform.
-- No `Update()` loop. Burst: one-shot schedule. Ambient: `ArcadeAnim.SmoothLoop` (pauses when detached).

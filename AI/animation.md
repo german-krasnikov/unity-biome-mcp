@@ -31,14 +31,14 @@ Claude Code ←─stdio─→ Python MCP Server ←─TCP:9500─→ Unity Edito
 - Editor-only: AnimationMode API (sampling, preview)
 - Property names map to internal bindings: `localPosition` → `m_LocalPosition.x/.y/.z`
 - Vector3 properties require 3 float curves (one per axis)
-- Keyframe output limited to 50 per curve (shows `,...+N more` if exceeded)
+- Keyframe output limited to 50 per curve (shows `...+N more` if exceeded)
 
 ### Edge Cases
 - No Animator/Animation component: `get` returns `No animation clips`; actions
   that require an existing clip return `Clip not found`
 - AnimationMode already active: check `InAnimationMode()` before starting
 - Legacy Animation vs Animator: support both (check Animator first, then Animation)
-- Invalid component_type (v0.57+): "Component type not found: {typeName}" — check ResolveComponentType logic (searches UnityEngine.*, custom assemblies)
+- Invalid component_type: "Component type not found: {typeName}" — check ResolveComponentType logic (searches UnityEngine.*, custom assemblies)
 - Custom component not found: `ResolveComponentType` checks exact names in
   loaded assemblies. Use the short name for a global-namespace component and
   the fully qualified name for a namespaced component.
@@ -52,12 +52,10 @@ Edit operations are top-level `action` values: `add_key`, `remove_key`,
 
 ## Code Locations
 
-- Python tool: `server/src/unity_mcp/tools/animation.py` (animation, timeline, animator, particle)
+- Python tools: `animation`, `timeline`, `animator`, `particle` are declared in `dsl/tools.biome`, generated into `server/src/unity_mcp/tools/generated/catalog_tools.py`, and re-exported by `tools/animation.py`
 - Serializer: `unity-plugin/Editor/AnimationSerializer.cs`
 - Helper: `unity-plugin/Editor/AnimationHelper.cs`
 - Commands: `unity-plugin/Editor/CommandRouter.MediaHandlers.cs`
-- Python tests: `server/tests/tools/test_server_animation.py`
-- C# tests: `unity-plugin/Editor/Tests/SerializerTests.cs`
 
 ## MCP Tools
 
@@ -65,8 +63,8 @@ Edit operations are top-level `action` values: `add_key`, `remove_key`,
 
 **Parameters:** `action` and `path` are required. Optional fields are `clip`,
 `clip_name`, `property`, `keys`, `time`, `component_type`, `binding_path`,
-`tangent`, `function_name`, `int_param`, `float_param`, and `string_param`.
-Use `resolve_tool_schema(name="animation")` for the current machine-readable
+`tangent`, `function_name`, `int_param`, `float_param`, `string_param`, and `compact`.
+Use `resolve_tool_schema(tools="animation")` for the current machine-readable
 contract.
 
 #### action=get — List clips or show details
@@ -80,9 +78,16 @@ animation(action="get", path="/Player")
 
 # Show clip detail (value@time format, comma-separated)
 animation(action="get", path="/Player", clip="Walk")
-→ clip: Walk | 0.8s | loop
+→ clip: Walk | 0.8s | loop | 1 curves
+  VAL $pos m_LocalPosition
   ---
-  m_LocalPosition.x: 0@0,1.5@0.4,0@0.8
+  curve: $pos.x
+    0.000: 0
+    0.400: 1.5
+    0.800: 0
+
+# compact=True: one first→last line per changed property or group
+animation(action="get", path="/Player", clip="Walk", compact=True)
 
 # Sample at time
 animation(action="get", path="/Player", clip="Walk", time=0.4)
@@ -93,20 +98,23 @@ animation(action="get", path="/Player", clip="Walk", time=0.4)
 ```
 
 #### action=create — Create new AnimationClip
-**Params:** `path`, `clip_name`, `property` (default="localPosition"), `keys` (keyframe string), `component_type` (optional, default="Transform")
+**Params:** `path`, `clip_name`, `property` (default="localPosition"), `keys` (keyframe string), `component_type` (optional, default="Transform"), `binding_path` (optional child path), `tangent` (optional)
 
-Creates new AnimationClip with curves, saves to `Assets/Animations/{clip_name}.anim`, attaches to object's Animator.
+Creates a new AnimationClip with curves, saves it to `Assets/Animations/{clip_name}.anim`, and adds it to the object's Animator. A missing Animator is added; a missing controller is created next to the clip.
 
 Key format: `t:<time> v:<value>` separated by `;`
 - Vector3: `t:0 v:(0,0,0); t:1 v:(0,2,0)`
 - Float: `t:0 v:0; t:0.5 v:1; t:1 v:0`
 
-**component_type** (v0.57+): Specifies the component containing the property. Defaults to Transform (for localPosition, rotation, scale). Other examples:
+**component_type**: Specifies the component containing the property. Defaults to Transform (for localPosition, rotation, scale). Other examples:
 - `Light` — animate intensity, color, range
 - `Camera` — animate fieldOfView, nearClipPlane, farClipPlane
 - `Rigidbody` — animate mass, drag, velocity
 - Custom components — full type name or short name if in Assembly-CSharp
 - Error handling: non-existent component type returns "Component type not found" error
+
+When `clip_name` is omitted, `clip` is used. Keys whose values are `#RRGGBB` colors
+write `.r/.g/.b/.a` curves.
 
 #### action=edit (or add_key|remove_key|remove_curve|set_keys|set_loop|set_wrap|set_framerate)
 **Params:** `path`, `clip`, `action`, `property` (optional), `keys` (optional),
@@ -114,7 +122,7 @@ Key format: `t:<time> v:<value>` separated by `;`
 `tangent` (`auto`, `smooth`, `linear`, or `constant`)
 
 Modify existing clip. Sub-actions passed as `action` value:
-- `add_key` — insert keyframes (property + keys required); Color properties accept hex (`#FF0000`) as value
+- `add_key` — insert keyframes (property + keys required); float or Vector3 values only. Use `set_keys` for `#RRGGBB` colors
 - `remove_key` — delete keyframe at time (property + `t:0.5` required)
 - `remove_curve` — delete entire curve (property required)
 - `set_keys` — replace all keyframes (property + keys required)
@@ -124,14 +132,15 @@ Modify existing clip. Sub-actions passed as `action` value:
 
 `get_clip_path` is a separate top-level action and requires `path` and `clip`.
 
-**component_type** (v0.57+): Required when editing non-Transform properties (e.g., Light.intensity). Must match the component type used when creating the clip. See create section for full list of examples.
+**component_type**: Required when editing non-Transform properties (e.g., Light.intensity). Must match the component type used when creating the clip. See create section for full list of examples.
 
 #### action=preview — Sample in Edit Mode
 **Params:** `path`, `clip`, `time` (optional, default=0.0)
 
-Samples the clip at `time`, poses the object in `AnimationMode`, and returns the
-evaluated curve values. The public dispatcher does not expose the helper's
-internal `start` and `stop` branches as separate actions.
+Samples the clip at `time` inside `AnimationMode` and returns the evaluated curve
+values. If `AnimationMode` was not already active it is stopped afterwards, so the
+pose is not kept. The public dispatcher does not expose the helper's internal
+`start` and `stop` branches as separate actions.
 
 #### Animation events
 
@@ -140,7 +149,7 @@ internal `start` and `stop` branches as separate actions.
   `int_param`, `float_param`, and `string_param` are forwarded.
 - `remove_event`: remove the event at `time` from `path` and `clip`.
 
-#### Example: Animate Custom Component (v0.57+)
+#### Example: Animate Custom Component
 ```
 # Animate Light intensity from 0.5 to 2.0 over 2 seconds
 animation(
@@ -180,17 +189,13 @@ animation(
 ## Tests
 
 - `server/tests/tools/test_server_animation.py` verifies wrapper arguments and actions.
-- `unity-plugin/Editor/Tests/SerializerTests.cs` covers clip serialization and
-  helper behavior.
+- `unity-plugin/Editor/Tests/SerializerTests.cs` and `AnimationHelperTests.cs` cover
+  clip serialization and helper behavior.
 - Use [`AI/testing.md`](testing.md) for current commands and acceptance policy.
 
-## Review Checklist
+## Invariants
 
-- [x] Security: no path traversal (GameObject.Find validates), API calls safe
-- [x] Performance: keyframe limit 50/curve prevents token bloat, no unnecessary sampling
-- [x] Token efficiency: compact text format avoids repeated JSON structure
-- [x] Edge cases: missing clips, existing AnimationMode state, and vector
-  expansion are handled explicitly
+- Objects are resolved with `ComponentSerializer.FindObject`; `clip_name` must not contain path separators.
 
 ## Related
 
@@ -220,7 +225,7 @@ Static utility class. All animation runs on `VisualElement.schedule` (no Update 
 | `ShakeX(el)` | Delegates to `BiomeUI.ShakeX` |
 | `PulseOnce(el)` | Adds `arcade-pulse`, removes after 400 ms |
 | `FlashClass(el, cls, ms)` | Temporary class for `ms` ms |
-| `GlowPulse(el, stateKey, intervalMs)` | Toggles `arcade-glow` + state class every interval |
+| `GlowPulse(el, stateKey, intervalMs)` | Adds the state class once, toggles `arcade-glow` every interval |
 | `CountUp(label, from, to, durationMs)` | Stepped numeric animation |
 | `StaggerFadeIn(els, stepMs)` | Per-element staggered `FadeIn` |
 | `Typewriter(label, text, msPerChar)` | Character-by-character text reveal |
@@ -254,26 +259,48 @@ particles.SetState("up"); // drives conn-up/conn-listen/conn-down CSS class
 
 `Attach` is idempotent — safe to call repeatedly. `entryBurst: true` (default) fires `BiomeParticleBurst.Emit` 220 ms after attach.
 
+### Patterns
+
+| Pattern | Motion override |
+|---------|----------------|
+| `DataFlow` | Horizontal bias, compressed Y |
+| `Tools` | Vertical ripple, scale pulse |
+| `Shield` | Orbital paths around center |
+| `Chat` | Smaller orbits, faster spin |
+| `Sampling` | Narrow X, vertical wave |
+| `Updates` | Compressed X, slow drift |
+| `Ecosystem` | Wide X, gentle vertical wave |
+| `Timeline` | Horizontal sweep, flat Y |
+
+Particle elements use `PickingMode.Ignore`, so they never block input.
+`unity-plugin/Editor/Tests/BiomeParticleBurstTests.cs` covers pooling, particle
+counts and CSS classes.
+
 ## Header Animations
 
 Each header is a static `Build(scheduleHost)` factory returning a `VisualElement`. They share the pattern: build elements → `SmoothLoop` for per-frame math → separate `schedule.Execute(...).Every(N)` for state polling.
 
-### Connection-State Headers (enhanced)
+### Connection-State Headers
 
 All use `BiomeUI.SetExclusiveClass` to enforce one-of-N state class.
 
 | File | Elements | Poll interval | State source |
 |------|----------|--------------|-------------|
 | `ChatHeaderAnim.cs` | 3 arcs + dot + orbit ring + L/R lines | 600 ms | `ChatBackendProbe.IsChatBackendRunning()` |
-| `HubHeaderAnim.cs` | hub geometry | — | MCP connection state |
-| `PermissionsHeaderAnim.cs` | shield geometry | — | permission state |
-| `SamplingHeaderAnim.cs` | waveform geometry | — | sampling state |
-| `ToolsHeaderAnim.cs` | tool nodes | — | tools state |
-| `UpdatesHeaderAnim.cs` | update geometry | — | update state |
+| `HubHeaderAnim.cs` | hub geometry | 600 ms | MCP server, CLI and chat-backend state |
+| `PermissionsHeaderAnim.cs` | shield geometry | 900 ms | permission state |
+| `SamplingHeaderAnim.cs` | waveform geometry | 600 ms | MCP connection state (`ArcadePalette.StateClass`) |
+| `ToolsHeaderAnim.cs` | tool nodes | 900 ms | tools state |
+| `UpdatesHeaderAnim.cs` | update geometry | 600 ms | update state |
 
-`ChatHeaderAnim` also attaches `BiomeAmbientParticles` with `BiomeParticlePattern.Chat`.
+`ChatHeaderAnim` belongs to the Chat Settings page. It builds wave-root → lineL, hub
+(3 arcs, dot, orbit), lineR, and attaches `BiomeAmbientParticles` with
+`BiomeParticlePattern.Chat`. States: `up` (backend running), `listen` (binary
+available and the last auth probe did not fail), `down` (binary not found or auth
+failed). `BiomeUI.SetExclusiveClass` switches `wave--{state}`, `wave-dot--{state}`
+and `conn-{state}`.
 
-### `StatusAmbientAnim.cs` (enhanced)
+### `StatusAmbientAnim.cs`
 Absolute-positioned background layer for the status panel. Three animated layers:
 - **Scanline** — sweeps top-to-bottom on a 2.8 s period
 - **Sonar ring** — expands and fades on a 2.2 s period
@@ -281,7 +308,7 @@ Absolute-positioned background layer for the status panel. Three animated layers
 
 Polls `ArcadePalette.StateClass` every 700 ms to sync grid color.
 
-### `EcosystemHeaderAnim.cs` (new)
+### `EcosystemHeaderAnim.cs`
 
 Shared semantic header for multi-item module and version-history contexts. 7 nodes in a horizontal row flanked by connector lines.
 
@@ -298,7 +325,7 @@ EcosystemHeaderAnim.SetVersionIndex(root, index, total);
 
 `BuildPlugins` polls `PluginRegistry.All.Count(p => p.HasSettingsUI)` every 900 ms and activates matching nodes. The animation pulse travels node-to-node using `Mathf.Cos` sweep. `SetVersionIndex` normalizes the index to [0, 6] and calls `ArcadeAnim.PulseOnce` on the selected node.
 
-## Wizard Animations — `Wizard/WizardAmbientAnim.cs` (new)
+## Wizard Animations — `Wizard/WizardAmbientAnim.cs`
 
 Contains two `VisualElement` subclasses (not static factories).
 
@@ -322,7 +349,7 @@ anim.SetWorking(true);  // packet moves 2× faster, larger pulse
 
 Uses `BiomeParticlePattern.Tools`.
 
-## `LevelUpAnimator.cs` (enhanced)
+## `LevelUpAnimator.cs`
 
 Two entry points:
 
@@ -343,31 +370,21 @@ VisualElement panel = LevelUpAnimator.Build(host, fromVersion, toVersion, onComp
 
 Test hook: `LevelUpAnimator.SimulateCompletion()` — only compiled with `UNITY_INCLUDE_TESTS`.
 
-## USS Files Changed
-
-| File | What changed |
-|------|-------------|
-| `ArcadeAnim.uss` | Base animation classes (`arcade-fade-*`, `arcade-slide-*`, `arcade-pulse`, `arcade-glow`) |
-| `LevelUpAnim.uss` | Spark and XP-fill styles; idle signal styles |
-| `MCPHub.uss` | Hub header geometry styles |
-| `MCPStatus.uss` | Status ambient layer styles (scanline, grid, sonar) |
-| `SetupWizard.uss` | Wizard journey + skills installer styles |
-
 ## File Locations
 
 ```
 unity-plugin/Editor/
   ArcadeAnim.cs                    # Core primitives
   BiomeParticleBurst.cs            # BiomeParticleBurst + BiomeAmbientParticles + enum
-  ChatHeaderAnim.cs                # Chat connection header
+  ChatHeaderAnim.cs                # Chat Settings page connection header
   HubHeaderAnim.cs
   PermissionsHeaderAnim.cs
   SamplingHeaderAnim.cs
   StatusAmbientAnim.cs
   ToolsHeaderAnim.cs
-  EcosystemHeaderAnim.cs           # NEW — plugin/version header
-  Updates/LevelUpAnimator.cs       # Enhanced
-  Wizard/WizardAmbientAnim.cs      # NEW — WizardJourneyAnim + SkillsInstallAnim
+  EcosystemHeaderAnim.cs           # Plugin/version header
+  Updates/LevelUpAnimator.cs       # Level-up sequence
+  Wizard/WizardAmbientAnim.cs      # WizardJourneyAnim + SkillsInstallAnim
   ArcadeAnim.uss
   MCPHub.uss
   MCPStatus.uss

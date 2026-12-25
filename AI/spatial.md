@@ -27,13 +27,13 @@ Claude Code ←─stdio─→ Python MCP Server ←─TCP:9500─→ Unity Edito
 - `bounds_info` — detailed bounds/dimensions of object
 - `raycast` — cast ray from path/pos to target, returns hits sorted by distance
 - `spatial_map` — ASCII grid map of objects in XZ plane (cell_size in meters)
-- `objects_in_polygon` — objects whose XZ pivot is inside polygon; vertices='x1,z1;x2,z2;...' (semicolon-separated pairs, min 3, max 256)
+- `objects_in_polygon` — objects whose XZ pivot is inside a polygon
 
 ### Parameters
 
 **Core:**
 - `action` (required) — one of the seven actions above
-- `path` (required for most actions, optional for `objects_in_radius`) — object path or scene path
+- `path` — object path. Not needed for `objects_in_polygon` or for `objects_in_radius` with `center`; optional for `spatial_map` (omitted: only root objects are mapped)
 - `center` (optional) — world-position origin as `"x,y,z"`. For `objects_in_radius`, it is an alternative to `path` and wins when both are given
 
 **Action-specific:**
@@ -43,7 +43,11 @@ Claude Code ←─stdio─→ Python MCP Server ←─TCP:9500─→ Unity Edito
   clamped to 1-200)
 - `raycast`: `target` (destination path or parenthesized position), `layer_mask` (optional physics mask)
 - `spatial_map`: `cell_size` (grid cell size in meters)
-- `objects_in_polygon`: either `vertices` (semicolon-separated x,z pairs; min 3, max 256) or a stored `region_id`, plus optional `component` and `cap`
+- `objects_in_polygon`: see [`region-tool.md`](region-tool.md#spatial-query-contract)
+
+Defaults: `distance` 1 m, `radius` 5 m, `cell_size` 2 m. `raycast` lists at most 20
+hits. `spatial_map` is at most 40×40 with up to 26 labels. `objects_in_radius`
+excludes the origin object and its children.
 
 ### Output Format
 
@@ -61,28 +65,19 @@ The C# helpers return compact text rather than a common JSON envelope:
 
 - Python wrappers covered here: `server/src/unity_mcp/tools/spatial.py`
   (`spatial_query`, `region_clear`, and `navmesh_query`; the module also owns
-  other spatial diagnostics documented through their public schemas)
+  other spatial diagnostics listed under [Related Spatial Tools](#related-spatial-tools))
 - C# helpers: 
   - `unity-plugin/Editor/SpatialHelper.cs` (Physics.Raycast, bounds, grid, region_clear)
   - `unity-plugin/Editor/RegionTool/Polygon2D.cs` and `SceneRegionQuery.cs`
   - `unity-plugin/Editor/NavMeshHelper.cs` (NavMesh API wrapper)
-- C# registration: `unity-plugin/Editor/CommandRouter.Registration.cs`
+- C# registration: `unity-plugin/Editor/Generated/ToolBindings.g.cs` (`spatial_query`, `region_clear`); `navmesh` in `CommandRouter.Registration.cs`
 - Tests: see the source-backed list in [Tests](#tests)
 
 ## MCP Tool
 
 ### `spatial_query`
 
-**Parameters:**
-- `action` (required) — nearest | in_front_of | objects_in_radius | bounds_info | raycast | spatial_map | objects_in_polygon
-- `path` (required for most actions, optional for objects_in_radius)
-- `center` (optional) — `"x,y,z"` world position (used for objects_in_radius; overrides path when both given)
-- `vertices` or `region_id` — one is required for objects_in_polygon; vertices win when both are supplied
-- `region_id` identifies a snapshot stored by the Scene View Region Tool
-- `cap` (optional) — max results returned; defaults to 20 for
-  `objects_in_radius` and 50 for `objects_in_polygon`, with a hard maximum of
-  200 in both handlers
-- `target`, `distance`, `radius`, `component`, `cell_size`, `layer_mask` — action-specific
+Parameters are listed under [Parameters](#parameters).
 
 ```
 # Find closest Rigidbody
@@ -119,7 +114,7 @@ Delete (or preview) all objects whose XZ pivot is inside a polygon region.
 - `vertices` (required) — semicolon-separated x,z pairs: `"0,0;10,0;10,10;0,10"` (min 3, max 256)
 - `dry_run` (optional, default True) — True = list without deleting, False = delete immediately
 - `filter` (optional) — name substring pattern; only matching objects affected
-- `cap` (optional, default 50, max 200) — max objects processed
+- `cap` (optional, default 50, max 200) — max objects processed; applied before `filter`, so matches beyond the first `cap` objects in the polygon are not seen
 
 **Returns:**
 - Dry run: `"DRY: N objects would be deleted: [list paths]"`
@@ -235,6 +230,8 @@ navmesh_query(action="raycast", from_pos="5,0,0", to="5,0,10")
 
 **Edge Cases:**
 - No NavMesh in scene → `sample` returns `walkable: false`
+- AI module / AI Navigation not installed → `NavMesh unavailable: AI Navigation package not installed in this project.`
+- `set_settings` without a `NavMeshSurface` returns `err:no NavMeshSurface found…`
 - `area_mask=0` → auto-converted to -1 (all areas)
 - Large scenes → may timeout if NavMesh is complex
 
@@ -249,6 +246,13 @@ navmesh_query(action="raycast", from_pos="5,0,0", to="5,0,10")
 - Returns float coordinates with 4 significant digits (G4 format)
 - `area_mask` bitmask follows NavMesh.GetAreaCost() indexing
 
+## Related Spatial Tools
+
+`tools/spatial.py` also exposes `scan_scene`, `get_spatial_context`,
+`check_colliders`, `autofit_collider`, `validate_triggers` and
+`analyze_lod_culling`. Their parameters are in
+[`docs/tools-schema/index.md`](../docs/tools-schema/index.md).
+
 ## Tests
 
 - Python: `server/tests/tools/test_spatial_center.py`, `test_spatial_polygon.py`,
@@ -260,7 +264,7 @@ navmesh_query(action="raycast", from_pos="5,0,0", to="5,0,10")
 
 ### spatial_query
 - [ ] Security: Physics.Raycast safe, no eval, correct layer mask handling
-- [ ] Performance: radius queries use Physics.OverlapSphere (not O(n)), grid bounded
+- [ ] Performance: radius and nearest queries scan every active GameObject once; grid bounded to 40×40
 - [ ] Token efficiency: compact text format avoids repeated JSON structure
 - [ ] Edge cases: no objects found, invalid path/center handled
 
