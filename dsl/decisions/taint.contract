@@ -12,4 +12,3 @@ FACT taint.propEndsWithReference bool
 FACT taint.valueIsNull bool
 FACT taint.valueIsSpecial bool
 FACT taint.valueIsClean bool
-INPUT taintWarn taint.isSetProperty taint.propEndsWithReference taint.valueIsNull taint.valueIsSpecial taint.valueIsClean

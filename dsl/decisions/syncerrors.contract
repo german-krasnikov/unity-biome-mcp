@@ -17,4 +17,3 @@ FACT sync.hasErrors bool
 FACT sync.isWarnOnly bool
 FACT sync.diagnosticIssue bool
 FACT sync.hasStaleDlls bool
-INPUT syncErrors sync.state sync.hasCsErrors sync.hasErrors sync.isWarnOnly sync.diagnosticIssue sync.hasStaleDlls

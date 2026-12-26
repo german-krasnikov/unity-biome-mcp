@@ -23,4 +23,3 @@ FACT terminal.statusTotal number min=0 max=2000000000 integer
 FACT terminal.expectedCountValue number min=0 max=2000000000 integer
 FACT terminal.issuesValid bool
 FACT terminal.hasInfrastructureError bool
-INPUT terminalError terminal.lifecycleOk terminal.intentMatches terminal.healthNoProgress terminal.healthUnresponsive terminal.isTerminalFlag terminal.executionFinished terminal.cleanupComplete terminal.runStartedObserved terminal.manifestComplete terminal.runFinishedObserved terminal.buildCoherent terminal.outcomeValid terminal.utfGuidPresent terminal.utfXmlScopeValid terminal.hasExpected terminal.expectedCountCase terminal.filterHasMetachar terminal.statusCountsValid terminal.statusTotal terminal.expectedCountValue terminal.issuesValid terminal.hasInfrastructureError

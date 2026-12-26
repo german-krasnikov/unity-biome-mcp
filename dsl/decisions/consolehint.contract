@@ -8,4 +8,3 @@ MODULE consolehint_facts
 FACT con.hasNullRef bool
 FACT con.hasMissingComponent bool
 FACT con.hasFormatError bool
-INPUT consoleHint con.hasNullRef con.hasMissingComponent con.hasFormatError

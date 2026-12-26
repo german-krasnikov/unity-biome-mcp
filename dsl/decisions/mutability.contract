@@ -13,4 +13,3 @@ FACT args.fix enum=absent,off,on closed
 FACT args.reset enum=absent,off,on closed
 FACT args.abortOnFail enum=absent,off,on closed
 FACT args.clear enum=absent,off,on closed
-INPUT isMutating call.base call.cmd call.unknownIsWrite call.actionRead args.action args.hasEnable args.fix args.reset args.abortOnFail args.clear

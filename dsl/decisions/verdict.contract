@@ -33,8 +33,3 @@ FACT suite.anyError bool
 FACT suite.allNoVerdict bool
 FACT suite.outerFailed bool
 LINK policy.passes passes
-INPUT passes report.plane report.format report.blank ledger.teardownOk ledger.hasFailed ledger.failed ledger.steps ledger.stepsNotOk text.header text.passed text.total text.hasFail text.hasError text.hasConsoleErr text.hasBlocked text.hasTimeout text.hasAborted
-INPUT outcome report.plane report.format report.blank report.zeroOfZero ledger.readable ledger.teardownOk ledger.hasFailed ledger.failed ledger.steps ledger.stepsNotOk ledger.failedMatchesSteps text.header text.passed text.total text.hasFail text.hasError text.hasConsoleErr text.hasBlocked text.hasTimeout text.hasAborted
-INPUT fileState file.passed file.expected file.errorText
-INPUT suiteInner suite.anyFail suite.anyError suite.allNoVerdict
-INPUT suiteOuter suite.outerFailed

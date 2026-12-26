@@ -25,6 +25,3 @@ FACT hint.callsSinceEmit number min=-1000000000 max=1000000000 integer
 FACT adopt.isSuggested bool
 FACT adopt.isTrigger bool
 FACT adopt.ignoredBefore number min=0 max=1000 integer
-INPUT hintPattern call.cmd env.reflectOn win.getComponent8 win.sameTargetWrites6 win.findObjects4 win.screenshotsSinceWrite8 win.recompile6 win.getConsole6 win.sameTargetSetProperty3 open.inspectLoop open.batchWrites open.findThenRead open.screenshotSpam open.consolePoll open.redundantVerify
-INPUT hintGate hint.enabled hint.suppressed hint.callsSinceEmit
-INPUT hintAdoption adopt.isSuggested adopt.isTrigger adopt.ignoredBefore

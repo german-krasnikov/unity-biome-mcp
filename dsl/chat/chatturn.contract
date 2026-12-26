@@ -3,5 +3,3 @@ CONTRACT chatturn.feature
 COVERAGE declared-scope
 MODULE chat_facts
 FACT chatTurn.phase enum=idle,sending,receiving closed
-INPUT canSend chatTurn.phase
-INPUT active chatTurn.phase

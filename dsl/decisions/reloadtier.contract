@@ -12,4 +12,3 @@ FACT tier.guardWedged bool
 FACT tier.mainDead bool
 FACT tier.runnerActive bool
 FACT tier.consentGiven bool
-INPUT reloadRoute tier.guardWedged tier.mainDead tier.runnerActive tier.consentGiven

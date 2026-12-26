@@ -17,5 +17,3 @@ FACT scn.cmdIsStartPlaytest bool
 FACT scn.resultIsRunIdAck bool
 FACT scn.resultIsTerminal bool
 FACT scn.forceInvalidateFlag bool
-INPUT scenarioUncertainNext scn.cmdIsStartPlaytest scn.resultIsRunIdAck scn.resultIsTerminal
-INPUT sceneInvalidateGate scn.resultIsTerminal scn.forceInvalidateFlag

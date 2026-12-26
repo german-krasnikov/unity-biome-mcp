@@ -5,4 +5,3 @@ COVERAGE declared-scope
 MODULE starvation_facts
 FACT starv.windowFull bool
 FACT starv.allSame bool
-INPUT starvationWarn starv.windowFull starv.allSame

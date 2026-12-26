@@ -11,4 +11,3 @@ FACT reflect.noReflectFlag bool
 FACT reflect.cmdIsWrite bool
 FACT reflect.cmdIsSetProperty bool
 FACT reflect.hasPropAndValue bool
-INPUT reflectGate reflect.envOn reflect.resultDegraded reflect.noReflectFlag reflect.cmdIsWrite reflect.cmdIsSetProperty reflect.hasPropAndValue
