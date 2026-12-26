@@ -1,6 +1,7 @@
 // TDD: ConsoleCapture — comma-separated level filter fix.
 using System;
 using System.Threading;
+using System.Threading.Tasks;
 using NUnit.Framework;
 using UnityEngine;
 using UnityMCP.Editor;
@@ -535,6 +536,26 @@ namespace UnityMCP.Editor.Tests
             var result = ConsoleCapture.GetLogs(level: "Error");
             Assert.AreEqual(1, CountOf(result, "old error"), result);
             Assert.AreEqual(1, CountOf(result, "error of a task"), result);
+        }
+
+        [Test]
+        public void LogOfAnyThread_IsCapturedOnce()
+        {
+            Debug.LogWarning("warning of the main thread");
+            OnAnotherThread(() => Debug.LogWarning("warning of a task"));
+
+            var result = ConsoleCapture.GetLogs(level: "Warning");
+
+            Assert.AreEqual(1, CountOf(result, "warning of the main thread"), result);
+            Assert.AreEqual(1, CountOf(result, "warning of a task"), result);
+        }
+
+        [Test]
+        public void ProblemsOfManyThreads_AreAllCaptured()
+        {
+            Parallel.For(0, 200, i => ConsoleCapture.InjectForTest($"log {i}.", LogType.Log));
+
+            Assert.AreEqual("200", ConsoleCapture.GetLogs(level: "Log", keyword: "log ", countOnly: true));
         }
 
         [Test]

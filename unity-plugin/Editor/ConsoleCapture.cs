@@ -37,7 +37,8 @@ namespace UnityMCP.Editor
         static ConsoleCapture()
         {
             ConsoleProblemPersistence.MainThreadId = Thread.CurrentThread.ManagedThreadId;
-            Application.logMessageReceived += OnLogReceived;
+            // Unity raises this event for the logs of every thread, the main one included. logMessageReceived has only the main thread.
+            Application.logMessageReceivedThreaded += OnLogReceived;
             UnityEditor.AssemblyReloadEvents.beforeAssemblyReload += SaveProblems;
             // G10: hook Unity's built-in Console.Clear so our buffer stays in sync.
             HookUnityConsoleClear();
