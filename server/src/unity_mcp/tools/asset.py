@@ -1,4 +1,4 @@
-from ._common import bind
+from ._common import _guard_read_only, bind
 from ._source_patch_intent import get_cached_intent as _get_cached_intent
 
 # Wrappers the tool catalog (dsl/tools.biome) generates; server.py and the tests import them from here.
@@ -31,6 +31,7 @@ async def _write_text_with_capture(path: str, content: str) -> str:
     from ..changeset_file_capture import snapshot_file
     from ..changeset_store import get_store
 
+    _guard_read_only("asset")  # before the snapshot: _send would refuse only after it is stored
     store = get_store()
     coord = get_coordinator()
 
