@@ -3,10 +3,13 @@
 Each adapter translates ABC method calls → bridge.send('tool', args) → parse response.
 No imports from unity_mcp.tools — just the send callable.
 """
+import time
 from collections.abc import Callable, Coroutine
 from typing import Any
 
 from biome_editor.interfaces import (
+    CONSOLE_NO_ENTRIES,
+    CONSOLE_NO_ENTRIES_SINCE,
     IAnimationSystem,
     IAssetManager,
     IBatchSystem,
@@ -227,7 +230,7 @@ class UnityPropertyAdapter(IPropertySystem):
         self._send = send
 
     async def get_properties(self, node_path: str) -> dict:
-        r = await self._send("get_component", {"path": node_path})
+        r = await self._send("inspect", {"paths": node_path})
         return {"result": r}
 
     async def set_property(self, node_path: str, prop: str, value: Any) -> dict:
@@ -244,11 +247,19 @@ class UnityConsoleAdapter(IConsoleLog):
         return [{"raw": r}]
 
     async def mark(self) -> str:
-        return await self._send("mark_console", {})
+        # Unity stores no marks: a mark is the time it was made, in the format of the mark_console tool.
+        return f"mark:{time.time()}"
 
     async def get_since(self, mark_id: str) -> list[dict]:
-        r = await self._send("get_console_logs_since", {"mark_id": mark_id})
-        return [{"raw": r}]
+        try:
+            since = time.time() - float(mark_id.removeprefix("mark:").partition(":")[0])
+        except ValueError:
+            raise ValueError(f"not a console mark: {mark_id!r}") from None
+        if not since >= 0:
+            raise ValueError(f"console mark is not in the past: {mark_id!r}")
+        # Unity reads since=0 as "no limit" and would return the whole log.
+        r = await self._send("get_console_logs", {"since": max(since, 0.001)})
+        return [{"raw": CONSOLE_NO_ENTRIES_SINCE if r == CONSOLE_NO_ENTRIES else r}]
 
 
 class UnityViewportAdapter(IViewportCapture):
@@ -409,11 +420,11 @@ class UnityEditorOpsAdapter(IEditorOps):
         return [line.strip() for line in str(r).splitlines() if line.strip()]
 
     async def select_node(self, path: str) -> dict:
-        r = await self._send("set_selection", {"path": path})
+        r = await self._send("editor", {"action": "select", "path": path})
         return {"result": r}
 
     async def describe_class(self, class_name: str) -> dict:
-        r = await self._send("describe_class", {"class": class_name})
+        r = await self._send("get_schema", {"type": class_name})
         return {"result": r}
 
 

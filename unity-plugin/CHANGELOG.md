@@ -22,6 +22,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **`apply_scene_change` description:** it sends the client to `execute_batch` for other commands, not to `batch`, which is no longer a tool name.
 - **Read-only mode (`UNITY_MCP_READ_ONLY=1`):** `checkpoint_restore` no longer overwrites files, and a refused `use_skill` no longer updates the usage counter in the skill file. Both answer `READ_ONLY_BLOCKED`. A refused `asset(action="write_text")` no longer stores a snapshot of the file.
 - **Core adapter `describe(path)`:** it reads the object through `inspect`, which takes a scene path. It sent the path to `describe_node`, which takes an instance ID only, so every call failed.
+- **Core adapters for the console, the selection and properties:** five methods sent a command Unity does not register, or left out a required argument, so every call failed. `mark()` now returns a time mark, and `get_since(mark_id)` reads `get_console_logs` from that time. `select_node(path)` uses `editor` with `action=select`. `describe_class(class_name)` reads `get_schema`, which knows component classes only. `get_properties(node_path)` reads all components through `inspect`.
 
 ## [v3.0.3] — 2026-11-17
 

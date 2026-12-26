@@ -4,7 +4,7 @@ from typing import Any
 
 import pytest
 import toolmeta_reader
-from biome_editor.interfaces import ISceneGraph
+from biome_editor.interfaces import CONSOLE_NO_ENTRIES, CONSOLE_NO_ENTRIES_SINCE, ISceneGraph
 from biome_editor.reference_examples import check_reference_example
 
 from unity_mcp.adapters import core_adapters
@@ -294,15 +294,16 @@ class TestUnitySceneAdapter:
 class TestUnityPropertyAdapter:
     @pytest.fixture
     def send(self):
-        return FakeSend({"get_component": "Health: 100", "set_component_property": "ok"})
+        return FakeSend({"inspect": "--- /Player ---\nHealth: 100", "set_component_property": "ok"})
 
     @pytest.fixture
     def adapter(self, send):
         return UnityPropertyAdapter(send)
 
     async def test_get_properties(self, adapter, send):
-        await adapter.get_properties("/Player")
-        assert send.calls[-1] == ("get_component", {"path": "/Player"})
+        result = await adapter.get_properties("/Player")
+        assert send.calls == [("inspect", {"paths": "/Player"})]
+        assert result == {"result": "--- /Player ---\nHealth: 100"}
 
     async def test_set_property(self, adapter, send):
         await adapter.set_property("/Player", "health", 100)
@@ -315,7 +316,7 @@ class TestUnityPropertyAdapter:
 class TestUnityConsoleAdapter:
     @pytest.fixture
     def send(self):
-        return FakeSend({"get_console_logs": "log line 1\nlog line 2", "mark_console": "mark_123", "get_console_logs_since": "new entry"})
+        return FakeSend({"get_console_logs": "log line 1\nlog line 2"})
 
     @pytest.fixture
     def adapter(self, send):
@@ -326,14 +327,34 @@ class TestUnityConsoleAdapter:
         assert send.calls[-1] == ("get_console_logs", {"count": 10, "level": "error"})
         assert len(result) == 1
 
-    async def test_mark(self, adapter, send):
-        result = await adapter.mark()
-        assert send.calls[-1] == ("mark_console", {})
-        assert result == "mark_123"
+    async def test_get_since_asks_for_the_time_after_the_mark(self, adapter, send, monkeypatch):
+        now = 1000.0
+        monkeypatch.setattr(core_adapters.time, "time", lambda: now)
+        mark_id = await adapter.mark()
+        assert send.calls == []
+        now = 1002.5
+        assert await adapter.get_since(mark_id) == [{"raw": "log line 1\nlog line 2"}]
+        assert send.calls == [("get_console_logs", {"since": 2.5})]
 
-    async def test_get_since(self, adapter, send):
-        await adapter.get_since("mark_123")
-        assert send.calls[-1] == ("get_console_logs_since", {"mark_id": "mark_123"})
+    async def test_get_since_takes_the_mark_of_the_mark_console_tool(self, adapter, send, monkeypatch):
+        monkeypatch.setattr(core_adapters.time, "time", lambda: 1002.5)
+        await adapter.get_since("mark:1000.0:e3:before build")
+        assert send.calls == [("get_console_logs", {"since": 2.5})]
+
+    async def test_get_since_right_after_the_mark_still_limits_the_time(self, adapter, send, monkeypatch):
+        monkeypatch.setattr(core_adapters.time, "time", lambda: 1000.0)
+        await adapter.get_since("mark:1000.0")
+        assert send.calls[-1][1]["since"] > 0  # Unity reads since=0 as "no limit"
+
+    async def test_get_since_without_new_entries(self, adapter, send):
+        send._responses["get_console_logs"] = CONSOLE_NO_ENTRIES
+        assert await adapter.get_since(await adapter.mark()) == [{"raw": CONSOLE_NO_ENTRIES_SINCE}]
+
+    @pytest.mark.parametrize("mark_id", ["mark_123", "mark:", "", "mark:nan", "mark:99999999999.0"])
+    async def test_get_since_refuses_a_mark_it_cannot_use(self, adapter, send, mark_id):
+        with pytest.raises(ValueError, match="mark"):
+            await adapter.get_since(mark_id)
+        assert send.calls == []
 
 
 # --- IViewportCapture ---
@@ -521,7 +542,7 @@ class TestUnityProjectSettingsAdapter:
 class TestUnityEditorOpsAdapter:
     @pytest.fixture
     def send(self):
-        return FakeSend({"undo": "ok", "get_selection": "/Cube\n/Sphere", "set_selection": "ok", "describe_class": "MonoBehaviour"})
+        return FakeSend({"undo": "ok", "get_selection": "/Cube\n/Sphere", "editor": "selected:/Cube", "get_schema": "Schema: Rigidbody\n  m_Mass: Float"})
 
     @pytest.fixture
     def adapter(self, send):
@@ -537,12 +558,14 @@ class TestUnityEditorOpsAdapter:
         assert result == ["/Cube", "/Sphere"]
 
     async def test_select_node(self, adapter, send):
-        await adapter.select_node("/Cube")
-        assert send.calls[-1] == ("set_selection", {"path": "/Cube"})
+        result = await adapter.select_node("/Cube")
+        assert send.calls == [("editor", {"action": "select", "path": "/Cube"})]
+        assert result == {"result": "selected:/Cube"}
 
     async def test_describe_class(self, adapter, send):
-        await adapter.describe_class("Rigidbody")
-        assert send.calls[-1] == ("describe_class", {"class": "Rigidbody"})
+        result = await adapter.describe_class("Rigidbody")
+        assert send.calls == [("get_schema", {"type": "Rigidbody"})]
+        assert result == {"result": "Schema: Rigidbody\n  m_Mass: Float"}
 
 
 # --- ITransformSystem ---
@@ -667,16 +690,13 @@ async def test_post_change_checks_references_and_compile_state(case, errors):
 
 # --- Every adapter call against the contract Unity registers ---
 
-_SAMPLES = {str: "x", str | None: "x", int: 1, float: 1.0, Any: "x", list[float] | None: [1.0, 2.0, 3.0], list[dict]: [{}], list[Any] | None: ["x"]}
+_SAMPLES = {"mark_id": "mark:1.0", str: "x", str | None: "x", int: 1, float: 1.0, Any: "x", list[float] | None: [1.0, 2.0, 3.0], list[dict]: [{}], list[Any] | None: ["x"]}
+_NO_CALL = {"UnityConsoleAdapter.mark"}  # answered in Python: a mark is the time it was made
 _RESPONSES = {"validate_references": '{"missing_refs":0,"errors":0}', "screenshot": ""}
 
 # Calls Unity refuses or half-ignores today. Each needs a decision about its interface; a fixed one must leave this table.
 KNOWN_BROKEN_CALLS = {
     "UnityCompileAdapter.sync": "recompile: not sent [], not read ['timeout']",
-    "UnityConsoleAdapter.get_since": "get_console_logs_since: Unity has no such command",
-    "UnityConsoleAdapter.mark": "mark_console: Unity has no such command",
-    "UnityEditorOpsAdapter.describe_class": "describe_class: Unity has no such command",
-    "UnityEditorOpsAdapter.select_node": "set_selection: Unity has no such command",
     "UnityProjectSettingsAdapter.get_setting": "project_settings: not sent ['target'], not read ['key']",
     "UnityProjectSettingsAdapter.set_setting": "project_settings: not sent ['target'], not read ['key']",
     "UnitySceneAdapter.create_node": "create_node: not sent [], not read ['type']",
@@ -698,7 +718,7 @@ def _broken(command: str, args: dict) -> str | None:
 
 
 async def test_every_adapter_call_fits_the_command_unity_registers():
-    broken, called = {}, 0
+    broken, called, no_call = {}, 0, set()
     for adapter in vars(core_adapters).values():
         if not (inspect.isclass(adapter) and adapter.__module__ == core_adapters.__name__):
             continue
@@ -706,11 +726,13 @@ async def test_every_adapter_call_fits_the_command_unity_registers():
             send = FakeSend(_RESPONSES)
             params = list(inspect.signature(method).parameters.values())[1:]
             try:
-                await method(adapter(send), *(_SAMPLES[param.annotation] for param in params))
+                await method(adapter(send), *(_SAMPLES.get(param.name, _SAMPLES.get(param.annotation)) for param in params))
             except NotImplementedError:
                 continue
-            assert send.calls, f"{adapter.__name__}.{name} sends nothing"
+            if not send.calls:
+                no_call.add(f"{adapter.__name__}.{name}")
             called += len(send.calls)
             broken.update({f"{adapter.__name__}.{name}": why for call in send.calls if (why := _broken(*call))})
     assert called > 40
+    assert no_call == _NO_CALL
     assert broken == KNOWN_BROKEN_CALLS
