@@ -347,12 +347,12 @@ class TestUnityConsoleAdapter:
         assert send.calls == []
         now = 1002.5
         assert await adapter.get_since(mark_id) == [{"raw": "log line 1\nlog line 2"}]
-        assert send.calls == [("get_console_logs", {"since": 2.5})]
+        assert send.calls == [("get_console_logs", {"since": 3.0})]  # half a second more, for the way to Unity
 
     async def test_get_since_takes_the_mark_of_the_mark_console_tool(self, adapter, send, monkeypatch):
         monkeypatch.setattr(core_adapters.time, "time", lambda: 1002.5)
         await adapter.get_since("mark:1000.0:e3:before build")
-        assert send.calls == [("get_console_logs", {"since": 2.5})]
+        assert send.calls == [("get_console_logs", {"since": 3.0})]  # half a second more, for the way to Unity
 
     async def test_get_since_right_after_the_mark_still_limits_the_time(self, adapter, send, monkeypatch):
         monkeypatch.setattr(core_adapters.time, "time", lambda: 1000.0)
@@ -363,7 +363,7 @@ class TestUnityConsoleAdapter:
         send._responses["get_console_logs"] = CONSOLE_NO_ENTRIES
         assert await adapter.get_since(await adapter.mark()) == [{"raw": CONSOLE_NO_ENTRIES_SINCE}]
 
-    @pytest.mark.parametrize("mark_id", ["mark_123", "mark:", "", "mark:nan", "mark:99999999999.0"])
+    @pytest.mark.parametrize("mark_id", ["mark_123", "mark:", "", "mark:nan", "mark:-inf", "mark:99999999999.0"])
     async def test_get_since_refuses_a_mark_it_cannot_use(self, adapter, send, mark_id):
         with pytest.raises(ValueError, match="mark"):
             await adapter.get_since(mark_id)

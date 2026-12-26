@@ -37,6 +37,7 @@ from biome_editor.interfaces import (
 )
 from biome_editor.interfaces.verify import reference_report, verification_report
 
+from ..console_since import read_console_since
 from ..inference import PRIMITIVES
 
 type SendFn = Callable[[str, dict[str, Any]], Coroutine[Any, Any, str]]
@@ -262,14 +263,13 @@ class UnityConsoleAdapter(IConsoleLog):
 
     async def get_since(self, mark_id: str) -> list[dict]:
         try:
-            since = time.time() - float(mark_id.removeprefix("mark:").partition(":")[0])
+            mark = float(mark_id.removeprefix("mark:").partition(":")[0])
         except ValueError:
             raise ValueError(f"not a console mark: {mark_id!r}") from None
-        if not since >= 0:
+        if not 0 <= mark <= time.time():
             raise ValueError(f"console mark is not in the past: {mark_id!r}")
-        # Unity reads since=0 as "no limit" and would return the whole log.
-        r = await self._send("get_console_logs", {"since": max(since, 0.001)})
-        return [{"raw": CONSOLE_NO_ENTRIES_SINCE if r == CONSOLE_NO_ENTRIES else r}]
+        r = await read_console_since(mark, lambda since: self._send("get_console_logs", {"since": since}))
+        return [{"raw": CONSOLE_NO_ENTRIES_SINCE if r in ("", CONSOLE_NO_ENTRIES) else r}]
 
 
 class UnityViewportAdapter(IViewportCapture):

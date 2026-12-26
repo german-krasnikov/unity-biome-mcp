@@ -1,12 +1,17 @@
 """TDD: console.py — #10 mark_id parsing + keyword/count_only forwarding."""
+import time
 from unittest.mock import AsyncMock, MagicMock, patch
+
+_MARGIN = 0.5  # asked for in addition: the way to Unity takes time
 
 
 def _freeze_time(monkeypatch, now: float):
+    from unity_mcp import console_since
     from unity_mcp.tools import console
-    mock_time = MagicMock()
-    mock_time.time.return_value = now
+    mock_time = MagicMock(wraps=time)
+    mock_time.time.side_effect = lambda: now
     monkeypatch.setattr(console, "_time", mock_time)
+    monkeypatch.setattr(console_since, "time", mock_time)
 
 
 def _patch_get_console_send(monkeypatch, response="logs"):
@@ -30,7 +35,7 @@ async def test_mark_id_standard_format(monkeypatch):
 
     await console.get_console_logs_since("mark:1234.5")
     call_args = mock_send.call_args[0][1]
-    assert abs(call_args["since"] - (10000.0 - 1234.5)) < 0.01
+    assert abs(call_args["since"] - _MARGIN - (10000.0 - 1234.5)) < 0.01
 
 
 async def test_mark_id_with_label(monkeypatch):
@@ -41,7 +46,7 @@ async def test_mark_id_with_label(monkeypatch):
 
     await console.get_console_logs_since("mark:1234.5:my label")
     call_args = mock_send.call_args[0][1]
-    assert abs(call_args["since"] - (10000.0 - 1234.5)) < 0.01
+    assert abs(call_args["since"] - _MARGIN - (10000.0 - 1234.5)) < 0.01
 
 
 async def test_mark_id_with_colons_in_label(monkeypatch):
@@ -52,7 +57,7 @@ async def test_mark_id_with_colons_in_label(monkeypatch):
 
     await console.get_console_logs_since("mark:1234.5:label:with:colons")
     call_args = mock_send.call_args[0][1]
-    assert abs(call_args["since"] - (10000.0 - 1234.5)) < 0.01
+    assert abs(call_args["since"] - _MARGIN - (10000.0 - 1234.5)) < 0.01
 
 
 async def test_mark_id_bare_float(monkeypatch):
@@ -63,7 +68,7 @@ async def test_mark_id_bare_float(monkeypatch):
 
     await console.get_console_logs_since("9999.0")
     call_args = mock_send.call_args[0][1]
-    assert abs(call_args["since"] - 1.0) < 0.01
+    assert abs(call_args["since"] - _MARGIN - 1.0) < 0.01
 
 
 async def test_mark_id_invalid_returns_error(monkeypatch):
@@ -140,7 +145,7 @@ async def test_epoch_in_mark_does_not_break_timestamp_parse(monkeypatch):
 
     await console.get_console_logs_since("mark:9000.0:e3")
     call_args = mock_send.call_args[0][1]
-    assert abs(call_args["since"] - 1000.0) < 0.01
+    assert abs(call_args["since"] - _MARGIN - 1000.0) < 0.01
 
 
 async def test_epoch_with_label_does_not_break_parse(monkeypatch):
@@ -151,7 +156,7 @@ async def test_epoch_with_label_does_not_break_parse(monkeypatch):
 
     await console.get_console_logs_since("mark:9000.0:e3:my_label")
     call_args = mock_send.call_args[0][1]
-    assert abs(call_args["since"] - 1000.0) < 0.01
+    assert abs(call_args["since"] - _MARGIN - 1000.0) < 0.01
 
 
 # ── P-NEW-3: Overflow signal ───────────────────────────────────────────────────

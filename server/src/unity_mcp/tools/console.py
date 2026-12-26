@@ -1,7 +1,7 @@
 """Console logs + compilation error reporting (B2: split from scene.py)."""
-import contextlib
 import time as _time
 
+from ..console_since import read_console_since
 from ._common import bind
 
 # Wrappers the tool catalog (dsl/tools.biome) generates; server.py and the tests import them from here.
@@ -47,26 +47,13 @@ async def _get_console_logs_since_body(mark_id: str, level: str | None = None,
         ts = float(part)
     except (IndexError, ValueError):
         return "err: invalid mark_id"
-    since_s = _time.time() - ts
-    if since_s < 0:
+    if not ts >= 0:
+        return "err: invalid mark_id"
+    if ts > _time.time():
         return "err: mark_id timestamp in future"
-    raw = await get_console_logs(count=count, level=level, since=since_s,
-                            keyword=keyword, count_only=count_only)
-    overflow_count = 0
-    clean_lines = []
-    for line in raw.splitlines():
-        if line.startswith("#MCP_INTERNAL overflow:"):
-            with contextlib.suppress(IndexError, ValueError):
-                overflow_count = int(line.split(":", 1)[1])
-        elif not line.startswith("#MCP_INTERNAL "):
-            clean_lines.append(line)
-    result = "\n".join(clean_lines)
-    if overflow_count > 0:
-        warning = f"[WARN: ring overflow={overflow_count} — some error entries before this window may be lost]"
-        return f"{result}\n{warning}" if result else warning
-    if not result:
-        return "(no entries since mark)"
-    return result
+    result = await read_console_since(ts, lambda since: get_console_logs(
+        count=count, level=level, since=since, keyword=keyword, count_only=count_only))
+    return result or "(no entries since mark)"
 
 
 def register(mcp, send, args):
