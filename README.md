@@ -182,7 +182,7 @@ The [December 5, 2026 report](docs/quality/REPORT.md) shows no failures in the P
 The numbers below count registered tools and discovered tests. They do not mean that every test ran on this commit.
 
 <!-- README_STATS_START -->
-<img src="docs/assets/stats.svg" width="100%" alt="160 registered MCP tools. Test inventory: 17866 entries: 7427 regular Python, 511 Python stress, 658 live Python, and 9270 Unity source attributes. Unity count source: static source scan. Server package version: v3.0.3.">
+<img src="docs/assets/stats.svg" width="100%" alt="160 registered MCP tools. Test inventory: 17918 entries: 7462 regular Python, 511 Python stress, 658 live Python, and 9287 Unity source attributes. Unity count source: static source scan. Server package version: v3.0.3.">
 <!-- README_STATS_END -->
 
 </details>
