@@ -701,6 +701,19 @@ class TestConsoleNoiseFiltering:
         assert "console=clean" in result
         assert "verified=true" in result
 
+    async def test_an_empty_console_as_unity_words_it_lets_the_scene_be_saved(self, monkeypatch):
+        plan_id = self._insert_plan_with_mark()
+
+        async def quiet_send(cmd, args, **kw):
+            return {"editor": _EDIT_MODE_STATE, "execute_batch": "ok:1", "validate_references": "0 broken", "scene": "saved",
+                    "get_console_logs": "(no console entries)", "get_status": "dirty=False"}.get(cmd, "")
+        monkeypatch.setattr(tr, "_send", quiet_send)
+
+        result = await tr.apply_scene_change(plan_id, "create_node name=A")
+
+        assert "console=clean" in result
+        assert "saved=true" in result
+
     async def test_apply_detects_new_errors_via_since(self, monkeypatch):
         """New errors that appear after plan creation must block save."""
         plan_id = self._insert_plan_with_mark()

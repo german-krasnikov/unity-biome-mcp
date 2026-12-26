@@ -10,6 +10,7 @@ import time as _time
 
 from biome_editor.interfaces.verify import reference_report
 
+from ..console_since import is_empty_console, read_console_since
 from ._common import bind
 from .editor_state import is_play_mode as _is_play_mode
 from .editor_state import parse_editor_field as _parse_editor_field
@@ -247,12 +248,10 @@ async def _verify_scene(plan_id: str) -> tuple[str, str, bool]:
             return f"\nrefs=BROKEN ({broken} broken)", "", False
 
         plan = _plans[plan_id]
-        since = max(0.0, _time.time() - plan.get("created_at", _time.time()))
-        console_data = await _send("get_console_logs", {"level": "error,exception", "since": since})
-        console_lines = [ln for ln in console_data.splitlines() if ln.strip()]
-        if len(console_lines) == 1 and console_lines[0].strip().lower() == "no logs":
-            console_lines = []
-        errs = len(console_lines)
+        console_data = await read_console_since(
+            plan.get("created_at", _time.time()),
+            lambda since: _send("get_console_logs", {"level": "error,exception", "since": max(0.0, since)}))
+        errs = 0 if is_empty_console(console_data) else sum(1 for ln in console_data.splitlines() if ln.strip())
         console_status = f"\nconsole={'clean' if errs == 0 else f'{errs} errors'}"
         return "\nrefs=ok (0 broken)", console_status, errs == 0
     except Exception as e:

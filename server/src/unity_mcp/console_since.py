@@ -6,9 +6,15 @@ from collections.abc import Awaitable, Callable
 
 type ReadLast = Callable[[float], Awaitable[str]]
 
+# The words for "nothing there": of Unity (ExecGetConsole), of the get_console_logs_since tool, and of older plugins.
+_EMPTY = {"", "(no console entries)", "(no entries since mark)", "no logs"}
 _DAY = 86400
 _ENTRY = re.compile(r"\[\w+\] (\d\d):(\d\d):(\d\d\.\d{3}) ")
 _REPEATED = re.compile(r" \(x\d+\)")
+
+
+def is_empty_console(text: str) -> bool:
+    return text.strip().lower() in _EMPTY
 
 
 async def read_console_since(mark: float, read_last: ReadLast) -> str:

@@ -17,6 +17,7 @@ import re
 from fastmcp.exceptions import ToolError
 
 from ..adapters.core_adapters import UnityVerifyAdapter
+from ..console_since import is_empty_console
 from . import code_intel as _ci
 from . import console as _con
 from . import runtime as _rt
@@ -197,7 +198,7 @@ async def _gate_console(mark_id: str, skip: list[str]) -> tuple[str, str]:
         if result.startswith("err: overflow:"):
             return "", _fail("console_overflow", result, skip)
         filtered = _DROPPED_RE.sub("", result).strip()
-        if filtered and filtered != "no logs":
+        if not is_empty_console(filtered):
             return "", _fail("console_since", result, skip)
         return "console_clean", ""
     except Exception as e:

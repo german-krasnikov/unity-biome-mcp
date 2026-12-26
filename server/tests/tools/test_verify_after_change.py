@@ -401,6 +401,19 @@ async def test_verify_stops_on_first_failure():
 
 
 @pytest.mark.asyncio
+@pytest.mark.parametrize("answer", ["(no console entries)", "(no entries since mark)", "no logs"])
+async def test_verify_console_gate_passes_on_the_words_for_an_empty_console(answer):
+    """Unity answers an empty console in words, not with an empty string."""
+    with (
+        patch(_AWAIT_COMPILE, AsyncMock(return_value="compile clean (2s)")),
+        patch(_GET_ERRORS, AsyncMock(return_value="")),
+        patch(_GET_CONSOLE_SINCE, AsyncMock(return_value=answer)),
+    ):
+        result = await _v.verify_after_change(mark_id=MARK)
+    assert "console_clean" in result
+
+
+@pytest.mark.asyncio
 async def test_verify_console_gate_ignores_dropped_count_line():
     """Synthetic dropped-count line should not trigger console gate failure."""
     with (
