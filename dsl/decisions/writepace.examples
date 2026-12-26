@@ -9,4 +9,5 @@ EXAMPLES writePace
   two-writes | true | 2 -> none  # second write, still below threshold
   three-writes | true | 3 -> nudge  # test_consecutive_write_guard.py:43 3rd write triggers guard
   four-writes | true | 4 -> nudge  # 4th write still nudges
+  no-mutation-past-threshold | false | 3 -> none  # the nudge belongs to a write; the host resets the count on this call, the rule does not rely on it
 END

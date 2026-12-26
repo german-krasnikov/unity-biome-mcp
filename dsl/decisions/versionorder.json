@@ -12,6 +12,7 @@
     { "id": "v08-stable-over-rc-greater", "facts": { "verParsed": true, "verTriple": "greater", "verCandPre": false, "verCurPre": true }, "expected": true, "provenance": "characterized: a pre-release user sees a newer stable release (closes EVAL3_UNITY_MCP_UI.md F4: 1.51.0-rc.1 -> 1.52.0)" },
     { "id": "v09-release-over-its-rc", "facts": { "verParsed": true, "verTriple": "equal", "verCandPre": false, "verCurPre": true }, "expected": true, "provenance": "characterized: a pre-release user sees the release of their own line (1.52.0-rc.1 -> 1.52.0)" },
     { "id": "v10-rc-over-sibling-rc", "facts": { "verParsed": true, "verTriple": "equal", "verCandPre": true, "verCurPre": true }, "expected": false, "provenance": "characterized: a pre-release user does not see a sibling pre-release of the same triple" },
-    { "id": "v11-rc-user-past-triple", "facts": { "verParsed": true, "verTriple": "less", "verCandPre": false, "verCurPre": true }, "expected": false, "provenance": "characterized: a pre-release user already past this triple sees no banner for an older stable release" }
+    { "id": "v11-rc-user-past-triple", "facts": { "verParsed": true, "verTriple": "less", "verCandPre": false, "verCurPre": true }, "expected": false, "provenance": "characterized: a pre-release user already past this triple sees no banner for an older stable release" },
+    { "id": "v12-unparsed-greater", "facts": { "verParsed": false, "verTriple": "greater", "verCandPre": false, "verCurPre": false }, "expected": false, "provenance": "_update_check.py _is_newer: an unparsable local version reads as 0.0.0, so any release compares greater; still false, as v01" }
   ]
 }

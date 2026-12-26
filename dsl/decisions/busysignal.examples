@@ -14,4 +14,6 @@ EXAMPLES busySignal
   stale-not-busy | true | true | true | false | false | false | false | false -> notBusy  # test_compile_state.py:366 (P6)
   stale-busy-pid-alive-wedge | true | true | true | true | false | true | false | false -> notBusy  # test_compile_state.py:393 (G15)
   stale-busy-pid-alive-no-wedge | true | true | true | true | false | false | false | false -> busy  # test_compile_state.py:412 (G15)
+  fresh-state-not-busy-over-lock | true | true | false | false | false | false | false | true -> notBusy  # compile_state.py has_strong_busy_signal: the state file is authoritative, the lock file is only the fallback without one
+  no-state-process-dead-over-lock | true | false | false | false | true | false | false | true -> notBusy  # compile_state.py _gather_busy_facts: a dead process ends the ladder before the lock file it left behind
 END

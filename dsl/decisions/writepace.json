@@ -8,6 +8,7 @@
     { "id": "one-write", "facts": { "paceChangesSceneState": true, "paceConsecutiveWrites": 1 }, "expected": "none", "provenance": "test_consecutive_write_guard.py:34 first write, no nudge" },
     { "id": "two-writes", "facts": { "paceChangesSceneState": true, "paceConsecutiveWrites": 2 }, "expected": "none", "provenance": "second write, still below threshold" },
     { "id": "three-writes", "facts": { "paceChangesSceneState": true, "paceConsecutiveWrites": 3 }, "expected": "nudge", "provenance": "test_consecutive_write_guard.py:43 3rd write triggers guard" },
-    { "id": "four-writes", "facts": { "paceChangesSceneState": true, "paceConsecutiveWrites": 4 }, "expected": "nudge", "provenance": "4th write still nudges" }
+    { "id": "four-writes", "facts": { "paceChangesSceneState": true, "paceConsecutiveWrites": 4 }, "expected": "nudge", "provenance": "4th write still nudges" },
+    { "id": "no-mutation-past-threshold", "facts": { "paceChangesSceneState": false, "paceConsecutiveWrites": 3 }, "expected": "none", "provenance": "the nudge belongs to a write; the host resets the count on this call, the rule does not rely on it" }
   ]
 }

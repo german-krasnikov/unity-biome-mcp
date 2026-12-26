@@ -7,4 +7,7 @@ EXAMPLES mutationPace
   batch-readonly | true | false | true | false -> none  # batch with only reads
   write-not-at-checkpoint | true | false | false | false -> none  # 1st..9th write, no nudge
   write-at-checkpoint | true | false | false | true -> nudge  # every 10th write triggers nudge
+  read-at-checkpoint | false | false | false | true -> none  # a read after the 10th write: the count still stands at 10, the nudge was given with the write
+  neutral-write-at-checkpoint | true | true | false | true -> none  # same, a neutral write does not move the count
+  batch-readonly-at-checkpoint | true | false | true | true -> none  # same, a batch with only reads does not move the count
 END
