@@ -155,29 +155,26 @@ namespace UnityMCP.Editor
                 if (selected.Count == 0 && !MayHaveDropped(levelFilter, cutoff))
                     return string.Empty;
 
-                var sb = new StringBuilder();
-                // Single-pass: output each unique run once with a repeat count suffix
-                for (int di = 0; di < selected.Count; )
-                {
-                    var e = selected[di];
-                    int run = 1;
-                    while (di + run < selected.Count &&
-                           selected[di + run].Message == e.Message &&
-                           selected[di + run].Type == e.Type) run++;
-                    var fileLoc = ConsoleStackParser.ExtractFileLocation(e.StackTrace);
-                    string suffix = run > 1 ? $" (x{run})" : "";
-                    if (fileLoc != null)
-                        sb.AppendFormat("[{0}] {1:HH:mm:ss.fff} {2}{3} @ {4}\n", e.Type, e.Timestamp, e.Message, suffix, fileLoc);
-                    else
-                        sb.AppendFormat("[{0}] {1:HH:mm:ss.fff} {2}{3}\n", e.Type, e.Timestamp, e.Message, suffix);
-                    di += run;
-                }
-                var text = sb.ToString().TrimEnd('\n');
+                var text = Format(selected);
                 if (sinceSeconds > 0 && _droppedProblemCount > 0)
                     text += $"\n#MCP_INTERNAL overflow:{_droppedProblemCount}";
                 else if (sinceSeconds <= 0)
                     text = AppendDroppedSuffix(text);
                 return selected.Count == 0 ? text.TrimStart('\n') : text;
+            }
+        }
+
+        /// <summary>The last `count` problems since a moment, for a check that must not see older ones. "" only if none
+        /// happened: a problem that was lost since then is named.</summary>
+        public static string GetProblemsSince(DateTime since, int count)
+        {
+            lock (_lock)
+            {
+                var problems = BuildCombinedWithPersisted()
+                    .FindAll(e => e.Timestamp >= since && Array.IndexOf(ProblemTypes, e.Type) >= 0);
+                if (problems.Count > count) problems.RemoveRange(0, problems.Count - count);
+                var text = Format(problems);
+                return MayHaveDropped(null, since) ? AppendDroppedSuffix(text).TrimStart('\n') : text;
             }
         }
 
@@ -230,6 +227,28 @@ namespace UnityMCP.Editor
         }
 
         // --- helpers ---
+
+        private static string Format(List<LogEntry> selected)
+        {
+            var sb = new StringBuilder();
+            // Single-pass: output each unique run once with a repeat count suffix
+            for (int di = 0; di < selected.Count; )
+            {
+                var e = selected[di];
+                int run = 1;
+                while (di + run < selected.Count &&
+                       selected[di + run].Message == e.Message &&
+                       selected[di + run].Type == e.Type) run++;
+                var fileLoc = ConsoleStackParser.ExtractFileLocation(e.StackTrace);
+                string suffix = run > 1 ? $" (x{run})" : "";
+                if (fileLoc != null)
+                    sb.AppendFormat("[{0}] {1:HH:mm:ss.fff} {2}{3} @ {4}\n", e.Type, e.Timestamp, e.Message, suffix, fileLoc);
+                else
+                    sb.AppendFormat("[{0}] {1:HH:mm:ss.fff} {2}{3}\n", e.Type, e.Timestamp, e.Message, suffix);
+                di += run;
+            }
+            return sb.ToString().TrimEnd('\n');
+        }
 
         // Issue 27 (Step 4): explicit marker instead of silently dropping evicted problem entries.
         private static string AppendDroppedSuffix(string text) =>
