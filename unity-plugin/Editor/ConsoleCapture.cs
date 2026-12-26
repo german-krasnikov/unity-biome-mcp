@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Reflection;
 using System.Text;
 using UnityEngine;
@@ -26,6 +27,9 @@ namespace UnityMCP.Editor
         // (ConsoleRingBuffer.Write) or by ConsoleProblemPersistence's own FIFO cap (M9) —
         // surfaced as an explicit marker instead of silently losing them.
         private static int _droppedProblemCount = 0;
+
+        // The newest dropped problem of each type: tells whether an empty answer may hide one.
+        private static readonly Dictionary<LogType, DateTime> _newestDropped = new Dictionary<LogType, DateTime>();
 
         private static readonly object _lock = new object();
 
@@ -59,7 +63,7 @@ namespace UnityMCP.Editor
             {
                 ConsoleRingBuffer.Reset();
                 ConsoleProblemPersistence.Clear();
-                _droppedProblemCount = 0;
+                ResetDropped();
             }
         }
 
@@ -86,13 +90,13 @@ namespace UnityMCP.Editor
                 // M9: ConsoleProblemPersistence's own FIFO cap (20) can evict independently of
                 // the ring buffer below — track that eviction too, not just the ring's.
                 if (Array.IndexOf(ProblemTypes, type) >= 0)
-                    if (ConsoleProblemPersistence.Append(entry.Type, entry.Message, entry.Timestamp))
-                        _droppedProblemCount++;
+                    if (ConsoleProblemPersistence.Append(entry.Type, entry.Message, entry.Timestamp, out var unpersisted))
+                        CountDropped(unpersisted.Type, unpersisted.Timestamp);
 
                 // Issue 27 (Step 4): ring-buffer eviction of a problem-type entry counts too.
                 if (ConsoleRingBuffer.Write(entry, out var evicted) &&
                     Array.IndexOf(ProblemTypes, evicted.Type) >= 0)
-                    _droppedProblemCount++;
+                    CountDropped(evicted.Type, evicted.Timestamp);
             }
         }
 
@@ -107,14 +111,15 @@ namespace UnityMCP.Editor
         {
             lock (_lock)
             {
-                // Issue 27 (C2 fix): fallback entries now flow through the SAME level/keyword/
+                // Issue 27 (C2 fix): persisted entries flow through the SAME level/keyword/
                 // count filtering below as live entries — no more bypassing filters on reload.
-                var rawCombined = BuildCombinedWithFallback(DateTime.MinValue);
+                var rawCombined = BuildCombinedWithPersisted();
 
                 // S5: filter by time window before any other filtering
+                var cutoff = DateTime.MinValue;
                 if (sinceSeconds > 0)
                 {
-                    var cutoff = DateTime.Now.AddSeconds(-sinceSeconds);
+                    cutoff = DateTime.Now.AddSeconds(-sinceSeconds);
                     rawCombined = rawCombined.FindAll(e => e.Timestamp >= cutoff);
                 }
 
@@ -147,7 +152,7 @@ namespace UnityMCP.Editor
                 if (countOnly)
                     return AppendDroppedSuffix(selected.Count.ToString());
 
-                if (selected.Count == 0)
+                if (selected.Count == 0 && !MayHaveDropped(levelFilter, cutoff))
                     return string.Empty;
 
                 var sb = new StringBuilder();
@@ -167,14 +172,12 @@ namespace UnityMCP.Editor
                         sb.AppendFormat("[{0}] {1:HH:mm:ss.fff} {2}{3}\n", e.Type, e.Timestamp, e.Message, suffix);
                     di += run;
                 }
-                if (sinceSeconds > 0)
-                {
-                    var text = sb.ToString().TrimEnd('\n');
-                    return _droppedProblemCount > 0
-                        ? text + $"\n#MCP_INTERNAL overflow:{_droppedProblemCount}"
-                        : text;
-                }
-                return AppendDroppedSuffix(sb.ToString().TrimEnd('\n'));
+                var text = sb.ToString().TrimEnd('\n');
+                if (sinceSeconds > 0 && _droppedProblemCount > 0)
+                    text += $"\n#MCP_INTERNAL overflow:{_droppedProblemCount}";
+                else if (sinceSeconds <= 0)
+                    text = AppendDroppedSuffix(text);
+                return selected.Count == 0 ? text.TrimStart('\n') : text;
             }
         }
 
@@ -182,9 +185,9 @@ namespace UnityMCP.Editor
         {
             lock (_lock)
             {
-                // Issue 27 (C1 fix): fallback entries are filtered by `since` too — a reload no
+                // Issue 27 (C1 fix): persisted entries are filtered by `since` below too — a reload no
                 // longer resurrects every persisted problem regardless of when it happened.
-                var combined = BuildCombinedWithFallback(since);
+                var combined = BuildCombinedWithPersisted();
                 var sb = new StringBuilder();
                 int found = 0;
                 foreach (var e in combined)
@@ -217,13 +220,13 @@ namespace UnityMCP.Editor
             {
                 ConsoleRingBuffer.Reset();
                 ConsoleProblemPersistence.Clear();
-                _droppedProblemCount = 0;
+                ResetDropped();
             }
         }
 
         public static void ClearDroppedCount()
         {
-            lock (_lock) { _droppedProblemCount = 0; }
+            lock (_lock) { ResetDropped(); }
         }
 
         // --- helpers ---
@@ -232,19 +235,41 @@ namespace UnityMCP.Editor
         private static string AppendDroppedSuffix(string text) =>
             _droppedProblemCount > 0 ? text + $"\n[+{_droppedProblemCount} older problem entries dropped]" : text;
 
-        // Issue 27 (C1/C2 fix): when a domain reload wiped the in-memory ring buffer, reconstruct
-        // entries from ConsoleProblemPersistence instead of returning raw unfiltered text —
-        // callers get the SAME `since`/level/keyword filtering as the live path.
-        private static List<LogEntry> BuildCombinedWithFallback(DateTime since)
+        private static void CountDropped(LogType type, DateTime timestamp)
+        {
+            _droppedProblemCount++;
+            if (!_newestDropped.TryGetValue(type, out var newest) || timestamp > newest)
+                _newestDropped[type] = timestamp;
+        }
+
+        private static void ResetDropped()
+        {
+            _droppedProblemCount = 0;
+            _newestDropped.Clear();
+        }
+
+        // levels: null means every level, as in ConsoleRingBuffer.FilterByTypes.
+        private static bool MayHaveDropped(List<LogType> levels, DateTime since)
+        {
+            foreach (var dropped in _newestDropped)
+                if (dropped.Value >= since && (levels == null || levels.Contains(dropped.Key))) return true;
+            return false;
+        }
+
+        // Issue 27 (C1/C2 fix): the problems a domain reload wiped from the in-memory buffer, or newer
+        // logs pushed out of it, come from ConsoleProblemPersistence. They are LogEntry values, so
+        // callers get the SAME `since`/level/keyword filtering as for live entries.
+        private static List<LogEntry> BuildCombinedWithPersisted()
         {
             var combined = ConsoleRingBuffer.BuildCombined();
-            if (combined.Count > 0) return combined;
+            var missing = new List<LogEntry>();
+            foreach (var p in ConsoleProblemPersistence.GetAll())
+                if (!combined.Exists(e => e.Timestamp == p.Timestamp && e.Type == p.Type && e.Message == p.Message))
+                    missing.Add(new LogEntry { Message = p.Message, StackTrace = null, Type = p.Type, Timestamp = p.Timestamp });
+            if (missing.Count == 0) return combined;
 
-            var persisted = ConsoleProblemPersistence.GetSince(since);
-            var list = new List<LogEntry>(persisted.Count);
-            foreach (var p in persisted)
-                list.Add(new LogEntry { Message = p.Message, StackTrace = null, Type = p.Type, Timestamp = p.Timestamp });
-            return list;
+            missing.AddRange(combined);
+            return missing.OrderBy(e => e.Timestamp).ToList(); // a stable sort: equal times keep their order
         }
 
 #if UNITY_INCLUDE_TESTS
