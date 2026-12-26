@@ -505,11 +505,52 @@ def _batch_text(value: Any) -> str:
     return json.dumps(value)
 
 
+def _split_as_unity(text: str) -> list[str]:
+    """ValueParser.SplitArrayValues of the plugin: it knows brackets, but neither quotes nor escapes."""
+    text = text.strip()
+    if text in {"", "[]"}:
+        return []
+    if text.startswith("[") and text.endswith("]"):
+        text = text[1:-1].strip()
+    items, depth, start = [], 0, 0
+    for i, char in enumerate(text):
+        if char in "([":
+            depth += 1
+        elif char in ")]":
+            depth -= 1
+        elif char == "," and depth == 0:
+            items.append(text[start:i].strip())
+            start = i + 1
+    return [*items, text[start:].strip()]
+
+
+def _property_list(value: list | tuple) -> str:
+    """A list for a property, in a form that Unity splits into the same elements. ValueError if there is none."""
+    texts = []
+    for item in value:
+        if isinstance(item, (list, tuple)) and all(isinstance(x, (int, float)) for x in item):
+            texts.append(json.dumps(item))  # a vector
+        elif isinstance(item, (str, int, float, type(None))):
+            texts.append(item if isinstance(item, str) else normalize_value(item))
+        else:
+            raise ValueError(f"Unity cannot read a list with the element {item!r} as the value of a property")
+    flat = ",".join(texts)
+    # Unity replaces a whole value such as red by a color. In brackets it does not.
+    forms = [f"[{flat}]"] if len(value) == 1 and isinstance(value[0], str) else [flat, f"[{flat}]"]
+    for form in forms:
+        if _split_as_unity(form) == texts:
+            return form
+    raise ValueError("Unity cannot read this list as the value of a property: a text is empty, or it has a comma, a bracket without "
+                     f"its pair, or a space at an edge: {value!r}")
+
+
 def _batch_line(command: dict) -> str:
     """{"cmd": name, "args": {...}} as a line of the batch text. Every value is quoted, so spaces, quotes and line breaks stay in it."""
     cmd, args = command.get("cmd"), command.get("args") or {}
     if command.keys() - {"cmd", "args"} or not all(re.fullmatch(r"\w+", str(name or "")) for name in (cmd, *args)):
         raise ValueError(f"a batch command is {{'cmd': name, 'args': {{name: value}}}}, got {command!r}")
+    if cmd == "set_component_property" and isinstance(args.get("value"), (list, tuple)):
+        args = {**args, "value": _property_list(args["value"])}
     texts = {key: _batch_text(value).translate(_BATCH_ESCAPES) for key, value in args.items() if value is not None}
     return " ".join([cmd, *(f'{key}="{text}"' for key, text in texts.items())])
 
