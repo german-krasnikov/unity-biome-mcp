@@ -882,7 +882,7 @@ Convert NL intent to Unity Animator Controller setup via DSL. dry_run=True retur
 
 🟢 84/100 · Risk: 🔴 high
 
-Execute scene mutations with atomic apply, post-verify, and optional save. 1. Validate plan_id exists and not expired (TTL 600s) 2. Reject empty input and commands outside the Unity-Undo-safe scene allowlist 3. Execute an atomic, stop-on-error batch 4. On batch failure/rollback: stop without verification or save 5. If verify: require clean references and console before save 6. If save: save only after a successful batch and verification 7. Return applied, verified, and saved states separately Allowed commands: attach_uitk, auto_wire, autofit_collider, create_node, create_ui, delete_node, manage_component, rename_node, set_active, reparent_node, set_component_property, set_property_delta, set_rect, set_sibling_index, unwire_event, wire_event. Use batch for all other command types.
+Execute scene mutations with atomic apply, post-verify, and optional save. 1. Validate plan_id exists and not expired (TTL 600s) 2. Reject empty input and commands outside the Unity-Undo-safe scene allowlist 3. Execute an atomic, stop-on-error batch 4. On batch failure/rollback: stop without verification or save 5. If verify: require clean references and console before save 6. If save: save only after a successful batch and verification 7. Return applied, verified, and saved states separately Allowed commands: attach_uitk, auto_wire, autofit_collider, create_node, create_ui, delete_node, manage_component, rename_node, set_active, reparent_node, set_component_property, set_property_delta, set_rect, set_sibling_index, unwire_event, wire_event. Use execute_batch for all other command types.
 
 **Parameters:**
 
