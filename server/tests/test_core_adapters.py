@@ -1,5 +1,6 @@
 """TDD tests for core ABC adapters (17 adapters covering all applicable biome-editor-core ABCs)."""
 import inspect
+import re
 from typing import Any, get_type_hints
 
 import pytest
@@ -287,9 +288,9 @@ class TestUnitySceneAdapter:
         await adapter.create_node(node_type, "MyNode", "/Root")
         assert send.calls == [("create_node", {"name": "MyNode", "parent": "/Root", **sent})]
 
-    # The second answer is about UIElements.Image: get_schema takes the first type of a short name, create_node finds the component.
+    # The second answer has lines of the middleware before it.
     @pytest.mark.parametrize("node_type,schema", [
-        ("Light", "Schema: Light\n  m_Type: Enum"), ("Image", "Cannot instantiate: Image (not a Component)"),
+        ("Light", "Schema: Light\n  m_Type: Enum"), ("UnityEngine.UI.Image", "[WARN: x]\nSchema: Image\n  m_Color: Color"),
     ])
     async def test_create_node_with_a_component(self, adapter, send, node_type, schema):
         send._responses["get_schema"] = schema
@@ -299,14 +300,15 @@ class TestUnitySceneAdapter:
 
     @pytest.mark.parametrize("node_type,schema", [
         ("NoSuchType", "Type not found: NoSuchType"), ("Collider", "Cannot instantiate: Collider"),
+        ("Material", "Cannot instantiate: Material (not a Component)"), ("Schema:", "Type not found: Schema:"),
     ])
     async def test_create_node_refuses_an_unknown_type_before_it_creates(self, adapter, send, node_type, schema):
         send._responses["get_schema"] = schema
-        with pytest.raises(ValueError, match=schema):
+        with pytest.raises(ValueError, match=re.escape(schema)):
             await adapter.create_node(node_type, "MyNode", "/Root")
         assert send.calls == [("get_schema", {"type": node_type})]
 
-    @pytest.mark.parametrize("node_type", ["", " ", "Light,Rigidbody"])
+    @pytest.mark.parametrize("node_type", ["", " ", "Light,Rigidbody", "x\nSchema: y"])
     async def test_create_node_takes_one_type(self, adapter, send, node_type):
         with pytest.raises(ValueError, match="one type"):
             await adapter.create_node(node_type, "MyNode", "/Root")
@@ -743,6 +745,10 @@ class TestUnityBatchAdapter:
 
     @pytest.mark.parametrize("value,text", [
         ([1, 2.5, 3], "1,2.5,3"), (("a", True), "a,true"), ([], ""),  # as normalize_value of set_component_property writes them
+        (["/Big Cube", "b"], "/Big Cube,b"), (["1.5", "x"], "1.5,x"),
+        # The flat form would read them as other values, or as another number of values.
+        (["1", "0", "2"], '[\\"1\\", \\"0\\", \\"2\\"]'), (["Yes", "a"], '[\\"Yes\\", \\"a\\"]'), (["a,b", "c"], '[\\"a,b\\", \\"c\\"]'),
+        ([" a", "b"], '[\\" a\\", \\"b\\"]'), ([""], '[\\"\\"]'), ([1, None], "[1, null]"),
         ([{"a": 1}], '[{\\"a\\": 1}]'), ([[1, 2], [3, 4]], "[[1, 2], [3, 4]]"),  # a structure stays JSON
         ("\x01\b\f\x0b\u2028\x85", "\x01\b\f\x0b\u2028\x85"),  # Unity knows no escape for them and takes them as they are
         ("\r\n\t", "\\r\\n\\t"),

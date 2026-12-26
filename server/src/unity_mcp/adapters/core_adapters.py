@@ -224,13 +224,13 @@ class UnitySceneAdapter(ISceneGraph):
         if node_type in PRIMITIVES:
             args["primitive"] = node_type
         elif node_type != "GameObject":
-            if not node_type.strip() or "," in node_type:
+            if "," in node_type or len(node_type.split()) != 1:
                 raise ValueError(f"create_node takes one type, got {node_type!r}")
             # Unity creates the object before it looks for the component. An unknown name must not leave an empty object behind.
-            # "not a Component" is no refusal: get_schema takes the first type of a short name (UIElements.Image), create_node the component.
+            # A short name can mean another type first (Image: UIElements.Image, not a component); the full name is always clear.
             schema = str(await self._send("get_schema", {"type": node_type}))
-            if "Schema:" not in schema and "(not a Component)" not in schema:
-                raise ValueError(f"nothing created, use the short or the full name of a component: {schema}")
+            if not any(line.startswith("Schema:") for line in schema.splitlines()):  # the middleware may put its lines first
+                raise ValueError(f"nothing created, use the full name of a component: {schema}")
             args["components"] = node_type
         r = await self._send("create_node", args)
         return {"result": r}
@@ -489,10 +489,17 @@ class UnityTransformAdapter(ITransformSystem):
 _BATCH_ESCAPES = str.maketrans({"\\": "\\\\", '"': '\\"', "\n": "\\n", "\r": "\\r", "\t": "\\t"})
 
 
+def _is_plain_item(item: Any) -> bool:
+    """The item reads the same in the flat form a,b,c: a number, a bool, or a text without a comma that stands for itself."""
+    if isinstance(item, str):
+        return bool(item) and "," not in item and item == item.strip() == normalize_value(item)
+    return isinstance(item, (int, float))
+
+
 def _batch_text(value: Any) -> str:
     if isinstance(value, str):
         return value
-    if isinstance(value, (list, tuple)) and not any(isinstance(item, (dict, list, tuple)) for item in value):
+    if isinstance(value, (list, tuple)) and all(map(_is_plain_item, value)):
         return normalize_value(value)
     return json.dumps(value)
 
