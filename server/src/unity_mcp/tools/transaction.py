@@ -10,7 +10,7 @@ import time as _time
 
 from biome_editor.interfaces.verify import reference_report
 
-from ..console_since import is_empty_console, read_console_since
+from ..console_since import new_mark, read_problems_since
 from ._common import bind
 from .editor_state import is_play_mode as _is_play_mode
 from .editor_state import parse_editor_field as _parse_editor_field
@@ -202,7 +202,7 @@ async def _scene_change_plan_body(
     plan_id = _make_plan_id()
     _plans[plan_id] = {
         "goal": goal, "targets": targets,
-        "checkpoint": checkpoint, "created_at": _time.time(), "resolved": resolved,
+        "checkpoint": checkpoint, "created_at": new_mark(), "resolved": resolved,
     }
 
     return f"plan_id={plan_id}\ngoal={goal}\ncompile=clean\nconsole_errors=0{resolved_str}"
@@ -247,11 +247,8 @@ async def _verify_scene(plan_id: str) -> tuple[str, str, bool]:
         if broken:
             return f"\nrefs=BROKEN ({broken} broken)", "", False
 
-        plan = _plans[plan_id]
-        console_data = await read_console_since(
-            plan.get("created_at", _time.time()),
-            lambda since: _send("get_console_logs", {"level": "error,exception", "since": max(0.0, since)}))
-        errs = 0 if is_empty_console(console_data) else sum(1 for ln in console_data.splitlines() if ln.strip())
+        problems = await read_problems_since(_plans[plan_id]["created_at"], _send)
+        errs = sum(1 for ln in problems.splitlines() if ln.strip())
         console_status = f"\nconsole={'clean' if errs == 0 else f'{errs} errors'}"
         return "\nrefs=ok (0 broken)", console_status, errs == 0
     except Exception as e:

@@ -12,7 +12,7 @@ pytestmark = pytest.mark.usefixtures("native_change_observations")
 
 _AWAIT_COMPILE = "unity_mcp.tools.code_intel.await_compile"
 _GET_ERRORS = "unity_mcp.tools.console.get_compile_errors"
-_GET_CONSOLE_SINCE = "unity_mcp.tools.console.get_console_logs_since"
+_SEND = "unity_mcp.tools.verify._send"  # the only call of the gates here that is sent: get_console_logs
 _RUN_TESTS_WAIT = "unity_mcp.tools.testing.run_tests_wait"
 _RUN_SUITE = "unity_mcp.tools.runtime.run_playtest_suite"
 
@@ -57,7 +57,7 @@ async def test_verify_fails_fast_on_compile_error():
     with (
         patch(_AWAIT_COMPILE, AsyncMock(return_value="compile clean (1s)")),
         patch(_GET_ERRORS, AsyncMock(return_value="error CS0246: The type 'Foo' could not be found")),
-        patch(_GET_CONSOLE_SINCE, console_mock),
+        patch(_SEND, console_mock),
         patch(_RUN_SUITE, suite_mock),
     ):
         result = await _v.verify_after_change(mark_id=MARK, playtests="t.playtest")
@@ -69,12 +69,12 @@ async def test_verify_fails_fast_on_compile_error():
 
 
 async def test_verify_console_overflow_sentinel_causes_fail():
-    """get_console_logs_since returning 'err: overflow:…' → FAIL: console_overflow; tests skipped."""
+    """Unity answering 'err: overflow:…' → FAIL: console_overflow; tests skipped."""
     tests_mock = AsyncMock()
     with (
         patch(_AWAIT_COMPILE, AsyncMock(return_value="compile clean (1s)")),
         patch(_GET_ERRORS, AsyncMock(return_value="")),
-        patch(_GET_CONSOLE_SINCE, AsyncMock(
+        patch(_SEND, AsyncMock(
             return_value="err: overflow:7 buffer wrapped, 7 problem entries may be lost"
         )),
         patch(_RUN_TESTS_WAIT, tests_mock),

@@ -38,7 +38,7 @@ from biome_editor.interfaces import (
 )
 from biome_editor.interfaces.verify import reference_report, verification_report
 
-from ..console_since import read_console_since
+from ..console_since import new_mark, read_console_since
 from ..inference import PRIMITIVES
 from ..input_normalizer import normalize_value
 
@@ -275,7 +275,7 @@ class UnityConsoleAdapter(IConsoleLog):
 
     async def mark(self) -> str:
         # Unity stores no marks: a mark is the time it was made, in the format of the mark_console tool.
-        return f"mark:{time.time()}"
+        return f"mark:{new_mark()}"
 
     async def get_since(self, mark_id: str) -> list[dict]:
         try:
@@ -284,7 +284,7 @@ class UnityConsoleAdapter(IConsoleLog):
             raise ValueError(f"not a console mark: {mark_id!r}") from None
         if not 0 <= mark <= time.time():
             raise ValueError(f"console mark is not in the past: {mark_id!r}")
-        r = await read_console_since(mark, lambda since: self._send("get_console_logs", {"since": since}))
+        r = await read_console_since(mark, lambda since: self._send("get_console_logs", {"since": since, "_no_distill": True}))
         return [{"raw": CONSOLE_NO_ENTRIES_SINCE if r in ("", CONSOLE_NO_ENTRIES) else r}]
 
 

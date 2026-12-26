@@ -32,6 +32,7 @@ from unity_mcp.adapters.core_adapters import (
     UnityViewportAdapter,
 )
 from unity_mcp.inference import PRIMITIVES
+from unity_mcp.middleware_pipeline import _strip_flags
 from unity_mcp.tool_names import editor_payload
 from unity_mcp.tools.generated import catalog_tools
 from unity_mcp.tools.generated.catalog_actions import TOOL_ACTIONS
@@ -379,12 +380,12 @@ class TestUnityConsoleAdapter:
         assert send.calls == []
         now = 1002.5
         assert await adapter.get_since(mark_id) == [{"raw": "log line 1\nlog line 2"}]
-        assert send.calls == [("get_console_logs", {"since": 3.0})]  # half a second more, for the way to Unity
+        assert send.calls == [("get_console_logs", {"since": 3.0, "_no_distill": True})]  # half a second more, for the way to Unity
 
     async def test_get_since_takes_the_mark_of_the_mark_console_tool(self, adapter, send, monkeypatch):
         monkeypatch.setattr(core_adapters.time, "time", lambda: 1002.5)
         await adapter.get_since("mark:1000.0:e3:before build")
-        assert send.calls == [("get_console_logs", {"since": 3.0})]  # half a second more, for the way to Unity
+        assert send.calls == [("get_console_logs", {"since": 3.0, "_no_distill": True})]  # half a second more, for the way to Unity
 
     async def test_get_since_right_after_the_mark_still_limits_the_time(self, adapter, send, monkeypatch):
         monkeypatch.setattr(core_adapters.time, "time", lambda: 1000.0)
@@ -853,7 +854,7 @@ def _wrong_values(command: str, args: dict) -> list[str]:
 def _broken(command: str, args: dict) -> str | None:
     if wrong := _wrong_values(command, args):
         return f"{command}: value not allowed {wrong}"
-    wire, args = editor_payload(command, args)
+    wire, args = editor_payload(command, _strip_flags(args)[0])
     contract = toolmeta_reader.read_generated().get(wire)
     if contract is None:
         return f"{command}: Unity has no such command"

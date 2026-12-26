@@ -467,3 +467,15 @@ async def test_readonly_guard_runs_before_retry_cache(monkeypatch):
         f"check_retry must NOT be called when check_read_only blocks first; "
         f"check_retry was called with: {retry_calls}"
     )
+
+
+async def test_the_internal_flags_stay_in_the_server_without_middleware(monkeypatch):
+    """UNITY_MCP_HINTS=0 leaves no middleware. Unity refuses an argument it does not know."""
+    from unittest.mock import AsyncMock
+
+    from unity_mcp import server
+    raw = AsyncMock(return_value="ok")
+    monkeypatch.setattr(server, "_wrapped_send", None)
+    monkeypatch.setattr(server, "_send_raw", raw)
+    await server._send("get_console_logs", {"since": 1, "_no_distill": True})
+    raw.assert_awaited_once_with("get_console_logs", {"since": 1}, 0)

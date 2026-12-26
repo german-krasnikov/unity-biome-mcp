@@ -579,7 +579,7 @@ must treat the value as opaque and pass it back unchanged.
 3. `validate_references` — check visible active-scene roots through depth 3 and the first 100 elements per array. Pass `report_format="json"` to read compilation state, reference counts and gate outcomes.
 
 **Gates (optional):**
-4. `get_console_logs_since mark_id` — if `mark_id` provided (filters out synthetic dropped-count console lines)
+4. Console after `mark_id` — if `mark_id` provided. Any error, exception or assert fails it, and so does a doubt: a warning about lost entries, or an error from the half second before the mark
 5. `run_tests_wait mode filter` — if `run_tests_mode` provided
 6. `run_playtest_suite(pattern=playtests)` — if `playtests` provided
 

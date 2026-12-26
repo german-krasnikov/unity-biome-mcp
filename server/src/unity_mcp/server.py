@@ -171,6 +171,7 @@ from .errors import UnityUnavailableError
 from .lockfile import acquire_lock, cleanup_stale_locks, release_lock, write_lock_metadata
 from .mcp_server import UnityMCP
 from .middleware import Middleware, wrap_send
+from .middleware_pipeline import _strip_flags
 from .plugins import load_plugins
 from .server_filtering import (
     _strip_deferred_schemas,  # noqa: F401  # re-exported; tests import from unity_mcp.server
@@ -509,7 +510,7 @@ async def _send(cmd: str, args: dict, timeout: float = 0) -> str:
     try:
         if _wrapped_send is not None:
             return await _wrapped_send(cmd, args, timeout=timeout)
-        return await _send_raw(cmd, args, timeout)
+        return await _send_raw(cmd, _strip_flags(args)[0], timeout)
     finally:
         _in_flight_count -= 1
 

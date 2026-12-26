@@ -4,7 +4,7 @@ Additive gates — only enabled ones run:
   1. await_compile  (always)
   2. get_compile_errors  (always)
   3. validate_references on active scene roots (depth 3)
-  4. get_console_logs_since mark_id  (if mark_id provided)
+  4. no error, exception or assert after mark_id  (if mark_id provided)
   5. run_tests_wait mode filter  (if run_tests_mode provided)
   6. run_playtest_suite paths  (if playtests provided)
 
@@ -17,7 +17,7 @@ import re
 from fastmcp.exceptions import ToolError
 
 from ..adapters.core_adapters import UnityVerifyAdapter
-from ..console_since import is_empty_console
+from ..console_since import read_problems_since
 from . import code_intel as _ci
 from . import console as _con
 from . import runtime as _rt
@@ -25,7 +25,6 @@ from . import testing as _test
 from ._common import bind
 from .generated.catalog_tools import verify_after_change  # noqa: F401
 
-_DROPPED_RE = re.compile(r"\[\+\d+ older problem entries dropped\]")
 _ALWAYS_GATES = ("compile", "errors_clean", "references")
 _ALL_OPTIONAL = ("console", "tests", "playtests")
 _TOTAL_GATES = len(_ALWAYS_GATES) + len(_ALL_OPTIONAL)
@@ -194,12 +193,12 @@ async def _gate_errors(skip: list[str]) -> tuple[str, str]:
 
 async def _gate_console(mark_id: str, skip: list[str]) -> tuple[str, str]:
     try:
-        result = await _con.get_console_logs_since(mark_id, level="error,exception,assert")
-        if result.startswith("err: overflow:"):
-            return "", _fail("console_overflow", result, skip)
-        filtered = _DROPPED_RE.sub("", result).strip()
-        if not is_empty_console(filtered):
-            return "", _fail("console_since", result, skip)
+        mark = _con.mark_time(mark_id)
+        problems = "err: invalid mark_id" if mark is None else await read_problems_since(mark, _send)
+        if problems.startswith("err: overflow:"):
+            return "", _fail("console_overflow", problems, skip)
+        if problems:
+            return "", _fail("console_since", problems, skip)
         return "console_clean", ""
     except Exception as e:
         return "", _fail("console_since", str(e), skip)
