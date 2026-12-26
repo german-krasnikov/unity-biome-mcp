@@ -144,7 +144,6 @@ async def _get_scene_tree_body(depth: int = 2, root: str | None = None, filter: 
                         components: bool = False, compress: bool = False,
                         summary: bool = False, incremental: bool = False, full: bool = False,
                         scene: str | None = None) -> str:  # noqa: F811 -- param name must match the catalog ARG the generated wrapper calls by keyword
-    """Scene hierarchy as text tree. For finding specific object by name/type use search_scene. Max 3000 nodes. Use filter/depth to narrow. Set components=true to see component types. Set compress=true to group repeated slots/points/meshes. Set summary=true for compact root-only counts (60-100 tokens). Set incremental=true to get NO_CHANGE if scene unchanged since last call. full=True: bypass distillation. scene: filter to a single scene by name (multi-scene only)."""
     no_distill = {"_no_distill": True} if full else {}
     if summary:
         return await _send("get_scene_tree", _args(root=root, summary="true", scene=scene, **no_distill))
@@ -162,12 +161,6 @@ async def _get_scene_tree_body(depth: int = 2, root: str | None = None, filter: 
 
 async def _scene_body(action: str, path: str | None = None, scene: str | None = None,  # noqa: F811 -- param name must match the catalog ARG the generated wrapper calls by keyword
                 include_unsaved: bool = True) -> str:
-    """Scene management. action: new|open|save|discard|open_additive|close|set_active|list|save_copy.
-    path: required for open/open_additive/close/set_active/save_copy. For save,
-    omit it to save to the current path; an untitled scene requires a path.
-    scene: save/discard/save_copy target when multiple scenes loaded (identifies by name).
-    save_copy: writes current dirty state to path as backup; active scene reference unchanged.
-    include_unsaved: always True — save_copy always captures current in-memory state."""
     return await _send("scene", _args(action=action, path=path, scene=scene))
 
 
@@ -185,7 +178,6 @@ def _safe_baseline_name(name: str) -> str:
 
 
 async def _save_session_body() -> str:
-    """Save current scene state to .claude/session-context.json for cold-start recovery."""
     _guard_read_only("save_session")
     hierarchy = await _send("get_scene_tree", {"summary": "true"})
     path = _session_context_path()
@@ -199,7 +191,6 @@ async def _save_session_body() -> str:
 
 
 async def _load_session_body() -> str:
-    """Load previous session context beside the current hierarchy."""
     path = _session_context_path()
     async with _path_lock(path):
         if not os.path.exists(path):
@@ -217,7 +208,6 @@ async def _load_session_body() -> str:
 
 async def _screenshot_baseline_body(name: str = "default", width: int = 640, height: int = 480,
                                camera: str | None = None) -> str:
-    """Save screenshot as baseline for visual regression. name: file-safe identifier."""
     name = _safe_baseline_name(name)
     result = await _send("screenshot", _args(width=width, height=height, camera=camera))
     if "Data saved to:" not in result:
@@ -233,10 +223,6 @@ async def _screenshot_baseline_body(name: str = "default", width: int = 640, hei
 async def _screenshot_compare_body(name: str = "default", width: int = 640, height: int = 480,
                               camera: str | None = None, mode: str = "auto",
                               question: str | None = None) -> str:
-    """Compare current screenshot with saved baseline.
-    mode: auto (pixel->escalate), pixel (local), structural (general),
-          targeted (needs question=), ui_layout|animation|color|position|regression.
-    Model-assisted modes require configured sampling. Cached by image hashes."""
     from ..visual_diff import visual_diff
     name = _safe_baseline_name(name)
     baseline_path = os.path.join(os.getcwd(), ".claude", "baselines", f"{name}.png")

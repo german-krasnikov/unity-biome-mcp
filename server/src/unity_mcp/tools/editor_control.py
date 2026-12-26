@@ -22,9 +22,6 @@ _args = None
 
 async def _editor_body(action: str = "state", path: str | None = None,
                  paths: str | None = None, enable: bool | None = None) -> str:
-    """Editor state/control. action: state|play|pause|stop|select|project_path|mutation_mode.
-    select: path (single) or paths (comma-sep multi, e.g. "/Player,/Enemy,/NPC").
-    mutation_mode: omit enable to query current intent; enable=True/False to set it."""
     t = 15.0 if action in ("play", "stop", "pause") else 30.0
     result = await _send("editor", _args(
         action=action, path=path, paths=paths,

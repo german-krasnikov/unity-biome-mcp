@@ -103,10 +103,6 @@ def build_vfx_batch(target: str, data: dict) -> list[str]:
 
 
 async def _vfx_intent_body(target: str, intent: str, kind: str = "auto", dry_run: bool = False) -> str:
-    """Convert NL intent to Unity VFX setup. Presets bypass Haiku entirely.
-
-    kind: particle|auto (shader/material not yet implemented). dry_run=True skips execution.
-    """
     # Preset bypass
     preset = get_preset_config(intent.strip())
     if preset is not None:

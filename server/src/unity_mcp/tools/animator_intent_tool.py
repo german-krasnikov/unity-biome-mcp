@@ -94,10 +94,6 @@ def build_animator_batch(target: str, data: dict) -> list[str]:
 
 
 async def _animator_intent_body(target: str, intent: str, dry_run: bool = False) -> str:
-    """Convert NL intent to Unity Animator Controller setup via DSL.
-
-    dry_run=True returns the batch plan without executing it.
-    """
     from .intent_common import sanitize_intent
     prompt = _PROMPT_TEMPLATE.format(target=sanitize_intent(target), intent=sanitize_intent(intent))
     return await run_intent_pipeline(

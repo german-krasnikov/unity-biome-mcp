@@ -52,8 +52,6 @@ def _parse_domain_stamp(diag: str) -> str:
 
 
 async def _checkpoint_create_body(paths: str = "") -> str:
-    """Create a durable checkpoint before an agent turn.
-    paths: comma-separated file paths to snapshot. Empty = open dirty scenes."""
     from ..changeset_store import get_fingerprint
     from ..checkpoint import Checkpoint
     from ..checkpoint_manifest import scan_manifest
@@ -96,9 +94,6 @@ async def _checkpoint_create_body(paths: str = "") -> str:
 
 
 async def _checkpoint_restore_body(checkpoint_id: str, force: bool = False) -> str:
-    """Restore files to their pre-turn state.
-    Tries Unity Undo first when domain stamp matches; falls back to file restore.
-    MVP: after_refs always empty — no ChangeSet-based conflict detection yet."""
     from ..checkpoint_restore import restore_files
 
     cp_store = _get_cp_store()

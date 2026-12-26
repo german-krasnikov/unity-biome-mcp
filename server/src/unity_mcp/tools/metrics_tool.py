@@ -7,7 +7,6 @@ from .generated.catalog_tools import get_metrics, tools  # noqa: F401
 
 
 async def _get_metrics_body(format: str = "text", reset: bool = False) -> str:
-    """Returns telemetry snapshot. Clears counters when reset=True. No confirmation required. format: text|json."""
     if reset:
         _guard_read_only("get_metrics")
         snap = METRICS.snapshot_and_reset()

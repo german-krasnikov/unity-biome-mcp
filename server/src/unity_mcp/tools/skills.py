@@ -74,8 +74,6 @@ def _detect_kind(code: str) -> str:
 
 
 async def _save_skill_body(name: str, description: str, code: str) -> str:
-    """Save a learned skill (C# code or batch commands) for reuse across sessions.
-    name: skill identifier. description: what it does. code: C# or batch commands."""
     _guard_read_only("save_skill")
     name = _safe_name(name)
     path = os.path.join(_skills_dir(), f"{name}.json")
@@ -87,7 +85,6 @@ async def _save_skill_body(name: str, description: str, code: str) -> str:
 
 
 async def _use_skill_body(name: str, params: str | None = None) -> str:
-    """Execute a previously saved skill. params: comma-separated key=value for substitution."""
     name = _safe_name(name)
     path = os.path.join(_skills_dir(), f"{name}.json")
     if not os.path.exists(path):
@@ -110,7 +107,6 @@ async def _use_skill_body(name: str, params: str | None = None) -> str:
 
 
 async def _list_skills_body() -> str:
-    """List all saved skills with descriptions and usage counts."""
     if not os.path.exists(_skills_dir()):
         return "No skills saved yet. Use save_skill to create one."
     skills = []
@@ -123,9 +119,6 @@ async def _list_skills_body() -> str:
 
 
 async def _apply_template_body(name: str, params: str | None = None) -> str:
-    """Apply a scene template (.cs file from .claude/templates/).
-    params: comma-separated key=value pairs for ${key} replacement.
-    Example: apply_template('level_setup', 'player_pos=(0,0,0),count=3')"""
     name = _safe_name(name)
     template_dir = os.path.join(os.getcwd(), ".claude", "templates")
     path = os.path.join(template_dir, f"{name}.cs")
@@ -146,7 +139,6 @@ async def _apply_template_body(name: str, params: str | None = None) -> str:
 
 
 async def _save_template_body(name: str, code: str) -> str:
-    """Save C# code as a reusable scene template in .claude/templates/."""
     _guard_read_only("save_template")
     name = _safe_name(name)
     template_dir = os.path.join(os.getcwd(), ".claude", "templates")
@@ -156,7 +148,6 @@ async def _save_template_body(name: str, code: str) -> str:
 
 
 async def _list_templates_body() -> str:
-    """List available scene templates in .claude/templates/."""
     template_dir = os.path.join(os.getcwd(), ".claude", "templates")
     if not os.path.exists(template_dir):
         return "No templates. Use save_template to create one."

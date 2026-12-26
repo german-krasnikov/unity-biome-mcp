@@ -20,7 +20,6 @@ _mark_epoch: int = 0
 
 
 async def _get_compile_errors_body() -> str:
-    """Compilation errors with file:line:column. Not lost on Console.Clear(). Structured, typed."""
     from .. import editor_log
     csharp = await _send("get_compile_errors", {})
     try:
@@ -32,9 +31,6 @@ async def _get_compile_errors_body() -> str:
 
 
 async def _mark_console_body(label: str = "") -> str:
-    """Create a console watermark. Returns mark_id encoding current timestamp.
-    Pass to get_console_logs_since() to retrieve only logs after this point.
-    Pure Python — no TCP call."""
     global _mark_epoch
     _mark_epoch += 1
     ts = f"mark:{_time.time()}:e{_mark_epoch}"
@@ -45,12 +41,6 @@ async def _get_console_logs_since_body(mark_id: str, level: str | None = None,
                              count: int = 500,
                              keyword: str | None = None,
                              count_only: bool = False) -> str:
-    """Console entries after the watermark created by mark_console().
-    mark_id: string from mark_console() or bare float timestamp.
-    level: optional filter ('error,exception,assert').
-    keyword: case-insensitive substring filter.
-    count_only: return match count as string.
-    count: max entries to return (default 500)."""
     try:
         # Support "mark:ts[:label]" format and bare float
         part = mark_id.split(":")[1] if mark_id.startswith("mark:") else mark_id.split(":", 1)[0]

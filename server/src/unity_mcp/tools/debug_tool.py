@@ -63,14 +63,6 @@ def format_diagnostic(result: str, symptom: str, path: str) -> str:
 
 
 async def _debug_body(symptom: str = "", path: str = "", gather: str = "") -> str:
-    """AI-assisted scene debug: gather diagnostic context based on symptom (not compile/reload — use `diagnose` for that; not runtime state — use `debug_animator` or `debug_physics`).
-
-    symptom: Natural language description ("enemy doesn't move", "button not clickable")
-    path: Optional target object path ("/Enemy_01")
-    gather: Override comma-separated batch-safe tool names ("inspect,get_console_logs")
-
-    Returns structured diagnostic text for LLM analysis.
-    """
     if gather:
         tools = [t.strip() for t in gather.split(",")]
         components: list[str] = []

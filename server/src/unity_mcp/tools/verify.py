@@ -286,16 +286,6 @@ async def _verify_after_change_body(
     suite_timeout: float = 300.0,
     report_format: str = "text",
 ) -> str:
-    """Single verification gate after code/scene changes.
-    Gates are additive — only enabled ones run:
-    1. await_compile (always)
-    2. get_compile_errors (always)
-    3. validate_references on active scene roots (depth 3)
-    4. get_console_logs_since mark_id (if mark_id provided)
-    5. run_tests_wait mode filter (if run_tests_mode provided)
-    6. run_playtest_suite paths (if playtests provided)
-    Returns PASS only when ALL enabled gates pass.
-    Failure includes which gate failed and recommended next command."""
     optional_gates = [
         g for g, flag in [
             ("console", mark_id),

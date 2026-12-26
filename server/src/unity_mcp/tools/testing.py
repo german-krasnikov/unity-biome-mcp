@@ -139,18 +139,6 @@ async def _run_tests_body(
     group: str | None = None,
     tests: str | None = None,
 ) -> str:
-    """Dispatch Unity tests and return their durable identity immediately.
-
-    A successful response is
-    ``tests-started|request_id=...|run_id=...|utf_guid=...|state=dispatched``.
-    If transport fails after dispatch may have happened, the result is
-    ``START-UNKNOWN`` with the same request_id; resolve it instead of retrying
-    with a new identity.
-
-    assemblies/categories/tests: comma-separated selection lists narrowing
-    the run (assembly names, NUnit categories, fully-qualified test names).
-    group: a named test group to restrict the run to.
-    """
     caller_supplied_request = request_id is not None
     if caller_supplied_request and not _valid_identity(request_id):
         return (
@@ -258,13 +246,6 @@ async def _run_tests_wait_body(
     poll_interval: float = 5.0,
     request_id: str | None = None,
 ) -> str:
-    """Dispatch tests and wait for the exact run to become terminal. Dispatches test run. No confirmation required.
-
-    Transport failures and domain reloads do not erase the last snapshot. A
-    caller timeout is observational only: it returns ``TIMEOUT`` with request,
-    run and snapshot data and never marks the Unity run complete.
-    on_timeout: result starts with TIMEOUT|request_id=...|run_id=... — use run_id to resume polling via get_test_run without re-dispatching.
-    """
     stable_request_id = request_id or _new_request_id()
     started = await run_tests(mode, filter or None, request_id=stable_request_id)
 
@@ -450,7 +431,6 @@ async def _run_tests_wait_body(
 
 
 async def _resolve_test_request_body(request_id: str) -> str:
-    """Resolve a possibly lost start ACK without dispatching another test run."""
     return await _send("resolve_test_request", {"request_id": request_id})
 
 
@@ -502,19 +482,6 @@ async def _fetch_test_run_json(run_id: str, *, compact: bool = False) -> str:
 
 
 async def _get_test_run_body(run_id: str, compact: bool = False) -> str:
-    """Return the durable JSON snapshot for one exact test run.
-
-    Fails closed on terminal-invalid evidence: a snapshot claiming
-    ``state == "terminal"`` that doesn't pass ARC-1/ARC-3 validation (an
-    honest zero-match filter, a stalled/unresponsive terminal claim, a
-    corrupted count) comes back as
-    ``PROTOCOL-ERROR|run_id=...|reason=...|snapshot=...`` instead of the raw
-    snapshot -- closes the direct-poll path around ``run_tests_wait``'s own
-    validation.
-
-    compact=True trims leaf-detail arrays on a non-terminal snapshot (A27) --
-    use for a tight-cadence poll loop; a terminal snapshot is unaffected.
-    """
     result = await _fetch_test_run_json(run_id, compact=compact)
     try:
         data = json.loads(result)
@@ -534,12 +501,10 @@ async def _get_test_run_body(run_id: str, compact: bool = False) -> str:
 
 
 async def _list_test_runs_body(limit: int = 20) -> str:
-    """List recent durable test runs as JSON, newest first."""
     return await _send("list_test_runs", {"limit": max(1, min(int(limit), 100))})
 
 
 async def _get_test_results_body(run_id: str | None = None) -> str:
-    """Legacy result facade. Pass run_id to prevent reading a stale latest run."""
     args = {"run_id": run_id} if run_id else {}
     try:
         return await _send("get_test_results", args)
@@ -548,7 +513,6 @@ async def _get_test_results_body(run_id: str | None = None) -> str:
 
 
 async def _get_test_progress_body(run_id: str | None = None) -> str:
-    """Legacy progress facade. Pass run_id to correlate the response."""
     args = {"run_id": run_id} if run_id else {}
     try:
         return await _send("get_test_progress", args)

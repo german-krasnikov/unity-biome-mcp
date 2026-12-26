@@ -11,10 +11,6 @@ async def _brief_build_body(
     kinds: str = "console,compile_errors,hierarchy",
     budget: int = 2000,
 ) -> str:
-    """Use to get a snapshot of project state before starting work.
-    Returns compact text block with requested context within token budget.
-    kinds: comma-separated subset of: console, compile_errors, hierarchy, selection, profiler
-    budget: max token estimate (default 2000; 1 token ≈ 4 chars)"""
     if _send is None:
         return "[Project Brief]  hash=000000000000  tokens=0/0\n\n[Unity: disconnected]"
 

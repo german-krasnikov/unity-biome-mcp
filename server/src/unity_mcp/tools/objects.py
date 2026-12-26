@@ -37,10 +37,6 @@ _args = None
 
 async def _get_component_body(path: str, type: str = "", fields: str | None = None, full: bool = False, compress: bool = False,
                         component: str | None = None) -> str:
-    """Component properties as key-value. For MULTIPLE objects, use inspect(paths='a,b,c') instead — 1 call vs N.
-    fields: comma-separated field names to keep (e.g. 'mass,position') — projects the result to save tokens; shows requested fields even at default values. Aliases: position, rotation, scale, mass, enabled, active, name.
-    full=True: bypass distillation, return raw response. compress=True: strip default values before transfer.
-    component: alias for type= (backward-compat with set_component_property naming). type= wins when both provided."""
     effective_type = type or component or ""
     if not effective_type:
         return "error: type= or component= required"
@@ -60,9 +56,6 @@ async def _get_component_body(path: str, type: str = "", fields: str | None = No
 
 
 async def _inspect_body(paths: str | None = None, components: str | None = None, fields: str | None = None, full: bool = False, compress: bool = False, find_type: str | None = None) -> str:
-    """Get components for multiple objects at once. paths: comma-separated. components: comma-separated types (default: all).
-    find_type: component type to find — populates paths automatically (replaces explicit paths).
-    fields: comma-separated field names to keep across all objects — projects the result to save tokens. full=True: bypass distillation. compress=True: strip default values before transfer."""
     extra = {"_no_distill": True} if full else {}
     if fields:
         extra["_no_distill"] = True
@@ -78,11 +71,6 @@ async def _inspect_body(paths: str | None = None, components: str | None = None,
 async def _set_component_property_body(path: str | None = None, component: str = "", prop: str = "", value=None,
                        dry_run: bool = False, find_type: str | None = None,
                        ref_component_type: str | None = None) -> str:
-    """Set component property (Edit Mode, SerializedObject — for Play Mode use `invoke_method` or `execute_code`).
-    find_type: component type — bulk-sets prop on all matching objects without specifying paths.
-    For GO rename use rename_node(). ObjectReference: scene path (/Player), asset path (Assets/X.mat), sub-asset (Assets/X.fbx::ClipName), &ref (e.g. &1) or $hexId (legacy), #instanceID (legacy), or 'null'. dry_run=True shows what would change without applying.
-    ref_component_type: when value is a plain scene path and the field expects a specific Component type (e.g. 'BoxCollider'), appends '::TypeName' to the value so C# resolves the correct component. Ignored when value already contains '::'.
-    effects: mutates scene via SerializedObject, creates an undo entry. Verify with get_component after."""
     if value is not None:
         value = _normalize_value(value)
         if ref_component_type and "::" not in str(value):
@@ -95,7 +83,6 @@ async def _set_component_property_body(path: str | None = None, component: str =
 
 
 async def _describe_node_body(id: int, full: bool = False) -> str:
-    """Get ALL components with ALL values. Heavy. Use get_component for single component. full=True: bypass distillation."""
     args: dict = {"id": id}
     if full:
         args["_no_distill"] = True

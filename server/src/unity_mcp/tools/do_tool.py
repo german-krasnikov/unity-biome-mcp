@@ -24,11 +24,6 @@ async def _get_scene_brief() -> str:
 
 
 async def _do_body(intent: str, dry_run: bool = False) -> str:
-    """Convert natural language intent into Unity scene operations. Use when scene structure unknown or task is ambiguous. NOT for targeted mutations on known objects — use execute_batch directly.
-
-    Haiku generates a batch DSL plan, which is validated then executed.
-    dry_run=True returns the plan without executing it.
-    """
     intent = sanitize_intent(intent)
     scene_brief = await _get_scene_brief()
 

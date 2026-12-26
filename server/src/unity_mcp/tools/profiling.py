@@ -17,10 +17,6 @@ async def _profile_body(
     mode: str = "burst",
     threshold_ms: float = 33.3,
 ) -> str:
-    """Profile CPU/GPU/memory over time.
-    action: start|stop|status|analyze|compare|list_sessions
-    mode: burst (auto-stop after duration) | manual (explicit stop) | triggered (on spike)
-    focus: narrow analyze output to gc|rendering|physics|cpu"""
     return await _send("profile", _args(
         action=action,
         duration=str(duration) if action == "start" and mode != "manual" and mode != "triggered" else None,

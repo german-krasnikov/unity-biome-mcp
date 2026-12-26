@@ -25,13 +25,6 @@ async def _screenshot_body(width: int = 640, height: int = 480, camera: str | No
                      show_colliders: bool | None = None,
                      angle: str | None = None,
                      annotation_id: str | None = None) -> str:
-    """Capture screenshot (file path); describe= -> Haiku text (15-100x fewer tokens), raw=True forces path.
-    camera: scene_view|scene_view_frame|multi_view|single_view|overview|overview_game. angle (single_view): front|left|top|iso|ex,ey,ez.
-    zoom: higher=closer. angles: per-view Euler "ex,ey,ez|..." (_=skip). supersample 1-4. offset/fixed_size: framing.
-    highlight: paths[:#RRGGBB] for bbox. show_colliders: wireframes.
-    annotation_id: frame + highlight annotation by id (auto sets camera=annotation_frame).
-    warn:ScreenSpaceOverlay canvas not captured in Edit Mode (bypasses camera pipeline).
-    Workarounds: switch to ScreenSpace-Camera, use Play Mode, or camera=scene_view."""
     if annotation_id is not None:
         camera = "annotation_frame"
     result = await _send("screenshot", _args(width=width, height=height, camera=camera,

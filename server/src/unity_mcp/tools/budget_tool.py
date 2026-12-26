@@ -6,7 +6,6 @@ _tracker = None
 
 
 async def _budget_status_body() -> str:
-    """Returns Haiku cost: session/cap/day/skipped features. Text format."""
     if _tracker is None:
         return "budget tracking disabled (set UNITY_MCP_BUDGET=1)"
     return _tracker.status()

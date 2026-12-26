@@ -19,9 +19,6 @@ def _quote_if_spaces(v: str) -> str:
 
 
 async def _setup_objects_body(specs: str) -> str:
-    """Create+configure multiple objects in one call.
-    One per line: name [primitive=X] [parent=Y] [pos=(x,y,z)] [components=A,B]
-    Example: NPC1 primitive=Capsule pos=(1,0,0) components=Health"""
     lines = []
     full_paths = []
     for spec in specs.strip().splitlines():
@@ -70,9 +67,6 @@ async def _setup_objects_body(specs: str) -> str:
 
 
 async def _set_properties_body(path: str, props: str) -> str:
-    """Set multiple properties on ONE object. For multiple objects, use configure_objects instead.
-    Format: component.prop=value per line or semicolon-separated.
-    Example: Transform.m_LocalPosition=(1,0,0);Rigidbody.mass=5"""
     lines = []
     components: set[str] = set()
 
@@ -97,11 +91,6 @@ async def _set_properties_body(path: str, props: str) -> str:
 
 
 async def _configure_objects_body(config: str) -> str:
-    """Configure multiple objects at once.
-    Format: /Path component.prop=value [...] per line.
-    Example:
-    /NPC1 Transform.m_LocalPosition=(1,0,0) Health.maxHp=100
-    /NPC2 Transform.m_LocalPosition=(3,0,0)"""
     lines = []
     paths: set[str] = set()
 

@@ -57,7 +57,7 @@ commit (see [Actions](#actions)).
    and any `TAG`/`FLAG` it needs, and an `ACTION` line for each action if it dispatches on `action`. A wrapper that only forwards its arguments adds `FORWARD` — the catalog generates the whole wrapper,
    skip step 2. Anything with real logic adds `BODY <module>` (the Python module that implements it) instead.
 2. For `BODY`: write the handler as `async def _<name>_body(...)` in `server/src/unity_mcp/tools/<module>.py`, matching the catalog's
-   `ARG` lines in name and order.
+   `ARG` lines in name and order. Give it no docstring: the client sees the catalog's description, never the body's.
 3. `export BIOME_DSL_ROOT=<a biome-dsl checkout whose tool files equal the TOOLCHAIN commit, see Checks>` (Node 22 or newer), then
    `scripts/dsl.sh generate && scripts/dsl.sh check`.
 4. The new tool is not in `server/tests/golden/tool_surface.txt` yet: `python scripts/dsl_golden.py <name>` prints the lines to add there
