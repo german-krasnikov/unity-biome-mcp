@@ -31,9 +31,11 @@ from unity_mcp.adapters.core_adapters import (
     UnityVFXAdapter,
     UnityViewportAdapter,
 )
+from unity_mcp.inference import PRIMITIVES
 from unity_mcp.tool_names import editor_payload
 from unity_mcp.tools.generated import catalog_tools
 from unity_mcp.tools.generated.catalog_actions import TOOL_ACTIONS
+from unity_mcp.tools.generated.catalog_params import PARAM_DESCRIPTIONS
 
 
 def test_scene_adapter_inherits_shared_contract():
@@ -276,9 +278,15 @@ class TestUnitySceneAdapter:
         await adapter.find_nodes("Cube*")
         assert send.calls[-1] == ("find_nodes", {"pattern": "Cube*"})
 
-    async def test_create_node(self, adapter, send):
-        await adapter.create_node("Cube", "MyCube", "/Root")
-        assert send.calls[-1] == ("create_node", {"name": "MyCube", "type": "Cube", "parent": "/Root"})
+    @pytest.mark.parametrize("node_type,sent", [
+        ("Cube", {"primitive": "Cube"}), ("Light", {"components": "Light"}), ("GameObject", {}),
+    ])
+    async def test_create_node(self, adapter, send, node_type, sent):
+        await adapter.create_node(node_type, "MyNode", "/Root")
+        assert send.calls == [("create_node", {"name": "MyNode", "parent": "/Root", **sent})]
+
+    def test_primitives_are_those_of_the_catalog(self):
+        assert PARAM_DESCRIPTIONS["create_node"]["primitive"].endswith(": " + "|".join(PRIMITIVES))
 
     async def test_delete_node(self, adapter, send):
         await adapter.delete_node("/MyCube")
@@ -748,16 +756,25 @@ _SAMPLES = {"mark_id": "mark:1.0", str: "x", str | None: "x", int: 1, float: 1.0
 _NO_CALL = {"UnityConsoleAdapter.mark"}  # answered in Python: a mark is the time it was made
 _RESPONSES = {"validate_references": '{"missing_refs":0,"errors":0}', "screenshot": ""}
 
-# Calls Unity refuses or half-ignores today. Each needs a decision about its interface; a fixed one must leave this table.
+# Calls Unity refuses today. Each needs a decision about the interface of the core; a fixed one must leave this table.
 KNOWN_BROKEN_CALLS = {
+    # recompile answers at once ("ok" or "blocked|reason=..."). The wait for its cycle, reload/sync.py, ends in a verdict: clean, compile
+    # errors, blocked, wedged or unknown. sync() returns None and names TimeoutError only, so which verdict raises is not stated.
     "UnityCompileAdapter.sync": "recompile: not sent [], not read ['timeout']",
+    # Unity wants a target (tags, quality, player, ...) and, for set, a prop in it. The interface does not say how one key names both,
+    # and get answers with the whole target as text, never with one value.
     "UnityProjectSettingsAdapter.get_setting": "project_settings: not sent ['target'], not read ['key']",
     "UnityProjectSettingsAdapter.set_setting": "project_settings: not sent ['target'], not read ['key']",
-    "UnitySceneAdapter.create_node": "create_node: not sent [], not read ['type']",
+    # The interface does not say what a pattern is: a glob for Godot, a substring for Unreal. Unity's name is a literal substring, so
+    # "Cube*" sent as name would find nothing instead of failing.
     "UnitySceneAdapter.find_nodes": "find_nodes: not sent [], not read ['pattern']",
+    # A UnityEvent is a field of a component, and the interface names only the object and the signal.
     "UnitySignalAdapter.connect_signal": "wire_event: not sent ['component', 'path'], not read ['source']",
+    # The same, and unwire_event removes by index or clears the event: it cannot pick the listener by target and method.
     "UnitySignalAdapter.disconnect_signal": "unwire_event: not sent ['component', 'path'], not read ['method', 'source', 'target']",
+    # get_unity_events counts the listeners of every event under the path, without their target and method. list_events has them for one component.
     "UnitySignalAdapter.get_connections": "get_unity_events: not sent [], not read ['event']",
+    # list_events reads one event of one component. No command lists the events of an object that have no listener yet.
     "UnitySignalAdapter.list_signals": "list_events: not sent ['component', 'event'], not read []",
 }
 

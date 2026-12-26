@@ -37,6 +37,8 @@ from biome_editor.interfaces import (
 )
 from biome_editor.interfaces.verify import reference_report, verification_report
 
+from ..inference import PRIMITIVES
+
 type SendFn = Callable[[str, dict[str, Any]], Coroutine[Any, Any, str]]
 
 _TYPE_MAP: dict[str, MaterialPropertyType] = {
@@ -207,7 +209,13 @@ class UnitySceneAdapter(ISceneGraph):
         return [{"result": r}]
 
     async def create_node(self, node_type: str, name: str, parent_path: str) -> dict:
-        r = await self._send("create_node", {"name": name, "type": node_type, "parent": parent_path})
+        args = {"name": name, "parent": parent_path}
+        # A GameObject has no type of its own: it is made as a primitive or gets the named component.
+        if node_type in PRIMITIVES:
+            args["primitive"] = node_type
+        elif node_type != "GameObject":
+            args["components"] = node_type
+        r = await self._send("create_node", args)
         return {"result": r}
 
     async def delete_node(self, path: str) -> dict:

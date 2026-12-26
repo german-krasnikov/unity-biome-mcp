@@ -24,6 +24,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Core adapter `describe(path)`:** it reads the object through `inspect`, which takes a scene path. It sent the path to `describe_node`, which takes an instance ID only, so every call failed.
 - **Core adapters for the console, the selection and properties:** five methods sent a command Unity does not register, or left out a required argument, so every call failed. `mark()` now returns a time mark, and `get_since(mark_id)` reads `get_console_logs` from that time. `select_node(path)` uses `editor` with `action=select`. `describe_class(class_name)` reads `get_schema`, which knows component classes only. `get_properties(node_path)` reads all components through `inspect`.
 - **Core adapters `execute_batch` and `run_tests`:** every call failed. `execute_batch(commands)` now turns the list of `{"cmd", "args"}` into the batch text and asks for an atomic run, as the interface promises. `run_tests()` sends `EditMode` for the interface's default mode `editor`, and the `request_id` that Unity requires. Both answer with `{"result": ...}` like the other adapters.
+- **Core adapter `create_node(node_type, name, parent_path)`:** it sent an argument `type`, which Unity refuses. A primitive name such as `Cube` is now sent as `primitive`, a component name as `components`, and `GameObject` creates an empty object.
 
 ## [v3.0.3] — 2026-11-17
 
