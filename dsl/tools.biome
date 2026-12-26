@@ -147,7 +147,7 @@ PYTOOL apply_scene_change SCENE RW "Execute scene mutations with atomic apply, p
   DOC "Allowed commands: attach_uitk, auto_wire, autofit_collider, create_node,"
   DOC "create_ui, delete_node, manage_component, rename_node, set_active,"
   DOC "reparent_node, set_component_property, set_property_delta, set_rect, set_sibling_index,"
-  DOC "unwire_event, wire_event. Use batch for all other command types."
+  DOC "unwire_event, wire_event. Use execute_batch for all other command types."
   FLAG tier1
   TIMEOUT 120.0
   ARG plan_id str

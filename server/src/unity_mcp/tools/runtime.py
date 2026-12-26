@@ -66,9 +66,6 @@ _NO_RECEIPT_MSG = "run_playtest produced no terminal receipt"
 async def _wait_until_body(path: str, component: str, field: str, value: str,
                      timeout: float = 5.0, negate: bool = False,
                      abort_on_fail: bool = False) -> str:
-    """[Play Mode] Poll field until it matches value (or timeout).
-    Python timeout = Unity timeout + 5s buffer.
-    abort_on_fail=True: stops Play Mode on timeout."""
     return await _send("wait_until", _args(
         path=path, component=component, field=field, value=value,
         timeout=str(timeout),
@@ -78,9 +75,6 @@ async def _wait_until_body(path: str, component: str, field: str, value: str,
 
 
 async def _move_to_body(path: str, position: str, timeout: float = 15.0) -> str:
-    """[Play Mode] Move character to position and wait for arrival.
-    path: scene path to GO with movement component.
-    position: x,y,z (e.g. '5,0,-3'). Returns 'arrived' or 'blocked'."""
     return await _send("move_to", _args(
         path=path, position=position, timeout=str(timeout)),
         timeout=timeout + _TCP_POLL_BUFFER)
@@ -89,9 +83,6 @@ async def _move_to_body(path: str, position: str, timeout: float = 15.0) -> str:
 async def _test_step_body(path: str, position: str,
                     checks_before: str = "", checks_after: str = "",
                     wait_after: float = 0.5, timeout: float = 15.0) -> str:
-    """[Play Mode] Move character, snapshot state before/after, check console.
-    checks_before/after: comma-separated 'path|component|field' triplets.
-    Returns structured BEFORE/MOVE/AFTER/CONSOLE report."""
     return await _send("test_step", _args(
         path=path, position=position,
         checks_before=checks_before or None,
@@ -189,18 +180,6 @@ async def _run_playtest_body(script: str | None = None, timeout: float = _RUN_PL
                        before_hook: str | None = None,
                        after_hook: str | None = None,
                        format: str = "text") -> str:
-    """[Play Mode] Execute a playtest DSL script. Returns structured report (for NUnit tests, use `run_tests`).
-    Commands: MOVE TO x,y,z | WAIT n | WAIT_UNTIL query op value | ASSERT query op value |
-    ASSERT_CONSOLE_CLEAN [IGNORE "pat"] | SNAPSHOT queries | INVOKE path comp method args |
-    SET path comp field value | LOG msg | TIMESCALE n | ASSERT_CONSERVED SUM a+b OVER t |
-    ASSERT_CTA VISIBLE|CLICKABLE | VAL name query | TELEPORT path x,y,z |
-    ASSERT_BATCH...END | ASSERT_NEAR pathA pathB dist | INVARIANT query op value |
-    SIMULATE name [DURATION n] [TIMESCALE n] | MONITOR name | TRACE_FLOW FROM a TO b FIELD f |
-    CAPTURE label query | ASSERT_CAPTURED label INCREASED|DECREASED.
-    defs: inline VAL definitions prepended to script.
-    abort_on_fail=True: stop after the first failed step or automatic console failure; skip all remaining steps including teardown.
-    format="json": return the canonical step-ledger receipt instead of the legacy text report; skips compression/summarization.
-    Non-pass outcomes (fail/aborted/malformed/empty) raise ToolError with the full report text (both sync and async routes)."""
     if script and path:
         raise ValueError("script and path are mutually exclusive")
     if not script and not path:
@@ -618,27 +597,6 @@ async def _run_playtest_suite_body(
     suite_timeout: float = 300.0,
     tag: str | None = None,
 ) -> str:
-    """Run multiple .playtest files sequentially and return a compact matrix.
-    Side effects: auto_play/restart_between may enter or restart Play Mode;
-    stop_after exits Play Mode. No confirmation is requested.
-    pattern: glob pattern (e.g. 'Playtests/*.playtest'), comma-separated list,
-             or newline-separated list of project-relative paths.
-    suite_path: absolute path to a .suite file (lines = project-relative .playtest paths, # = comment).
-    Exactly one of pattern or suite_path must be provided.
-    stop_on_fail=True: abort suite after first failure.
-    stop_after=True: exit Play Mode when suite completes.
-    auto_play=True: enter Play Mode automatically if not already playing.
-    restart_between=True: stop+play between each file to reset runtime state;
-    with auto_play=True, also resets an already-running editor before file one.
-    suite_timeout: total suite wall-clock deadline in seconds (default 300s).
-    tag: only run files whose `# @tags` header (space-separated) includes this
-    tag; matches after pattern/suite_path resolution. A tag that matches zero
-    files fails closed (same shape as an empty pattern/suite match), it never
-    silently runs the unfiltered set.
-    Lifecycle commands must return successfully and reach their observed state.
-    A failed transition stops the suite and is reported as a failed row.
-    Empty matches return a failing SUITE: 0/0 report.
-    Output: SUITE: X/Y passed (Zs) terminal:true play_stopped:true/false + per-file lines."""
     if pattern and suite_path:
         raise ValueError("pattern and suite_path are mutually exclusive")
     if not pattern and not suite_path:
@@ -756,10 +714,6 @@ async def _lint_playtest_body(
     path: str | None = None,
     script: str | None = None,
 ) -> str:
-    """Static validation for playtest DSL. Read-only — no scene changes. Returns warnings list.
-    Checks: $alias resolution, deprecated ALIAS, unimplemented steps, missing ASSERT_CONSOLE_CLEAN.
-    path: project-relative path to .playtest file.
-    script: inline DSL (mutually exclusive with path)."""
     if path and script:
         raise ValueError("path and script are mutually exclusive")
     if not path and not script:
@@ -769,10 +723,6 @@ async def _lint_playtest_body(
 
 async def _lint_playtest_suite_body(pattern: str | None = None,
                               suite_path: str | None = None) -> str:
-    """Read-only preflight check across multiple .playtest files.
-    pattern: glob pattern (e.g. 'Playtests/*.playtest') or comma-separated list.
-    suite_path: absolute path to a .suite file (lines = project-relative .playtest paths, # = comment).
-    Returns: aggregated lint report, one block per file."""
     if suite_path:
         import pathlib as _pathlib
         file_list = [l.strip() for l in
@@ -801,11 +751,6 @@ async def _lint_playtest_suite_body(pattern: str | None = None,
 
 
 async def _lint_scene_refs_body(path: str | None = None, snippet: str | None = None) -> str:
-    """Read-only linter for scene references in DSL scripts or batch commands.
-    path: project-relative path to .playtest file.
-    snippet: inline DSL or batch commands to lint (mutually exclusive with path).
-    Checks: unresolved aliases, embedded aliases, missing objects, ambiguous names.
-    Returns: 'OK: no issues' or severity-tagged issues (ERROR/WARN) with file:line:token."""
     if path and snippet:
         raise ValueError("path and snippet are mutually exclusive")
     if not path and not snippet:

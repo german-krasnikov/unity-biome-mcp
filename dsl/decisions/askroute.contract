@@ -8,4 +8,3 @@ FACT ask.brokenRefs bool
 FACT ask.sceneHealth bool
 FACT ask.editorState bool
 FACT ask.compile bool
-INPUT askRoute ask.mutating ask.unityNoun ask.brokenRefs ask.sceneHealth ask.editorState ask.compile

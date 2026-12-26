@@ -6,6 +6,9 @@
     { "id": "neutral-write", "facts": { "mupaceIsWrite": true, "mupaceIsNeutral": true, "mupaceIsBatchReadonly": false, "mupaceAtCheckpoint": false }, "expected": "none", "provenance": "neutral write (VERIFICATION_NUDGE_NEUTRAL_WRITES)" },
     { "id": "batch-readonly", "facts": { "mupaceIsWrite": true, "mupaceIsNeutral": false, "mupaceIsBatchReadonly": true, "mupaceAtCheckpoint": false }, "expected": "none", "provenance": "batch with only reads" },
     { "id": "write-not-at-checkpoint", "facts": { "mupaceIsWrite": true, "mupaceIsNeutral": false, "mupaceIsBatchReadonly": false, "mupaceAtCheckpoint": false }, "expected": "none", "provenance": "1st..9th write, no nudge" },
-    { "id": "write-at-checkpoint", "facts": { "mupaceIsWrite": true, "mupaceIsNeutral": false, "mupaceIsBatchReadonly": false, "mupaceAtCheckpoint": true }, "expected": "nudge", "provenance": "every 10th write triggers nudge" }
+    { "id": "write-at-checkpoint", "facts": { "mupaceIsWrite": true, "mupaceIsNeutral": false, "mupaceIsBatchReadonly": false, "mupaceAtCheckpoint": true }, "expected": "nudge", "provenance": "every 10th write triggers nudge" },
+    { "id": "read-at-checkpoint", "facts": { "mupaceIsWrite": false, "mupaceIsNeutral": false, "mupaceIsBatchReadonly": false, "mupaceAtCheckpoint": true }, "expected": "none", "provenance": "a read after the 10th write: the count still stands at 10, the nudge was given with the write" },
+    { "id": "neutral-write-at-checkpoint", "facts": { "mupaceIsWrite": true, "mupaceIsNeutral": true, "mupaceIsBatchReadonly": false, "mupaceAtCheckpoint": true }, "expected": "none", "provenance": "same, a neutral write does not move the count" },
+    { "id": "batch-readonly-at-checkpoint", "facts": { "mupaceIsWrite": true, "mupaceIsNeutral": false, "mupaceIsBatchReadonly": true, "mupaceAtCheckpoint": true }, "expected": "none", "provenance": "same, a batch with only reads does not move the count" }
   ]
 }

@@ -12,7 +12,7 @@ import unity_mcp.tools.verify as _v
 # Patch targets (verify.py uses module references, not function references)
 _AWAIT_COMPILE = "unity_mcp.tools.code_intel.await_compile"
 _GET_ERRORS = "unity_mcp.tools.console.get_compile_errors"
-_GET_CONSOLE_SINCE = "unity_mcp.tools.console.get_console_logs_since"
+_SEND = "unity_mcp.tools.verify._send"  # the only call of the gates here that is sent: get_console_logs
 _RUN_TESTS_WAIT = "unity_mcp.tools.testing.run_tests_wait"
 _RUN_SUITE = "unity_mcp.tools.runtime.run_playtest_suite"
 
@@ -211,7 +211,7 @@ def _patch_all(compile_result="compile clean (5s)", errors="",
     return [
         patch(_AWAIT_COMPILE, AsyncMock(return_value=compile_result)),
         patch(_GET_ERRORS, AsyncMock(return_value=errors)),
-        patch(_GET_CONSOLE_SINCE, AsyncMock(return_value=console)),
+        patch(_SEND, AsyncMock(return_value=console)),
         patch(_RUN_TESTS_WAIT, AsyncMock(return_value=tests)),
         patch(_RUN_SUITE, AsyncMock(return_value=suite)),
     ]
@@ -222,7 +222,7 @@ async def test_verify_all_pass():
     with (
         patch(_AWAIT_COMPILE, AsyncMock(return_value="compile clean (5s)")),
         patch(_GET_ERRORS, AsyncMock(return_value="")),
-        patch(_GET_CONSOLE_SINCE, AsyncMock(return_value="")),
+        patch(_SEND, AsyncMock(return_value="")),
         patch(_RUN_TESTS_WAIT, AsyncMock(return_value=_run_snapshot())),
         patch(_RUN_SUITE, AsyncMock(return_value="SUITE: 3/3 passed (12s)")),
     ):
@@ -244,7 +244,7 @@ async def test_verify_all_pass_with_real_producer_suite_format():
     with (
         patch(_AWAIT_COMPILE, AsyncMock(return_value="compile clean (5s)")),
         patch(_GET_ERRORS, AsyncMock(return_value="")),
-        patch(_GET_CONSOLE_SINCE, AsyncMock(return_value="")),
+        patch(_SEND, AsyncMock(return_value="")),
         patch(_RUN_TESTS_WAIT, AsyncMock(return_value=_run_snapshot())),
         patch(_RUN_SUITE, AsyncMock(
             return_value="SUITE: 3/3 passed (12.3s) terminal:true play_stopped:true"
@@ -288,7 +288,7 @@ async def test_verify_console_errors_fail():
     with (
         patch(_AWAIT_COMPILE, AsyncMock(return_value="compile clean (2s)")),
         patch(_GET_ERRORS, AsyncMock(return_value="")),
-        patch(_GET_CONSOLE_SINCE, AsyncMock(return_value="[Error] NullReferenceException in Foo.cs")),
+        patch(_SEND, AsyncMock(return_value="[Error] NullReferenceException in Foo.cs")),
         patch(_RUN_TESTS_WAIT, AsyncMock()) as mock_tests,
     ):
         result = await _v.verify_after_change(mark_id=MARK, run_tests_mode="EditMode")
@@ -330,7 +330,7 @@ async def test_verify_skips_disabled_gates():
     with (
         patch(_AWAIT_COMPILE, AsyncMock(return_value="compile clean (2s)")),
         patch(_GET_ERRORS, AsyncMock(return_value="")),
-        patch(_GET_CONSOLE_SINCE, AsyncMock()) as mock_con,
+        patch(_SEND, AsyncMock()) as mock_con,
         patch(_RUN_TESTS_WAIT, AsyncMock()) as mock_tests,
         patch(_RUN_SUITE, AsyncMock()) as mock_suite,
     ):
@@ -359,7 +359,7 @@ async def test_verify_partial_optional_shows_remaining_skipped():
     with (
         patch(_AWAIT_COMPILE, AsyncMock(return_value="compile clean")),
         patch(_GET_ERRORS, AsyncMock(return_value="")),
-        patch(_GET_CONSOLE_SINCE, AsyncMock(return_value="")),
+        patch(_SEND, AsyncMock(return_value="")),
     ):
         result = await _v.verify_after_change(mark_id=MARK)
     assert "SKIPPED: tests, playtests" in result
@@ -372,7 +372,7 @@ async def test_verify_all_gates_no_skipped_suffix():
     with (
         patch(_AWAIT_COMPILE, AsyncMock(return_value="compile clean")),
         patch(_GET_ERRORS, AsyncMock(return_value="")),
-        patch(_GET_CONSOLE_SINCE, AsyncMock(return_value="")),
+        patch(_SEND, AsyncMock(return_value="")),
         patch(_RUN_TESTS_WAIT, AsyncMock(return_value=_run_snapshot())),
         patch(_RUN_SUITE, AsyncMock(return_value="SUITE: 3/3 passed (12s)")),
     ):
@@ -401,16 +401,29 @@ async def test_verify_stops_on_first_failure():
 
 
 @pytest.mark.asyncio
-async def test_verify_console_gate_ignores_dropped_count_line():
-    """Synthetic dropped-count line should not trigger console gate failure."""
+@pytest.mark.parametrize("answer", ["(no console entries)", "(no entries since mark)", "no logs"])
+async def test_verify_console_gate_passes_on_the_words_for_an_empty_console(answer):
+    """Unity answers an empty console in words, not with an empty string."""
     with (
         patch(_AWAIT_COMPILE, AsyncMock(return_value="compile clean (2s)")),
         patch(_GET_ERRORS, AsyncMock(return_value="")),
-        patch(_GET_CONSOLE_SINCE, AsyncMock(return_value="[+3 older problem entries dropped]")),
+        patch(_SEND, AsyncMock(return_value=answer)),
     ):
         result = await _v.verify_after_change(mark_id=MARK)
-    assert "PASS" in result
     assert "console_clean" in result
+
+
+@pytest.mark.asyncio
+async def test_verify_console_gate_fails_on_a_dropped_count_line():
+    """Unity lost problems: nobody knows whether one of them is new."""
+    with (
+        patch(_AWAIT_COMPILE, AsyncMock(return_value="compile clean (2s)")),
+        patch(_GET_ERRORS, AsyncMock(return_value="")),
+        patch(_SEND, AsyncMock(return_value="[+3 older problem entries dropped]")),
+    ):
+        result = await _v.verify_after_change(mark_id=MARK)
+    assert result.startswith("FAIL: console_since")
+    assert "[+3 older problem entries dropped]" in result
 
 
 @pytest.mark.asyncio
@@ -419,7 +432,7 @@ async def test_verify_console_gate_fails_on_real_error_with_dropped_line():
     with (
         patch(_AWAIT_COMPILE, AsyncMock(return_value="compile clean (2s)")),
         patch(_GET_ERRORS, AsyncMock(return_value="")),
-        patch(_GET_CONSOLE_SINCE, AsyncMock(
+        patch(_SEND, AsyncMock(
             return_value="[Error] NullReferenceException\n[+2 older problem entries dropped]"
         )),
     ):
@@ -497,11 +510,11 @@ async def test_verify_playtest_suite_exception_returns_fail():
 
 @pytest.mark.asyncio
 async def test_verify_fails_on_overflow():
-    """get_console_logs_since returning 'err: overflow:5 …' → FAIL: console_overflow."""
+    """Unity answering 'err: overflow:5 …' → FAIL: console_overflow."""
     with (
         patch(_AWAIT_COMPILE, AsyncMock(return_value="compile clean (2s)")),
         patch(_GET_ERRORS, AsyncMock(return_value="")),
-        patch(_GET_CONSOLE_SINCE, AsyncMock(return_value="err: overflow:5 buffer wrapped, 5 problem entries may be lost")),
+        patch(_SEND, AsyncMock(return_value="err: overflow:5 buffer wrapped, 5 problem entries may be lost")),
         patch(_RUN_TESTS_WAIT, AsyncMock()) as mock_tests,
     ):
         result = await _v.verify_after_change(mark_id=MARK, run_tests_mode="EditMode")
@@ -516,7 +529,7 @@ async def test_verify_overflow_skips_remaining_gates():
     with (
         patch(_AWAIT_COMPILE, AsyncMock(return_value="compile clean (2s)")),
         patch(_GET_ERRORS, AsyncMock(return_value="")),
-        patch(_GET_CONSOLE_SINCE, AsyncMock(return_value="err: overflow:3 buffer wrapped, 3 problem entries may be lost")),
+        patch(_SEND, AsyncMock(return_value="err: overflow:3 buffer wrapped, 3 problem entries may be lost")),
         patch(_RUN_TESTS_WAIT, AsyncMock()) as mock_tests,
     ):
         result = await _v.verify_after_change(mark_id=MARK, run_tests_mode="EditMode")
@@ -543,7 +556,7 @@ async def test_pass_includes_gate_fraction_all_gates():
     with (
         patch(_AWAIT_COMPILE, AsyncMock(return_value="compile clean (1s)")),
         patch(_GET_ERRORS, AsyncMock(return_value="")),
-        patch(_GET_CONSOLE_SINCE, AsyncMock(return_value="")),
+        patch(_SEND, AsyncMock(return_value="")),
         patch(_RUN_TESTS_WAIT, AsyncMock(return_value=_run_snapshot())),
         patch(_RUN_SUITE, AsyncMock(return_value="SUITE: 3/3 passed (12s)")),
     ):

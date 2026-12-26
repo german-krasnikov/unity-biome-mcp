@@ -40,7 +40,7 @@ def is_retired_name(name: str) -> bool:
 
 def _wire_batch(commands: str) -> str:
     lines = []
-    for line in commands.splitlines(keepends=True):
+    for line in commands.split("\n"):  # as BatchHelper.ParseLines: splitlines would also cut inside a value, at U+2028
         stripped = line.lstrip()
         if stripped and not stripped.startswith("#"):
             cmd = stripped.split(maxsplit=1)[0]
@@ -48,7 +48,7 @@ def _wire_batch(commands: str) -> str:
             start = len(line) - len(stripped)
             line = line[:start] + wire + stripped[len(cmd):]
         lines.append(line)
-    return "".join(lines)
+    return "\n".join(lines)
 
 
 def editor_payload(command: str, args: dict) -> tuple[str, dict]:

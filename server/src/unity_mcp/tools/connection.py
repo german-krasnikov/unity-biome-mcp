@@ -13,7 +13,6 @@ _push_catalog = None
 
 
 async def _list_connections_body() -> str:
-    """List Unity connection status."""
     s = _get_slot() if _get_slot else None
     if s is None:
         return "No slot initialized"

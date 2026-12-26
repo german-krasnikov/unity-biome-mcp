@@ -12,5 +12,3 @@ FACT retry.retrySafe bool
 FACT retry.reloadActive bool
 FACT retry.probeBusy bool
 FACT retry.processDead bool
-INPUT retryGate retry.errorKind retry.attempt retry.maxRetries retry.deadlinePassed retry.deliverySent retry.retrySafe retry.reloadActive
-INPUT retryReason retry.errorKind retry.attempt retry.probeBusy retry.processDead

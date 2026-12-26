@@ -10,4 +10,3 @@ FACT dedup.isWrite bool
 FACT dedup.isScreenshot bool
 FACT dedup.withinTtl bool
 FACT dedup.sameGeneration bool
-INPUT writeDedupWarn dedup.isWrite dedup.isScreenshot dedup.withinTtl dedup.sameGeneration

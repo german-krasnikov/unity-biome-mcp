@@ -27,8 +27,6 @@ _STILL_BUSY_STATES = frozenset({"compiling", "reloading"})
 
 
 async def _compile_preflight_body(file_path: str, new_content: str) -> str:
-    """Validate C# WITHOUT writing/recompiling (Roslyn). Use before writing .cs — catches typos in ~200ms vs 30s recompile.
-    file_path: Assets-relative. new_content: full file. Returns OK preflight (ms) / ERR preflight + diagnostics / [ROSLYN UNAVAILABLE]."""
     from fastmcp.exceptions import ToolError
     if not file_path or not file_path.strip():
         raise ToolError("compile_preflight: file_path is required (Assets-relative path)")
@@ -132,10 +130,6 @@ async def _await_compile_generation(timeout: float, expected_generation: int) ->
 
 
 async def _await_compile_body(timeout: float = 60.0, expected_generation: int | None = None) -> str:
-    """Block until Unity finishes compiling + reloading, then return compile errors.
-    Use after writing .cs files instead of sleep. Returns errors or 'compile clean (Xs)'.
-    Handles domain reload disconnects transparently. timeout=0 → immediate check, no loop.
-    Epoch-aware via sync_status when available (+10 from MAJOR-1); falls back to compile_status."""
     from .. import editor_log
 
     if expected_generation is not None:

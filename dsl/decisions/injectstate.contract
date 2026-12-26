@@ -14,4 +14,3 @@ FACT state.cmdIsBatch bool
 FACT state.batchReadonly bool
 FACT state.dueByCount bool
 FACT state.gapOk bool
-INPUT injectState state.autoStateOff state.cmdIsScreenshot state.cmdIsPlaytestScenario state.cmdPresent state.cmdIsWrite state.cmdIsBatch state.batchReadonly state.dueByCount state.gapOk

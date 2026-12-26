@@ -20,18 +20,6 @@ async def _inspect_uitk_body(
     show_unity_private: bool | None = None,
     show_style: bool | None = None,
 ) -> str:
-    """Inspect the VisualElement tree of a UIDocument or PanelRenderer panel
-    (UI Toolkit only — use `get_component` for UIDocument component fields,
-    use `get_scene_tree` for the scene GameObject tree,
-    use `create_ui` for uGUI Canvas elements).
-    Returns compact text tree with ~N refids; pass ~N to uitk_element as selector.
-    path: scene path to UIDocument or PanelRenderer GameObject (e.g. /HUD), or 'scene' to list all.
-    depth: max traversal depth (default 4; use selector to focus a subtree).
-    selector: start tree from first matching element (name, .class, TypeName, ~refid).
-    filter: show only elements whose name or classes contain this substring.
-    show_unity_private: show #unity-* prefixed elements normally hidden by default.
-    show_style: include non-default computed style values per element.
-    """
     return await _send("inspect_uitk", _args(
         path=path, depth=depth, selector=selector,
         filter=filter, include_internal=show_unity_private, show_style=show_style,
@@ -42,14 +30,6 @@ async def _lint_uitk_body(
     path: str | None = None,
     fix: bool | None = None,
 ) -> str:
-    """Validate a UXML or USS file for structural errors and broken references
-    (use `get_compile_errors` for C# compile errors,
-    use `verify_after_change` for multi-gate scene verification after mutations).
-    Checks: A1 malformed UXML; A2 broken <Style src>; A3 missing <Template src>;
-    A4 unnamed interactive elements; A5 duplicate USS selectors; A6 empty USS rules.
-    fix: reserved for compatibility. True is unsupported and never changes the file.
-    path: Assets/ path to UXML or USS file.
-    """
     if fix:
         raise ToolError("fix=True is unsupported for lint_uitk; no file was changed")
     return await _send("lint_uitk", _args(path=path, fix=fix))

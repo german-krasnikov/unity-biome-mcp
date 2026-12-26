@@ -1,4 +1,4 @@
-from ._common import bind
+from ._common import _guard_read_only, bind
 from ._source_patch_intent import get_cached_intent as _get_cached_intent
 
 # Wrappers the tool catalog (dsl/tools.biome) generates; server.py and the tests import them from here.
@@ -31,6 +31,7 @@ async def _write_text_with_capture(path: str, content: str) -> str:
     from ..changeset_file_capture import snapshot_file
     from ..changeset_store import get_store
 
+    _guard_read_only("asset")  # before the snapshot: _send would refuse only after it is stored
     store = get_store()
     coord = get_coordinator()
 
@@ -58,7 +59,6 @@ async def _asset_body(action: str, path: str | None = None, type: str | None = N
                 content: str | None = None,
                 class_name: str | None = None,
                 path_only: bool = False) -> str:
-    """Asset database. Creates, moves, or deletes assets. No confirmation required. action: find|get_info|create|move|validate_move|duplicate|delete|get_dependencies|find_dependents|import_settings|export_package|import_package|read_text|write_text|reimport. find: type+name+folder+labels. create: type=Folder|Material|PhysicMaterial|AnimatorController|ScriptableObject (class= required for SO). move/validate_move: source+dest (Assets/ paths). Moves .meta correctly. validate_move path_only=True: syntax check only, skips AssetDatabase folder existence check (preflight). get_dependencies: forward deps. find_dependents: reverse deps (who references this asset). export_package: path+output[+include_deps=false to skip deps]. import_package: path (filesystem). read_text: path. write_text: path+content. reimport: path."""
     if action == "write_text" and path is not None and content is not None:
         return await _write_text_with_capture(path, content)
     return await _send("asset", _args(

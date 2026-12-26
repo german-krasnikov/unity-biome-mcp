@@ -361,5 +361,128 @@ namespace UnityMCP.Editor.Tests
             if (result.Contains("dropped]"))
                 StringAssert.Contains("#MCP_INTERNAL [+", result);
         }
+
+        // ── A lost problem is never an empty answer ───────────────────────────────
+
+        private const string ProblemLevels = "Error,Exception,Assert";
+
+        // 50 logs fill the init buffer, which never evicts. 450 logs replace every entry of the ring buffer.
+        private static void InjectLogs(int count, DateTime timestamp)
+        {
+            for (int i = 0; i < count; i++)
+                ConsoleCapture.InjectForTestAt($"log-{i}", LogType.Log, timestamp);
+        }
+
+        // The error leaves the ring buffer, and 20 exceptions push it out of the persisted problems.
+        private static void LoseError(DateTime timestamp)
+        {
+            InjectLogs(50, timestamp);
+            ConsoleCapture.InjectForTestAt("lost error", LogType.Error, timestamp);
+            for (int i = 0; i < 20; i++)
+                ConsoleCapture.InjectForTestAt($"exception-{i}", LogType.Exception, timestamp);
+            InjectLogs(450, timestamp);
+        }
+
+        private static int CountOf(string text, string part) =>
+            text.Split(new[] { part }, StringSplitOptions.None).Length - 1;
+
+        [Test]
+        public void GetLogs_ProblemEvictedByLogs_IsStillReturnedOnce()
+        {
+            var now = DateTime.Now;
+            InjectLogs(50, now);
+            ConsoleCapture.InjectForTestAt("early error", LogType.Error, now);
+            InjectLogs(450, now);
+
+            var result = ConsoleCapture.GetLogs(level: ProblemLevels, sinceSeconds: 9999f);
+
+            Assert.AreEqual(1, CountOf(result, "early error"), result);
+        }
+
+        [Test]
+        public void GetLogs_SinceWindowLostItsOnlyError_ReturnsOverflowMarker()
+        {
+            LoseError(DateTime.Now);
+
+            var result = ConsoleCapture.GetLogs(level: "Error", sinceSeconds: 9999f);
+
+            StringAssert.StartsWith("#MCP_INTERNAL overflow:", result);
+            Assert.AreEqual(result, CommandRouter.ExecGetConsole("{\"level\":\"error\",\"since\":9999}"));
+        }
+
+        [Test]
+        public void GetLogs_WholeLogLostItsOnlyError_ReturnsDroppedSuffix()
+        {
+            LoseError(DateTime.Now);
+
+            StringAssert.IsMatch(@"^\[\+\d+ older problem entries dropped\]$", ConsoleCapture.GetLogs(level: "Error"));
+        }
+
+        [Test]
+        public void GetLogs_LostErrorIsOutsideTheQuery_ReturnsEmpty()
+        {
+            LoseError(DateTime.Now.AddMinutes(-1));
+
+            Assert.IsEmpty(ConsoleCapture.GetLogs(level: "Error", sinceSeconds: 10f), "older than the window");
+            Assert.IsEmpty(ConsoleCapture.GetLogs(level: "Warning", sinceSeconds: 9999f), "another level");
+        }
+
+        [Test]
+        public void GetLogs_LostErrorAfterClear_ReturnsEmpty()
+        {
+            LoseError(DateTime.Now);
+            ConsoleCapture.Clear();
+
+            Assert.IsEmpty(ConsoleCapture.GetLogs(level: "Error", sinceSeconds: 9999f));
+        }
+
+        [Test]
+        public void AfterDomainReload_NewLogsDoNotHideTheProblemBefore()
+        {
+            var before = DateTime.Now.AddSeconds(-2);
+            ConsoleCapture.InjectForTestAt("error before reload", LogType.Error, before);
+            ConsoleCapture.SimulateDomainReloadForTest();
+            ConsoleCapture.InjectForTest("log after reload", LogType.Log);
+
+            var result = ConsoleCapture.GetLogs(sinceSeconds: 9999f);
+
+            Assert.AreEqual(1, CountOf(result, "error before reload"), result);
+            Assert.Less(result.IndexOf("error before reload"), result.IndexOf("log after reload"));
+            StringAssert.Contains("error before reload", ConsoleCapture.GetErrorsSince(before));
+        }
+
+        [Test]
+        public void AfterDomainReload_NewProblemDoesNotReplaceTheProblemBefore()
+        {
+            ConsoleCapture.InjectForTest("first error", LogType.Error);
+            ConsoleCapture.SimulateDomainReloadForTest();
+            ConsoleCapture.InjectForTest("second error", LogType.Error);
+
+            Assert.AreEqual("2", ConsoleCapture.GetLogs(level: "Error", countOnly: true));
+
+            ConsoleCapture.SimulateDomainReloadForTest();
+            ConsoleCapture.InjectForTest("log after reload", LogType.Log);
+
+            Assert.AreEqual("2", ConsoleCapture.GetLogs(level: "Error", countOnly: true));
+        }
+
+        [Test]
+        public void AfterDomainReload_ProblemWithoutTextIsStillReturned()
+        {
+            ConsoleCapture.InjectForTest("", LogType.Error);
+            ConsoleCapture.SimulateDomainReloadForTest();
+
+            Assert.AreEqual("1", ConsoleCapture.GetLogs(level: "Error", countOnly: true));
+        }
+
+        [Test]
+        public void GetLogs_SameProblemTwiceAtOneTime_IsCountedTwice()
+        {
+            var now = DateTime.Now;
+            ConsoleCapture.InjectForTestAt("twin", LogType.Error, now);
+            ConsoleCapture.InjectForTestAt("twin", LogType.Error, now);
+
+            Assert.AreEqual("2", ConsoleCapture.GetLogs(countOnly: true));
+        }
     }
 }

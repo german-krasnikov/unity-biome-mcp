@@ -11,11 +11,6 @@ _send = None
 
 
 async def _ask_body(question: str) -> str:
-    """Answer a read-only question about the Unity scene (AI-routed, not interactive — use `ask_user` to show a UI card and wait for user input).
-
-    Routes to deterministic tool plans for common patterns,
-    uses Haiku summarization for complex multi-tool results.
-    """
     if is_mutating(question):
         return "ask is read-only — use other tools to mutate the scene"
 

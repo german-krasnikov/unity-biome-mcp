@@ -1,5 +1,5 @@
 # Generated from dsl/tools.biome
-# source-sha256=9b7d54ea571406853b2abb51f21d7271956bf66a8beeaba7c994aaab4b0d1f7c
+# source-sha256=1715f106ce02c71711a777f6436dbb731687355ad8614c6d04faac1fbf01cfeb
 # Edit the source, then run biome generate.
 
 from .. import _catalog_runtime as rt
@@ -296,7 +296,7 @@ async def apply_scene_change(
      "\n    Allowed commands: attach_uitk, auto_wire, autofit_collider, create_node,"
      "\n    create_ui, delete_node, manage_component, rename_node, set_active,"
      "\n    reparent_node, set_component_property, set_property_delta, set_rect, set_sibling_index,"
-     "\n    unwire_event, wire_event. Use batch for all other command types."
+     "\n    unwire_event, wire_event. Use execute_batch for all other command types."
     )
     from .. import transaction as _biome_body_mod
     return await _biome_body_mod._apply_scene_change_body(

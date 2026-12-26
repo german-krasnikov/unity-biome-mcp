@@ -79,6 +79,26 @@ async def test_use_skill_increments_count(skills_dir, mock_bridge):
     assert data["used_count"] == 2
 
 
+@pytest.mark.parametrize("code", ["var x = 1;", "get_scene_tree depth=1"])
+async def test_use_skill_refused_in_read_only_leaves_the_file_alone(skills_dir, mock_bridge, monkeypatch, code):
+    """Unity refuses execute_code and execute_batch (even one of reads) in read-only mode, so no skill runs there."""
+    from fastmcp.exceptions import ToolError
+
+    await save_skill("kept", "Stays as saved", code)
+    before = (skills_dir / "kept.json").read_bytes()
+    monkeypatch.setenv("UNITY_MCP_READ_ONLY", "1")
+    with pytest.raises(ToolError, match="READ_ONLY_BLOCKED"):
+        await use_skill("kept")
+    assert (skills_dir / "kept.json").read_bytes() == before
+    mock_bridge.send.assert_not_awaited()
+
+
+async def test_use_skill_unknown_name_still_lists_skills_in_read_only(skills_dir, monkeypatch):
+    await save_skill("alpha", "Alpha skill", "var x = 1;")
+    monkeypatch.setenv("UNITY_MCP_READ_ONLY", "1")
+    assert "alpha" in await use_skill("nonexistent")
+
+
 async def test_use_skill_param_substitution(skills_dir, mock_bridge):
     mock_bridge.send.return_value = {"ok": True, "data": "ok"}
     await save_skill("spawn", "Spawns obj", "var go = new GameObject(\"${name}\");")

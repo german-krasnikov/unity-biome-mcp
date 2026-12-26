@@ -1,7 +1,7 @@
 """Console logs + compilation error reporting (B2: split from scene.py)."""
-import contextlib
 import time as _time
 
+from ..console_since import new_mark, read_console_since
 from ._common import bind
 
 # Wrappers the tool catalog (dsl/tools.biome) generates; server.py and the tests import them from here.
@@ -20,7 +20,6 @@ _mark_epoch: int = 0
 
 
 async def _get_compile_errors_body() -> str:
-    """Compilation errors with file:line:column. Not lost on Console.Clear(). Structured, typed."""
     from .. import editor_log
     csharp = await _send("get_compile_errors", {})
     try:
@@ -32,51 +31,33 @@ async def _get_compile_errors_body() -> str:
 
 
 async def _mark_console_body(label: str = "") -> str:
-    """Create a console watermark. Returns mark_id encoding current timestamp.
-    Pass to get_console_logs_since() to retrieve only logs after this point.
-    Pure Python — no TCP call."""
     global _mark_epoch
     _mark_epoch += 1
-    ts = f"mark:{_time.time()}:e{_mark_epoch}"
+    ts = f"mark:{new_mark()}:e{_mark_epoch}"
     return f"{ts}:{label}" if label else ts
+
+
+def mark_time(mark_id: str) -> float | None:
+    """The time in "mark:ts[:label]" or in a bare "ts[:label]"; None if there is none."""
+    try:
+        ts = float(mark_id.removeprefix("mark:").split(":", 1)[0])
+    except ValueError:
+        return None
+    return ts if ts >= 0 else None
 
 
 async def _get_console_logs_since_body(mark_id: str, level: str | None = None,
                              count: int = 500,
                              keyword: str | None = None,
                              count_only: bool = False) -> str:
-    """Console entries after the watermark created by mark_console().
-    mark_id: string from mark_console() or bare float timestamp.
-    level: optional filter ('error,exception,assert').
-    keyword: case-insensitive substring filter.
-    count_only: return match count as string.
-    count: max entries to return (default 500)."""
-    try:
-        # Support "mark:ts[:label]" format and bare float
-        part = mark_id.split(":")[1] if mark_id.startswith("mark:") else mark_id.split(":", 1)[0]
-        ts = float(part)
-    except (IndexError, ValueError):
+    ts = mark_time(mark_id)
+    if ts is None:
         return "err: invalid mark_id"
-    since_s = _time.time() - ts
-    if since_s < 0:
+    if ts > _time.time():
         return "err: mark_id timestamp in future"
-    raw = await get_console_logs(count=count, level=level, since=since_s,
-                            keyword=keyword, count_only=count_only)
-    overflow_count = 0
-    clean_lines = []
-    for line in raw.splitlines():
-        if line.startswith("#MCP_INTERNAL overflow:"):
-            with contextlib.suppress(IndexError, ValueError):
-                overflow_count = int(line.split(":", 1)[1])
-        elif not line.startswith("#MCP_INTERNAL "):
-            clean_lines.append(line)
-    result = "\n".join(clean_lines)
-    if overflow_count > 0:
-        warning = f"[WARN: ring overflow={overflow_count} — some error entries before this window may be lost]"
-        return f"{result}\n{warning}" if result else warning
-    if not result:
-        return "(no entries since mark)"
-    return result
+    result = await read_console_since(ts, lambda since: get_console_logs(
+        count=count, level=level, since=since, keyword=keyword, count_only=count_only))
+    return result or "(no entries since mark)"
 
 
 def register(mcp, send, args):

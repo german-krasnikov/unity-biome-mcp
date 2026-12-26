@@ -1,4 +1,4 @@
-// T2.4: Parser for get_component / inspect / get_components_list argsJson.
+// T2.4: Parser for get_component / inspect / list_components argsJson.
 // Pure C# — noEngineReferences assembly; no UnityEngine deps.
 using System.Collections.Generic;
 
@@ -16,7 +16,7 @@ namespace UnityMCP.Editor.Chat.Parsers
         // inspect
         public string[] Paths;        // one or more paths (null when not applicable)
         public string[] Components;   // component filter; null = all components
-        // get_components_list
+        // list_components
         public string ObjectId;       // "$3E8" (hex) or "#123" (legacy decimal)
     }
 
@@ -31,7 +31,9 @@ namespace UnityMCP.Editor.Chat.Parsers
             {
                 case "get_component":      return ParseGetComponent(argsJson);
                 case "inspect":            return ParseInspect(argsJson);
-                case "get_components_list": return ParseGetComponentsList(argsJson);
+                case "list_components":
+                case "get_components_list": // the retired name: an older server or a saved chat still sends it
+                    return ParseGetComponentsList(argsJson);
                 default:
                     return new ComponentReadArgs { Kind = ReadToolKind.Unknown, IsValid = false };
             }

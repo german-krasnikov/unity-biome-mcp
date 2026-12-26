@@ -3,8 +3,6 @@ from .generated.catalog_tools import get_changeset  # noqa: F401
 
 
 async def _get_changeset_body() -> str:
-    """Return the current ChangeSet: accumulated mutations this session.
-    Use after any mutation sequence to review what changed."""
     from ..changeset_coordinator import get_coordinator
 
     coord = get_coordinator()

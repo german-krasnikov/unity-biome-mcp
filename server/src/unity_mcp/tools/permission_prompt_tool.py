@@ -23,11 +23,6 @@ def _get_broker():
 
 
 async def _permission_prompt_body(tool_name: str, input: dict, tool_use_id: str):
-    """Handle Claude permission prompts via MCP.
-
-    Registered as --permission-prompt-tool so Claude routes all permission
-    checks here instead of blocking on stdin.
-    """
     if tool_name == "AskUserQuestion":
         try:
             questions = input.get("questions", [])

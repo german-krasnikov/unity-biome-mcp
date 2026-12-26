@@ -10,6 +10,7 @@ import time as _time
 
 from biome_editor.interfaces.verify import reference_report
 
+from ..console_since import new_mark, read_problems_since
 from ._common import bind
 from .editor_state import is_play_mode as _is_play_mode
 from .editor_state import parse_editor_field as _parse_editor_field
@@ -161,13 +162,6 @@ async def _scene_change_plan_body(
     targets: str = "",
     dry_run: bool = False,
 ) -> str:
-    """Pre-flight + plan for safe scene edit.
-    1. Check Play Mode — reject if playing (mutations blocked)
-    2. Check compile clean
-    3. Check console for errors
-    4. Resolve targets via resolve_scene_refs
-    5. Take checkpoint
-    6. Return plan_id + baseline status"""
     _cleanup_expired()
 
     # 1. Play Mode check — scene mutations are blocked during Play Mode
@@ -208,7 +202,7 @@ async def _scene_change_plan_body(
     plan_id = _make_plan_id()
     _plans[plan_id] = {
         "goal": goal, "targets": targets,
-        "checkpoint": checkpoint, "created_at": _time.time(), "resolved": resolved,
+        "checkpoint": checkpoint, "created_at": new_mark(), "resolved": resolved,
     }
 
     return f"plan_id={plan_id}\ngoal={goal}\ncompile=clean\nconsole_errors=0{resolved_str}"
@@ -253,13 +247,8 @@ async def _verify_scene(plan_id: str) -> tuple[str, str, bool]:
         if broken:
             return f"\nrefs=BROKEN ({broken} broken)", "", False
 
-        plan = _plans[plan_id]
-        since = max(0.0, _time.time() - plan.get("created_at", _time.time()))
-        console_data = await _send("get_console_logs", {"level": "error,exception", "since": since})
-        console_lines = [ln for ln in console_data.splitlines() if ln.strip()]
-        if len(console_lines) == 1 and console_lines[0].strip().lower() == "no logs":
-            console_lines = []
-        errs = len(console_lines)
+        problems = await read_problems_since(_plans[plan_id]["created_at"], _send)
+        errs = sum(1 for ln in problems.splitlines() if ln.strip())
         console_status = f"\nconsole={'clean' if errs == 0 else f'{errs} errors'}"
         return "\nrefs=ok (0 broken)", console_status, errs == 0
     except Exception as e:
@@ -298,18 +287,6 @@ async def _apply_scene_change_body(
     verify: bool = True,
     save: bool = True,
 ) -> str:
-    """Execute scene mutations with atomic apply, post-verify, and optional save.
-    1. Validate plan_id exists and not expired (TTL 600s)
-    2. Reject empty input and commands outside the Unity-Undo-safe scene allowlist
-    3. Execute an atomic, stop-on-error batch
-    4. On batch failure/rollback: stop without verification or save
-    5. If verify: require clean references and console before save
-    6. If save: save only after a successful batch and verification
-    7. Return applied, verified, and saved states separately
-    Allowed commands: attach_uitk, auto_wire, autofit_collider, create_node,
-    create_ui, delete_node, manage_component, rename_node, set_active,
-    reparent_node, set_component_property, set_property_delta, set_rect, set_sibling_index,
-    unwire_event, wire_event. Use execute_batch for all other command types."""
     _cleanup_expired()
 
     if plan_id not in _plans:

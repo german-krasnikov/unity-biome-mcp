@@ -6,4 +6,3 @@ MODULE permission_facts
 FACT chat.mode enum=external,ask,agent,fullAccess,unknown closed
 FACT call.mutating bool
 FACT call.dangerous bool
-INPUT chatPermission chat.mode call.mutating call.dangerous

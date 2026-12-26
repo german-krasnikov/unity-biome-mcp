@@ -35,6 +35,10 @@ namespace UnityMCP.Editor.Chat.Tests
         public void ComponentReadCard_IsRegisteredForGetComponentsList() =>
             AssertRegistered("get_components_list", typeof(ComponentReadCard));
 
+        [Test]
+        public void ComponentReadCard_IsRegisteredForListComponents() =>
+            AssertRegistered("list_components", typeof(ComponentReadCard));
+
         // ── OnStart ─────────────────────────────────────────────────────────────
 
         [Test]
@@ -391,6 +395,22 @@ namespace UnityMCP.Editor.Chat.Tests
             card.OnUpdate(chip, recWithResult);
             Assert.IsNotNull(chip.Q<Label>(className: "comp-read-result"),
                 "Result label must appear when result arrives");
+        }
+
+        [Test]
+        public void OnUpdate_ListComponents_RendersObjectIdAndResult()
+        {
+            // list_components is the name the MCP client sends; get_components_list is its retired name.
+            var card = new ComponentReadCard();
+            var chip = new VisualElement();
+            var rec  = new ToolCallRecord("list_components", "id-lc-1",
+                "{\"id\":\"$3E8\"}",
+                resultText: "Rigidbody\nMeshRenderer", isOk: true);
+
+            card.OnUpdate(chip, rec);
+
+            Assert.AreEqual("$3E8", chip.Q<Label>(className: "comp-read-path")?.text);
+            Assert.AreEqual("Rigidbody,MeshRenderer", chip.Q<Label>(className: "comp-read-result")?.text);
         }
 
         [Test]

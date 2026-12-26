@@ -19,4 +19,3 @@ FACT patch.explicitOwnedDisable bool
 FACT patch.matchingDisableReceipt bool
 FACT patch.stateIsOff bool
 FACT patch.stateIsUnavailable bool
-INPUT sourcePatchBlock patch.state patch.patchesMayBeActive patch.leaseHeld patch.explicitOwnedDisable patch.matchingDisableReceipt patch.stateIsOff patch.stateIsUnavailable

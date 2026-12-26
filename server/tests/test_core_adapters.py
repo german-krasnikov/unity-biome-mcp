@@ -1,12 +1,19 @@
 """TDD tests for core ABC adapters (17 adapters covering all applicable biome-editor-core ABCs)."""
+import inspect
+import re
+from typing import Any, get_type_hints
+
 import pytest
-from biome_editor.interfaces import ISceneGraph
+import toolmeta_reader
+from biome_editor.interfaces import CONSOLE_NO_ENTRIES, CONSOLE_NO_ENTRIES_SINCE, ISceneGraph
 from biome_editor.reference_examples import check_reference_example
+from pydantic import TypeAdapter, ValidationError
 
 from unity_mcp.adapters import core_adapters
 from unity_mcp.adapters.core_adapters import (
     UnityAnimationAdapter,
     UnityAssetAdapter,
+    UnityBatchAdapter,
     UnityCompileAdapter,
     UnityConsoleAdapter,
     UnityEditorOpsAdapter,
@@ -18,12 +25,20 @@ from unity_mcp.adapters.core_adapters import (
     UnityPropertyAdapter,
     UnitySceneAdapter,
     UnitySignalAdapter,
+    UnityTestingAdapter,
     UnityTimelineAdapter,
     UnityTransformAdapter,
     UnityVerifyAdapter,
     UnityVFXAdapter,
     UnityViewportAdapter,
 )
+from unity_mcp.inference import PRIMITIVES
+from unity_mcp.middleware_pipeline import _strip_flags
+from unity_mcp.tool_names import editor_payload
+from unity_mcp.tools.generated import catalog_tools
+from unity_mcp.tools.generated.catalog_actions import TOOL_ACTIONS
+from unity_mcp.tools.generated.catalog_params import PARAM_DESCRIPTIONS
+from unity_mcp.tools.testing_parse import unknown_start
 
 
 def test_scene_adapter_inherits_shared_contract():
@@ -266,9 +281,41 @@ class TestUnitySceneAdapter:
         await adapter.find_nodes("Cube*")
         assert send.calls[-1] == ("find_nodes", {"pattern": "Cube*"})
 
-    async def test_create_node(self, adapter, send):
-        await adapter.create_node("Cube", "MyCube", "/Root")
-        assert send.calls[-1] == ("create_node", {"name": "MyCube", "type": "Cube", "parent": "/Root"})
+    @pytest.mark.parametrize("node_type,sent", [
+        ("Cube", {"primitive": "Cube"}), ("GameObject", {}),
+    ])
+    async def test_create_node(self, adapter, send, node_type, sent):
+        await adapter.create_node(node_type, "MyNode", "/Root")
+        assert send.calls == [("create_node", {"name": "MyNode", "parent": "/Root", **sent})]
+
+    # The second answer has lines of the middleware before it.
+    @pytest.mark.parametrize("node_type,schema", [
+        ("Light", "Schema: Light\n  m_Type: Enum"), ("UnityEngine.UI.Image", "[WARN: x]\nSchema: Image\n  m_Color: Color"),
+    ])
+    async def test_create_node_with_a_component(self, adapter, send, node_type, schema):
+        send._responses["get_schema"] = schema
+        await adapter.create_node(node_type, "MyNode", "/Root")
+        assert send.calls == [
+            ("get_schema", {"type": node_type}), ("create_node", {"name": "MyNode", "parent": "/Root", "components": node_type})]
+
+    @pytest.mark.parametrize("node_type,schema", [
+        ("NoSuchType", "Type not found: NoSuchType"), ("Collider", "Cannot instantiate: Collider"),
+        ("Material", "Cannot instantiate: Material (not a Component)"), ("Schema:", "Type not found: Schema:"),
+    ])
+    async def test_create_node_refuses_an_unknown_type_before_it_creates(self, adapter, send, node_type, schema):
+        send._responses["get_schema"] = schema
+        with pytest.raises(ValueError, match=re.escape(schema)):
+            await adapter.create_node(node_type, "MyNode", "/Root")
+        assert send.calls == [("get_schema", {"type": node_type})]
+
+    @pytest.mark.parametrize("node_type", ["", " ", "Light,Rigidbody", "x\nSchema: y"])
+    async def test_create_node_takes_one_type(self, adapter, send, node_type):
+        with pytest.raises(ValueError, match="one type"):
+            await adapter.create_node(node_type, "MyNode", "/Root")
+        assert send.calls == []
+
+    def test_primitives_are_those_of_the_catalog(self):
+        assert PARAM_DESCRIPTIONS["create_node"]["primitive"].endswith(": " + "|".join(PRIMITIVES))
 
     async def test_delete_node(self, adapter, send):
         await adapter.delete_node("/MyCube")
@@ -289,15 +336,22 @@ class TestUnitySceneAdapter:
 class TestUnityPropertyAdapter:
     @pytest.fixture
     def send(self):
-        return FakeSend({"get_component": "Health: 100", "set_component_property": "ok"})
+        return FakeSend({"inspect": "--- /Player ---\nHealth: 100", "set_component_property": "ok"})
 
     @pytest.fixture
     def adapter(self, send):
         return UnityPropertyAdapter(send)
 
     async def test_get_properties(self, adapter, send):
-        await adapter.get_properties("/Player")
-        assert send.calls[-1] == ("get_component", {"path": "/Player"})
+        result = await adapter.get_properties("/Player")
+        assert send.calls == [("inspect", {"paths": "/Player"})]
+        assert result == {"result": "--- /Player ---\nHealth: 100"}
+
+    @pytest.mark.parametrize("read", [lambda send: UnityPropertyAdapter(send).get_properties, lambda send: UnityNodeOpsAdapter(send).describe])
+    async def test_a_path_with_a_comma_is_not_read_as_two(self, send, read):
+        with pytest.raises(ValueError, match="comma"):
+            await read(send)("/Enemy, big")
+        assert send.calls == []
 
     async def test_set_property(self, adapter, send):
         await adapter.set_property("/Player", "health", 100)
@@ -310,7 +364,7 @@ class TestUnityPropertyAdapter:
 class TestUnityConsoleAdapter:
     @pytest.fixture
     def send(self):
-        return FakeSend({"get_console_logs": "log line 1\nlog line 2", "mark_console": "mark_123", "get_console_logs_since": "new entry"})
+        return FakeSend({"get_console_logs": "log line 1\nlog line 2"})
 
     @pytest.fixture
     def adapter(self, send):
@@ -321,14 +375,34 @@ class TestUnityConsoleAdapter:
         assert send.calls[-1] == ("get_console_logs", {"count": 10, "level": "error"})
         assert len(result) == 1
 
-    async def test_mark(self, adapter, send):
-        result = await adapter.mark()
-        assert send.calls[-1] == ("mark_console", {})
-        assert result == "mark_123"
+    async def test_get_since_asks_for_the_time_after_the_mark(self, adapter, send, monkeypatch):
+        now = 1000.0
+        monkeypatch.setattr(core_adapters.time, "time", lambda: now)
+        mark_id = await adapter.mark()
+        assert send.calls == []
+        now = 1002.5
+        assert await adapter.get_since(mark_id) == [{"raw": "log line 1\nlog line 2"}]
+        assert send.calls == [("get_console_logs", {"since": 3.0, "_no_distill": True})]  # half a second more, for the way to Unity
 
-    async def test_get_since(self, adapter, send):
-        await adapter.get_since("mark_123")
-        assert send.calls[-1] == ("get_console_logs_since", {"mark_id": "mark_123"})
+    async def test_get_since_takes_the_mark_of_the_mark_console_tool(self, adapter, send, monkeypatch):
+        monkeypatch.setattr(core_adapters.time, "time", lambda: 1002.5)
+        await adapter.get_since("mark:1000.0:e3:before build")
+        assert send.calls == [("get_console_logs", {"since": 3.0, "_no_distill": True})]  # half a second more, for the way to Unity
+
+    async def test_get_since_right_after_the_mark_still_limits_the_time(self, adapter, send, monkeypatch):
+        monkeypatch.setattr(core_adapters.time, "time", lambda: 1000.0)
+        await adapter.get_since("mark:1000.0")
+        assert send.calls[-1][1]["since"] > 0  # Unity reads since=0 as "no limit"
+
+    async def test_get_since_without_new_entries(self, adapter, send):
+        send._responses["get_console_logs"] = CONSOLE_NO_ENTRIES
+        assert await adapter.get_since(await adapter.mark()) == [{"raw": CONSOLE_NO_ENTRIES_SINCE}]
+
+    @pytest.mark.parametrize("mark_id", ["mark_123", "mark:", "", "mark:nan", "mark:-inf", "mark:99999999999.0"])
+    async def test_get_since_refuses_a_mark_it_cannot_use(self, adapter, send, mark_id):
+        with pytest.raises(ValueError, match="mark"):
+            await adapter.get_since(mark_id)
+        assert send.calls == []
 
 
 # --- IViewportCapture ---
@@ -443,7 +517,7 @@ class TestUnitySignalAdapter:
 class TestUnityNodeOpsAdapter:
     @pytest.fixture
     def send(self):
-        return FakeSend({"rename_node": "ok", "reparent_node": "ok", "describe_node": "MeshFilter, BoxCollider"})
+        return FakeSend({"rename_node": "ok", "reparent_node": "ok", "inspect": "--- /Cube ---\nname: Cube\nactive: true"})
 
     @pytest.fixture
     def adapter(self, send):
@@ -462,8 +536,9 @@ class TestUnityNodeOpsAdapter:
             await adapter.duplicate("/Obj")
 
     async def test_describe(self, adapter, send):
-        await adapter.describe("/Cube")
-        assert send.calls[-1] == ("describe_node", {"path": "/Cube"})
+        result = await adapter.describe("/Cube")
+        assert send.calls == [("inspect", {"paths": "/Cube"})]
+        assert result == {"result": "--- /Cube ---\nname: Cube\nactive: true"}
 
     async def test_call_method_raises(self, adapter):
         with pytest.raises(NotImplementedError):
@@ -515,7 +590,7 @@ class TestUnityProjectSettingsAdapter:
 class TestUnityEditorOpsAdapter:
     @pytest.fixture
     def send(self):
-        return FakeSend({"undo": "ok", "get_selection": "/Cube\n/Sphere", "set_selection": "ok", "describe_class": "MonoBehaviour"})
+        return FakeSend({"undo": "ok", "get_selection": "/Cube\n/Sphere", "editor": "selected:/Cube", "get_schema": "Schema: Rigidbody\n  m_Mass: Float"})
 
     @pytest.fixture
     def adapter(self, send):
@@ -531,12 +606,14 @@ class TestUnityEditorOpsAdapter:
         assert result == ["/Cube", "/Sphere"]
 
     async def test_select_node(self, adapter, send):
-        await adapter.select_node("/Cube")
-        assert send.calls[-1] == ("set_selection", {"path": "/Cube"})
+        result = await adapter.select_node("/Cube")
+        assert send.calls == [("editor", {"action": "select", "path": "/Cube"})]
+        assert result == {"result": "selected:/Cube"}
 
     async def test_describe_class(self, adapter, send):
-        await adapter.describe_class("Rigidbody")
-        assert send.calls[-1] == ("describe_class", {"class": "Rigidbody"})
+        result = await adapter.describe_class("Rigidbody")
+        assert send.calls == [("get_schema", {"type": "Rigidbody"})]
+        assert result == {"result": "Schema: Rigidbody\n  m_Mass: Float"}
 
 
 # --- ITransformSystem ---
@@ -644,6 +721,86 @@ class TestUnityAssetAdapter:
         assert isinstance(a, UnityAssetAdapter)
 
 
+# --- IBatchSystem ---
+
+
+class TestUnityBatchAdapter:
+    async def _sent(self, commands):
+        send = FakeSend({"execute_batch": "[0] ok:\nok:1"})
+        assert await UnityBatchAdapter(send).execute_batch(commands) == {"result": "[0] ok:\nok:1"}
+        [(command, args)] = send.calls
+        assert command == "execute_batch"
+        assert args["atomic"] == "true"  # the interface promises a single transaction
+        return args["commands"]
+
+    async def test_one_line_per_command(self):
+        assert await self._sent([
+            {"cmd": "create_node", "args": {"name": "Big Cube", "parent": None}},
+            {"cmd": "undo"},
+        ]) == 'create_node name="Big Cube"\nundo'
+
+    async def test_values_as_batch_text(self):
+        assert await self._sent([{"cmd": "x", "args": {"on": True, "n": 1.5, "text": 'a "b"\\\nпуть k=v'}}]) \
+            == 'x on="true" n="1.5" text="a \\"b\\"\\\\\\nпуть k=v"'
+
+    @pytest.mark.parametrize("value,text", [
+        ([1, 2.5, 3], "1,2.5,3"), (("a", True), "a,true"), ([], ""),  # as normalize_value of set_component_property writes them
+        (["/Big Cube", "b"], "/Big Cube,b"), (["1.5", "x"], "1.5,x"),
+        # The flat form would read them as other values, or as another number of values.
+        (["1", "0", "2"], '[\\"1\\", \\"0\\", \\"2\\"]'), (["Yes", "a"], '[\\"Yes\\", \\"a\\"]'), (["a,b", "c"], '[\\"a,b\\", \\"c\\"]'),
+        ([" a", "b"], '[\\" a\\", \\"b\\"]'), ([""], '[\\"\\"]'), ([1, None], "[1, null]"),
+        ([{"a": 1}], '[{\\"a\\": 1}]'), ([[1, 2], [3, 4]], "[[1, 2], [3, 4]]"),  # a structure stays JSON
+        ("\x01\b\f\x0b\u2028\x85", "\x01\b\f\x0b\u2028\x85"),  # Unity knows no escape for them and takes them as they are
+        ("\r\n\t", "\\r\\n\\t"),
+    ])
+    async def test_lists_and_control_characters(self, value, text):
+        assert await self._sent([{"cmd": "x", "args": {"v": value}}]) == f'x v="{text}"'
+
+    @pytest.mark.parametrize("command", [
+        {}, {"tool": "undo"}, {"cmd": "undo", "steps": 2}, {"cmd": "undo\ndelete_node"}, {"cmd": "undo\n"}, {"cmd": "#x"},
+        {"cmd": "undo", "args": {"a\nb": 1}}, {"cmd": "undo", "args": {"a=1 b": 1}}, {"cmd": "undo", "args": {"": 1}},
+    ])
+    async def test_refuses_a_command_it_would_send_incomplete(self, command):
+        send = FakeSend()
+        with pytest.raises(ValueError, match="cmd"):
+            await UnityBatchAdapter(send).execute_batch([command])
+        assert send.calls == []
+
+
+# --- ITestingSystem ---
+
+
+class TestUnityTestingAdapter:
+    @pytest.mark.parametrize("given,sent", [({}, "EditMode"), ({"mode": "editor"}, "EditMode"), ({"mode": "PlayMode"}, "PlayMode")])
+    async def test_run_tests_names_the_mode_as_unity_does(self, given, sent):
+        send = FakeSend({"run_tests": "tests-started|run_id=run-1"})
+        assert await UnityTestingAdapter(send).run_tests("My.Test", **given) == {"result": "tests-started|run_id=run-1"}
+        [(command, args)] = send.calls
+        assert (command, args["mode"], args["filter"]) == ("run_tests", sent, "My.Test")
+
+    @pytest.mark.parametrize("lost", [ConnectionError("gone"), TimeoutError()])
+    async def test_a_lost_answer_names_the_request(self, lost):
+        async def send(command, args):
+            sent.append(args["request_id"])
+            raise lost
+        sent = []
+        result = await UnityTestingAdapter(send).run_tests()
+        assert result == {"result": unknown_start(sent[0], type(lost).__name__)}  # the answer of the run_tests tool
+
+    async def test_a_refusal_stays_an_error(self):
+        async def send(command, args):
+            raise RuntimeError("mode must be EditMode or PlayMode")
+        with pytest.raises(RuntimeError, match="EditMode"):
+            await UnityTestingAdapter(send).run_tests(mode="x")
+
+    async def test_every_run_has_its_own_request_id(self):
+        send = FakeSend()
+        await UnityTestingAdapter(send).run_tests()
+        await UnityTestingAdapter(send).run_tests()
+        first, second = (args["request_id"] for _, args in send.calls)
+        assert first and second and first != second
+
+
 @pytest.mark.asyncio
 @pytest.mark.parametrize("case,errors", [("live_target", 0), ("deleted_target", 1)])
 async def test_post_change_checks_references_and_compile_state(case, errors):
@@ -657,3 +814,82 @@ async def test_post_change_checks_references_and_compile_state(case, errors):
 
     report = await UnityVerifyAdapter(send).verify_after_change()
     check_verification_example(case, report, compile_state="idle", require_missing_refs=True)
+
+
+# --- Every adapter call against the contract Unity registers ---
+
+_SAMPLES = {"mark_id": "mark:1.0", str: "x", str | None: "x", int: 1, float: 1.0, Any: "x", list[float] | None: [1.0, 2.0, 3.0], list[dict]: [{"cmd": "ping"}], list[Any] | None: ["x"]}
+_NO_CALL = {"UnityConsoleAdapter.mark"}  # answered in Python: a mark is the time it was made
+_RESPONSES = {"validate_references": '{"missing_refs":0,"errors":0}', "screenshot": "", "get_schema": "Schema: x"}
+
+# Calls Unity refuses today. Each needs a decision about the interface of the core; a fixed one must leave this table.
+KNOWN_BROKEN_CALLS = {
+    # recompile answers at once ("ok" or "blocked|reason=..."). The wait for its cycle, reload/sync.py, ends in a verdict: clean, compile
+    # errors, blocked, wedged or unknown. sync() returns None and names TimeoutError only, so which verdict raises is not stated.
+    "UnityCompileAdapter.sync": "recompile: not sent [], not read ['timeout']",
+    # Unity wants a target (tags, quality, player, ...) and, for set, a prop in it. The interface does not say how one key names both,
+    # and get answers with the whole target as text, never with one value.
+    "UnityProjectSettingsAdapter.get_setting": "project_settings: not sent ['target'], not read ['key']",
+    "UnityProjectSettingsAdapter.set_setting": "project_settings: not sent ['target'], not read ['key']",
+    # The interface does not say what a pattern is: a glob for Godot, a substring for Unreal. Unity's name is a literal substring, so
+    # "Cube*" sent as name would find nothing instead of failing.
+    "UnitySceneAdapter.find_nodes": "find_nodes: not sent [], not read ['pattern']",
+    # A UnityEvent is a field of a component, and the interface names only the object and the signal.
+    "UnitySignalAdapter.connect_signal": "wire_event: not sent ['component', 'path'], not read ['source']",
+    # The same, and unwire_event removes by index or clears the event: it cannot pick the listener by target and method.
+    "UnitySignalAdapter.disconnect_signal": "unwire_event: not sent ['component', 'path'], not read ['method', 'source', 'target']",
+    # get_unity_events counts the listeners of every event under the path, without their target and method. list_events has them for one component.
+    "UnitySignalAdapter.get_connections": "get_unity_events: not sent [], not read ['event']",
+    # list_events reads one event of one component. No command lists the events of an object that have no listener yet.
+    "UnitySignalAdapter.list_signals": "list_events: not sent ['component', 'event'], not read []",
+}
+
+
+def _wrong_values(command: str, args: dict) -> list[str]:
+    """Arguments whose value the catalog does not allow: an unknown action, or another type than the MCP tool takes."""
+    wrong = {"action"} if args.get("action") not in TOOL_ACTIONS.get(command, (args.get("action"),)) else set()
+    types = get_type_hints(getattr(catalog_tools, command, None) or (lambda: None))
+    for name in types.keys() & args.keys():
+        try:
+            TypeAdapter(types[name]).validate_python(args[name])
+        except ValidationError:
+            wrong.add(name)
+    return sorted(wrong)
+
+
+def _broken(command: str, args: dict) -> str | None:
+    if wrong := _wrong_values(command, args):
+        return f"{command}: value not allowed {wrong}"
+    wire, args = editor_payload(command, _strip_flags(args)[0])
+    contract = toolmeta_reader.read_generated().get(wire)
+    if contract is None:
+        return f"{command}: Unity has no such command"
+    missing, unread = contract["required"] - set(args), set(args) - contract["required"] - contract["optional"]
+    return f"{command}: not sent {sorted(missing)}, not read {sorted(unread)}" if missing or unread else None
+
+
+def test_wrong_values_are_found():
+    assert _wrong_values("editor", {"action": "choose", "path": "/A"}) == ["action"]
+    assert _wrong_values("execute_batch", {"commands": [{}], "atomic": "true"}) == ["commands"]
+    assert _wrong_values("editor", {"action": "select", "path": "/A"}) == []
+
+
+async def test_every_adapter_call_fits_the_command_unity_registers():
+    broken, called, no_call = {}, 0, set()
+    for adapter in vars(core_adapters).values():
+        if not (inspect.isclass(adapter) and adapter.__module__ == core_adapters.__name__):
+            continue
+        for name, method in inspect.getmembers(adapter, inspect.iscoroutinefunction):
+            send = FakeSend(_RESPONSES)
+            params = list(inspect.signature(method).parameters.values())[1:]
+            try:
+                await method(adapter(send), *(_SAMPLES.get(param.name, _SAMPLES.get(param.annotation)) for param in params))
+            except NotImplementedError:
+                continue
+            if not send.calls:
+                no_call.add(f"{adapter.__name__}.{name}")
+            called += len(send.calls)
+            broken.update({f"{adapter.__name__}.{name}": why for call in send.calls if (why := _broken(*call))})
+    assert called > 40
+    assert no_call == _NO_CALL
+    assert broken == KNOWN_BROKEN_CALLS

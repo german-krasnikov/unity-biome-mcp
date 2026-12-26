@@ -285,19 +285,6 @@ def _verdict(
 
 
 async def _diagnose_body(prev_mvid: str = "", expected_compile: bool = True) -> str:
-    """Read Unity compile/reload fact-signals atomically; returns typed verdict. For scene symptom analysis, use `debug`. For runtime component state, use `debug_animator` or `debug_physics`.
-
-    prev_mvid: MVID from before a sync operation. When provided, enables STALE-DOMAIN
-    detection (unchanged MVID after intended recompile). Pass '' for standalone probing.
-
-    expected_compile: True when a compile was explicitly triggered (default).
-    False for Bee cache-hit / will_compile=false / reverted-edit probes — prevents
-    false STALE-DOMAIN on legitimately-frozen MVID (A5/G27).
-
-    Returns: CLEAN-LIVE / FAIL:<CS> / STALE-DOMAIN / WEDGE-ENGINE / WEDGE-STATE /
-             BUILD-FAILED-WEDGE / STALE-CACHE / TESTS-INVISIBLE / REBUILDING /
-             NO-OP / UNKNOWN
-    """
     try:
         raw = await _send("diagnose", {})
     except (ConnectionError, OSError, TimeoutError):

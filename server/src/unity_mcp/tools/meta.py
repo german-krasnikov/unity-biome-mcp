@@ -64,7 +64,6 @@ async def discover_tools(category: str | None = None, enable: bool = True,
 
 
 async def _doctor_body(fix: bool = False) -> str:
-    """Run health diagnostics. fix=True removes safe stale port/lock files."""
     if fix:
         _guard_read_only("doctor")
     results = await run_doctor(fix=fix)
@@ -72,7 +71,6 @@ async def _doctor_body(fix: bool = False) -> str:
 
 
 async def _resolve_tool_schema_body(tools: str) -> str:  # noqa: F811 -- param name must match the catalog ARG the generated wrapper calls by keyword
-    """Return full parameter schemas for deferred tools. tools=comma-separated names."""
     names = [n.strip() for n in tools.split(",") if n.strip()]
     text = _schema_registry.format_text(names)
     if not text:
@@ -82,8 +80,6 @@ async def _resolve_tool_schema_body(tools: str) -> str:  # noqa: F811 -- param n
 
 
 async def _set_llm_config_body(config: str) -> str:
-    """Override LLM profiles for sampling features. Format: feature:model,turns,timeout,max_tokens (one per line).
-    Features: visual_verify, screenshot_describe, visual_diff, do_intent, ui_intent, vfx_intent, animator_intent, summarize, distiller."""
     parsed = parse_tcp_config(config)
     if not parsed:
         return "err: no valid entries parsed"
@@ -109,10 +105,6 @@ def _fmt_bool(val) -> str:
 
 
 async def _mcp_status_body() -> str:
-    """Compact MCP status: scene, dirty, play/compile state, port, alias count,
-    version — plus Python-side liveness diagnostics (ARC-7 T3) that answer
-    honestly, never raising, when Unity itself is unreachable.
-    liveness: connected | connected-stalled | waking | reconnecting | domain-reloading | dormant | disconnected | unknown"""
     from .. import __version__
     try:
         cs_status = await _send("get_status", {}, timeout=_STATUS_TIMEOUT_S)
@@ -156,7 +148,6 @@ async def _mcp_status_body() -> str:
 
 
 async def _release_smoke_body() -> str:
-    """Run release readiness checks: status, aliases, compile. Returns PASS/FAIL summary."""
     results = []
 
     status = await _send("get_status", {})

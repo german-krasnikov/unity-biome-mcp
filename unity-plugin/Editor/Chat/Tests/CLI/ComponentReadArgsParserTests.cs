@@ -222,6 +222,16 @@ namespace UnityMCP.Editor.Chat.Tests.CLI
             Assert.IsFalse(r.IsValid, "Missing id makes get_components_list invalid");
         }
 
+        [Test]
+        public void Parse_ListComponents_IsTheSameToolAsGetComponentsList()
+        {
+            // list_components is the name the MCP client sends; get_components_list is its retired name.
+            var r = ComponentReadArgsParser.Parse("list_components", "{\"id\":\"$3E8\"}");
+            Assert.AreEqual(ReadToolKind.GetComponentsList, r.Kind);
+            Assert.IsTrue(r.IsValid);
+            Assert.AreEqual("$3E8", r.ObjectId);
+        }
+
         // ── Unknown tool name ──────────────────────────────────────────────────
 
         [Test]

@@ -10,4 +10,3 @@ FACT mupace.isWrite bool
 FACT mupace.isNeutral bool
 FACT mupace.isBatchReadonly bool
 FACT mupace.atCheckpoint bool
-INPUT mutationPace mupace.isWrite mupace.isNeutral mupace.isBatchReadonly mupace.atCheckpoint

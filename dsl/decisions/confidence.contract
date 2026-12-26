@@ -7,4 +7,3 @@ MODULE confidence_facts
 FACT conf.isWrite bool
 FACT conf.updatedValue number min=0 max=1
 INPUT confidenceBand conf.isWrite conf.updatedValue
-INPUT shouldVerify conf.updatedValue

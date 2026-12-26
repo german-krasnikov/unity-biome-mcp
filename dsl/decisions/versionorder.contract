@@ -6,4 +6,3 @@ FACT ver.parsed bool
 FACT ver.triple enum=less,equal,greater closed
 FACT ver.candPre bool
 FACT ver.curPre bool
-INPUT isNewer ver.parsed ver.triple ver.candPre ver.curPre

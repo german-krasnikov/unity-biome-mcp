@@ -6,4 +6,3 @@ COVERAGE declared-scope
 MODULE writepace_facts
 FACT pace.changesSceneState bool
 FACT pace.consecutiveWrites number min=0 max=1000000 integer
-INPUT writePace pace.changesSceneState pace.consecutiveWrites

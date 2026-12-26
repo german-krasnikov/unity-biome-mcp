@@ -209,10 +209,6 @@ def build_ui_batch(nodes: list[dict], parent: str | None) -> list[str]:
 
 
 async def _ui_intent_body(intent: str, parent: str | None = None, template: str | None = None, dry_run: bool = False) -> str:
-    """Convert NL intent to Unity UI hierarchy. Templates bypass Haiku.
-
-    template: hud|menu|dialog|grid. dry_run=True skips execution.
-    """
     # Template bypass
     if template:
         dsl = get_template_dsl(template)

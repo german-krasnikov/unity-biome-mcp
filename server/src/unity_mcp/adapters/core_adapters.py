@@ -3,10 +3,16 @@
 Each adapter translates ABC method calls → bridge.send('tool', args) → parse response.
 No imports from unity_mcp.tools — just the send callable.
 """
+import json
+import re
+import time
+import uuid
 from collections.abc import Callable, Coroutine
 from typing import Any
 
 from biome_editor.interfaces import (
+    CONSOLE_NO_ENTRIES,
+    CONSOLE_NO_ENTRIES_SINCE,
     IAnimationSystem,
     IAssetManager,
     IBatchSystem,
@@ -31,6 +37,10 @@ from biome_editor.interfaces import (
     MaterialPropertyType,
 )
 from biome_editor.interfaces.verify import reference_report, verification_report
+
+from ..console_since import new_mark, read_console_since
+from ..inference import PRIMITIVES
+from ..input_normalizer import normalize_value
 
 type SendFn = Callable[[str, dict[str, Any]], Coroutine[Any, Any, str]]
 
@@ -59,6 +69,13 @@ def _parse_property_line(line: str) -> MaterialPropertyInfo | None:
     raw_type = raw_type.strip().lower()
     prop_type = _TYPE_MAP.get(raw_type, MaterialPropertyType.FLOAT)
     return MaterialPropertyInfo(name=name, type=prop_type)
+
+
+def _one_path(path: str) -> str:
+    """inspect splits its paths at commas and has no escape for them."""
+    if "," in path:
+        raise ValueError(f"Unity would read a path with a comma as several objects: {path!r}")
+    return path
 
 
 class UnityMaterialAdapter(IMaterialSystem):
@@ -202,7 +219,20 @@ class UnitySceneAdapter(ISceneGraph):
         return [{"result": r}]
 
     async def create_node(self, node_type: str, name: str, parent_path: str) -> dict:
-        r = await self._send("create_node", {"name": name, "type": node_type, "parent": parent_path})
+        args = {"name": name, "parent": parent_path}
+        # A GameObject has no type of its own: it is made as a primitive or gets the named component.
+        if node_type in PRIMITIVES:
+            args["primitive"] = node_type
+        elif node_type != "GameObject":
+            if "," in node_type or len(node_type.split()) != 1:
+                raise ValueError(f"create_node takes one type, got {node_type!r}")
+            # Unity creates the object before it looks for the component. An unknown name must not leave an empty object behind.
+            # A short name can mean another type first (Image: UIElements.Image, not a component); the full name is always clear.
+            schema = str(await self._send("get_schema", {"type": node_type}))
+            if not any(line.startswith("Schema:") for line in schema.splitlines()):  # the middleware may put its lines first
+                raise ValueError(f"nothing created, use the full name of a component: {schema}")
+            args["components"] = node_type
+        r = await self._send("create_node", args)
         return {"result": r}
 
     async def delete_node(self, path: str) -> dict:
@@ -227,7 +257,7 @@ class UnityPropertyAdapter(IPropertySystem):
         self._send = send
 
     async def get_properties(self, node_path: str) -> dict:
-        r = await self._send("get_component", {"path": node_path})
+        r = await self._send("inspect", {"paths": _one_path(node_path)})
         return {"result": r}
 
     async def set_property(self, node_path: str, prop: str, value: Any) -> dict:
@@ -244,11 +274,18 @@ class UnityConsoleAdapter(IConsoleLog):
         return [{"raw": r}]
 
     async def mark(self) -> str:
-        return await self._send("mark_console", {})
+        # Unity stores no marks: a mark is the time it was made, in the format of the mark_console tool.
+        return f"mark:{new_mark()}"
 
     async def get_since(self, mark_id: str) -> list[dict]:
-        r = await self._send("get_console_logs_since", {"mark_id": mark_id})
-        return [{"raw": r}]
+        try:
+            mark = float(mark_id.removeprefix("mark:").partition(":")[0])
+        except ValueError:
+            raise ValueError(f"not a console mark: {mark_id!r}") from None
+        if not 0 <= mark <= time.time():
+            raise ValueError(f"console mark is not in the past: {mark_id!r}")
+        r = await read_console_since(mark, lambda since: self._send("get_console_logs", {"since": since, "_no_distill": True}))
+        return [{"raw": CONSOLE_NO_ENTRIES_SINCE if r in ("", CONSOLE_NO_ENTRIES) else r}]
 
 
 class UnityViewportAdapter(IViewportCapture):
@@ -357,7 +394,7 @@ class UnityNodeOpsAdapter(INodeOps):
         raise NotImplementedError("duplicate not exposed in Unity MCP tools")
 
     async def describe(self, path: str) -> dict:
-        r = await self._send("describe_node", {"path": path})
+        r = await self._send("inspect", {"paths": _one_path(path)})
         return {"result": r}
 
     async def call_method(self, path: str, method: str, args: list[Any] | None = None) -> dict:
@@ -409,11 +446,11 @@ class UnityEditorOpsAdapter(IEditorOps):
         return [line.strip() for line in str(r).splitlines() if line.strip()]
 
     async def select_node(self, path: str) -> dict:
-        r = await self._send("set_selection", {"path": path})
+        r = await self._send("editor", {"action": "select", "path": path})
         return {"result": r}
 
     async def describe_class(self, class_name: str) -> dict:
-        r = await self._send("describe_class", {"class": class_name})
+        r = await self._send("get_schema", {"type": class_name})
         return {"result": r}
 
 
@@ -448,12 +485,42 @@ class UnityTransformAdapter(ITransformSystem):
         return {"result": r}
 
 
+# The escapes BatchHelper.ParseValue knows. It takes every other character as it is.
+_BATCH_ESCAPES = str.maketrans({"\\": "\\\\", '"': '\\"', "\n": "\\n", "\r": "\\r", "\t": "\\t"})
+
+
+def _is_plain_item(item: Any) -> bool:
+    """The item reads the same in the flat form a,b,c: a number, a bool, or a text without a comma that stands for itself."""
+    if isinstance(item, str):
+        return bool(item) and "," not in item and item == item.strip() == normalize_value(item)
+    return isinstance(item, (int, float))
+
+
+def _batch_text(value: Any) -> str:
+    if isinstance(value, str):
+        return value
+    if isinstance(value, (list, tuple)) and all(map(_is_plain_item, value)):
+        return normalize_value(value)
+    return json.dumps(value)
+
+
+def _batch_line(command: dict) -> str:
+    """{"cmd": name, "args": {...}} as a line of the batch text. Every value is quoted, so spaces, quotes and line breaks stay in it."""
+    cmd, args = command.get("cmd"), command.get("args") or {}
+    if command.keys() - {"cmd", "args"} or not all(re.fullmatch(r"\w+", str(name or "")) for name in (cmd, *args)):
+        raise ValueError(f"a batch command is {{'cmd': name, 'args': {{name: value}}}}, got {command!r}")
+    texts = {key: _batch_text(value).translate(_BATCH_ESCAPES) for key, value in args.items() if value is not None}
+    return " ".join([cmd, *(f'{key}="{text}"' for key, text in texts.items())])
+
+
 class UnityBatchAdapter(IBatchSystem):
     def __init__(self, send: SendFn) -> None:
         self._send = send
 
     async def execute_batch(self, commands: list[dict]) -> dict:
-        return await self._send("execute_batch", {"commands": commands})
+        # The interface promises one transaction: without atomic Unity goes on after a failed command.
+        r = await self._send("execute_batch", {"commands": "\n".join(map(_batch_line, commands)), "atomic": "true"})
+        return {"result": r}
 
 
 class UnityVerifyAdapter(IVerifySystem):
@@ -481,7 +548,13 @@ class UnityTestingAdapter(ITestingSystem):
         self._send = send
 
     async def run_tests(self, filter: str = "", mode: str = "editor") -> dict:
-        return await self._send("run_tests", {"filter": filter, "mode": mode})
+        mode = "EditMode" if mode == "editor" else mode  # "editor" is the default of the interface
+        request_id = uuid.uuid4().hex  # Unity refuses a run without one
+        try:
+            r = await self._send("run_tests", {"filter": filter, "mode": mode, "request_id": request_id})
+        except OSError as lost:  # ConnectionError and TimeoutError too: the run may have started, answer as the run_tests tool does
+            r = f"START-UNKNOWN|request_id={request_id}|reason={type(lost).__name__}"
+        return {"result": r}
 
     async def get_test_run(self, run_id: str) -> dict:
         return await self._send("get_test_run", {"run_id": run_id})

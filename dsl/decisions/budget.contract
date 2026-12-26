@@ -12,7 +12,4 @@ FACT hit.total number min=0 max=100000000 integer
 FACT hit.ratio number min=0 max=1
 LINK budget.hitOk hitRateOk
 LINK budget.route budgetRoute
-INPUT hitRateOk hit.total hit.ratio
-INPUT budgetRoute budget.disabled budget.priority budget.feature budget.dayCapExceeded budget.sessionPct hit.total hit.ratio
-INPUT budgetRun budget.disabled budget.priority budget.feature budget.dayCapExceeded budget.sessionPct hit.total hit.ratio
 

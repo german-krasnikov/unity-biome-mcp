@@ -9,4 +9,3 @@ FACT probe.processDead bool
 FACT probe.hasWedge bool
 FACT probe.startupInProgress bool
 FACT probe.lockFileExists bool
-INPUT busySignal probe.hasPort probe.statePresent probe.stateStale probe.stateBusy probe.processDead probe.hasWedge probe.startupInProgress probe.lockFileExists

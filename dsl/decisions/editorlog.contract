@@ -18,7 +18,3 @@ FACT err.complete bool
 FACT err.fileReadable bool
 FACT err.typeFound bool
 FACT err.memberInCode bool
-INPUT failureCurrency log.failureOffset log.successOffset
-INPUT logPick log.hasPrimary log.hasPrev log.primaryCurrency log.prevCurrency log.prevNewer
-INPUT wedgeKind log.currency wedge.csErrors wedge.unparsable wedge.stillMissing
-INPUT errorOnDisk err.complete err.fileReadable err.typeFound err.memberInCode

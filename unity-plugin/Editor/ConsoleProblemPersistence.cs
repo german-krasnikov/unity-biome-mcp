@@ -37,45 +37,39 @@ namespace UnityMCP.Editor
         private static readonly List<string> _messages = new List<string>();
         private static readonly List<DateTime> _timestamps = new List<DateTime>();
 
+        // False after a domain reload: the lists are empty then, SessionState is not.
+        private static bool _loaded;
+
         /// <summary>Append a problem entry, trimming to MAX_PERSISTED_PROBLEMS (FIFO).
         /// Returns true if the append evicted an older entry — caller (ConsoleCapture)
         /// tracks that as a dropped-problem count so overflow isn't silent (M9).</summary>
-        internal static bool Append(LogType type, string message, DateTime timestamp)
+        internal static bool Append(LogType type, string message, DateTime timestamp, out Problem evicted)
         {
+            LoadOnce(); // Persist() below writes the lists over the problems from before the reload
             _types.Add(type);
             _messages.Add(message);
             _timestamps.Add(timestamp);
 
-            bool evicted = _types.Count > MAX_PERSISTED_PROBLEMS;
-            if (evicted)
+            evicted = default;
+            bool didEvict = _types.Count > MAX_PERSISTED_PROBLEMS;
+            if (didEvict)
             {
+                evicted = new Problem { Type = _types[0], Message = _messages[0], Timestamp = _timestamps[0] };
                 _types.RemoveAt(0);
                 _messages.RemoveAt(0);
                 _timestamps.RemoveAt(0);
             }
             Persist();
-            return evicted;
+            return didEvict;
         }
 
-        /// <summary>Problems newer than `since` — in-memory lists first (fast path, no reload
-        /// happened yet), SessionState second (reload wiped the in-memory lists but not the
-        /// persisted strings).</summary>
-        internal static List<Problem> GetSince(DateTime since)
+        /// <summary>The persisted problems, the oldest first, those from before a domain reload included.</summary>
+        internal static List<Problem> GetAll()
         {
-            List<LogType> types; List<string> messages; List<DateTime> timestamps;
-            if (_types.Count > 0)
-            {
-                types = _types; messages = _messages; timestamps = _timestamps;
-            }
-            else if (!TryLoadFromSessionState(out types, out messages, out timestamps))
-            {
-                return new List<Problem>(0);
-            }
-
-            var result = new List<Problem>(types.Count);
-            for (int i = 0; i < types.Count; i++)
-                if (timestamps[i] > since)
-                    result.Add(new Problem { Type = types[i], Message = messages[i], Timestamp = timestamps[i] });
+            LoadOnce();
+            var result = new List<Problem>(_types.Count);
+            for (int i = 0; i < _types.Count; i++)
+                result.Add(new Problem { Type = _types[i], Message = _messages[i], Timestamp = _timestamps[i] });
             return result;
         }
 
@@ -96,6 +90,7 @@ namespace UnityMCP.Editor
             _types.Clear();
             _messages.Clear();
             _timestamps.Clear();
+            _loaded = false;
         }
 
         private static void Persist()
@@ -115,18 +110,17 @@ namespace UnityMCP.Editor
             foreach (var t in _timestamps) yield return t.Ticks.ToString();
         }
 
-        private static bool TryLoadFromSessionState(out List<LogType> types, out List<string> messages,
-                                                     out List<DateTime> timestamps)
+        private static void LoadOnce()
         {
-            types = new List<LogType>();
-            messages = new List<string>();
-            timestamps = new List<DateTime>();
+            if (_loaded) return;
+            _loaded = true;
 
-            string linesText = UnityEditor.SessionState.GetString(LinesKey, "");
-            if (string.IsNullOrEmpty(linesText)) return false;
+            // The types tell whether there is anything: one problem without a text leaves the lines empty.
+            string typesText = UnityEditor.SessionState.GetString(TypesKey, "");
+            if (string.IsNullOrEmpty(typesText)) return;
 
-            var lines = linesText.Split(Delimiter[0]);
-            var typeNames = UnityEditor.SessionState.GetString(TypesKey, "").Split(Delimiter[0]);
+            var typeNames = typesText.Split(Delimiter[0]);
+            var lines = UnityEditor.SessionState.GetString(LinesKey, "").Split(Delimiter[0]);
             var ticks = UnityEditor.SessionState.GetString(TimesKey, "").Split(Delimiter[0]);
 
             int n = Math.Min(lines.Length, Math.Min(typeNames.Length, ticks.Length));
@@ -134,11 +128,10 @@ namespace UnityMCP.Editor
             {
                 if (!long.TryParse(ticks[i], out var t)) continue;
                 if (!Enum.TryParse<LogType>(typeNames[i], out var type)) continue;
-                messages.Add(lines[i]);
-                types.Add(type);
-                timestamps.Add(new DateTime(t));
+                _messages.Add(lines[i]);
+                _types.Add(type);
+                _timestamps.Add(new DateTime(t));
             }
-            return messages.Count > 0;
         }
     }
 }

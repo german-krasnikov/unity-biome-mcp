@@ -13,4 +13,5 @@ EXAMPLES isNewer
   v09-release-over-its-rc | true | equal | false | true -> true  # characterized: a pre-release user sees the release of their own line (1.52.0-rc.1 -> 1.52.0)
   v10-rc-over-sibling-rc | true | equal | true | true -> false  # characterized: a pre-release user does not see a sibling pre-release of the same triple
   v11-rc-user-past-triple | true | less | false | true -> false  # characterized: a pre-release user already past this triple sees no banner for an older stable release
+  v12-unparsed-greater | false | greater | false | false -> false  # _update_check.py _is_newer: an unparsable local version reads as 0.0.0, so any release compares greater; still false, as v01
 END

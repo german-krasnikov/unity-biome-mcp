@@ -433,20 +433,6 @@ async def _uitk_intent_body(
     template: str | None = None,
     dry_run: bool = False,
 ) -> str:
-    """Generate a UXML + USS file pair from a natural-language UI description.
-    Side effect: unless dry_run=True, writes both project assets; attach_to also adds a
-    UIDocument or PanelRenderer scene component. Completed steps are not rolled back if a later
-    step fails. Failure output distinguishes retained files, confirmed Unity
-    auto-reverts, and attempted files whose cleanup is uncertain. Without
-    template, invokes
-    configured Claude sampling and may
-    consume provider quota. For uGUI use ui_intent.
-    template: hud|menu|dialog|settings|editor_window bypasses Haiku entirely.
-    name: base filename (e.g. "InventoryPanel" → InventoryPanel.uxml + .uss).
-    path: output folder, default "Assets/UI".
-    attach_to: scene path to UIDocument or PanelRenderer GameObject to wire after creation.
-    dry_run: return UXML+USS text without writing files.
-    """
     if template:
         dsl = get_template_dsl(template)
         if dsl is None:

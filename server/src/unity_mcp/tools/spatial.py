@@ -49,16 +49,6 @@ async def _spatial_query_body(action: str, path: str | None = None, target: str 
                         vertices: str | None = None,
                         region_id: str | None = None,
                         cap: int | None = None) -> str:
-    """Spatial queries. action: nearest|in_front_of|objects_in_radius|bounds_info|raycast|spatial_map|objects_in_polygon.
-    nearest: find closest object (optionally filtered by component name).
-    in_front_of: position in front of object at distance.
-    objects_in_radius: list all objects within radius. path is optional when center='x,y,z' is given.
-    bounds_info: detailed bounds/dimensions of object.
-    raycast: cast ray from path/pos to target, returns hits sorted by distance.
-    spatial_map: ASCII grid map of objects in XZ plane. cell_size in meters.
-    objects_in_polygon: objects whose XZ pivot is inside a polygon. Provide either
-    vertices='x1,z1;x2,z2;...' (>=3 pairs) or a previously defined region_id;
-    supplied vertices are always validated. cap=max results (default 50)."""
     if action == "objects_in_polygon":
         if vertices is None and not region_id:
             from fastmcp.exceptions import ToolError
@@ -80,13 +70,6 @@ async def _spatial_query_body(action: str, path: str | None = None, target: str 
 
 async def _region_clear_body(vertices: str, dry_run: bool = True,
                        filter: str | None = None, cap: int = 50) -> str:
-    """Delete (or preview) all objects whose XZ pivot is inside the polygon region. Deletes scene objects when dry_run=False. No confirmation required.
-
-    vertices: CSV polygon 'x1,z1;x2,z2;...' (>=3 pairs).
-    dry_run: True = list objects that WOULD be deleted (safe default). False = delete them.
-    filter: optional name-pattern substring; only matching objects are affected.
-    cap: max objects processed (default 50, hard max 200).
-    """
     _validate_polygon(vertices)
     return await _send("region_clear", _args(
         vertices=vertices,
@@ -102,15 +85,6 @@ async def _navmesh_query_body(action: str, center: str | None = None,
                         agentHeight: float | None = None,
                         agentClimb: float | None = None,
                         agentSlope: float | None = None) -> str:
-    """NavMesh queries and management. Bakes or clears NavMesh data for bake/clear actions. No confirmation required. action: sample|path|raycast|bake|status|clear|get_settings|set_settings.
-    sample: find nearest walkable point to center.
-    path: calculate path from from_pos to to.
-    raycast: NavMesh raycast from from_pos toward to.
-    bake: build NavMesh (NavMeshSurface components or legacy NavMeshBuilder).
-    status: triangulation stats (triangles, vertices, areas).
-    clear: remove all baked NavMesh data.
-    get_settings: list all NavMesh agent type settings.
-    set_settings: update NavMeshSurface agent params (agentRadius/agentHeight/agentClimb/agentSlope)."""
     d: dict = {"action": action, "area_mask": str(area_mask)}
     if center: d["center"] = center
     if from_pos: d["from"] = from_pos
