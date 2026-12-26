@@ -36,6 +36,7 @@ from unity_mcp.tool_names import editor_payload
 from unity_mcp.tools.generated import catalog_tools
 from unity_mcp.tools.generated.catalog_actions import TOOL_ACTIONS
 from unity_mcp.tools.generated.catalog_params import PARAM_DESCRIPTIONS
+from unity_mcp.tools.testing_parse import unknown_start
 
 
 def test_scene_adapter_inherits_shared_contract():
@@ -739,7 +740,19 @@ class TestUnityBatchAdapter:
         assert await self._sent([{"cmd": "x", "args": {"on": True, "n": 1.5, "text": 'a "b"\\\nпуть k=v'}}]) \
             == 'x on="true" n="1.5" text="a \\"b\\"\\\\\\nпуть k=v"'
 
-    @pytest.mark.parametrize("command", [{}, {"tool": "undo"}, {"cmd": "undo", "steps": 2}])
+    @pytest.mark.parametrize("value,text", [
+        ([1, 2.5, 3], "1,2.5,3"), (("a", True), "a,true"), ([], ""),  # as normalize_value of set_component_property writes them
+        ([{"a": 1}], '[{\\"a\\": 1}]'), ([[1, 2], [3, 4]], "[[1, 2], [3, 4]]"),  # a structure stays JSON
+        ("\x01\b\f\x0b\u2028\x85", "\x01\b\f\x0b\u2028\x85"),  # Unity knows no escape for them and takes them as they are
+        ("\r\n\t", "\\r\\n\\t"),
+    ])
+    async def test_lists_and_control_characters(self, value, text):
+        assert await self._sent([{"cmd": "x", "args": {"v": value}}]) == f'x v="{text}"'
+
+    @pytest.mark.parametrize("command", [
+        {}, {"tool": "undo"}, {"cmd": "undo", "steps": 2}, {"cmd": "undo\ndelete_node"}, {"cmd": "undo\n"}, {"cmd": "#x"},
+        {"cmd": "undo", "args": {"a\nb": 1}}, {"cmd": "undo", "args": {"a=1 b": 1}}, {"cmd": "undo", "args": {"": 1}},
+    ])
     async def test_refuses_a_command_it_would_send_incomplete(self, command):
         send = FakeSend()
         with pytest.raises(ValueError, match="cmd"):
@@ -757,6 +770,21 @@ class TestUnityTestingAdapter:
         assert await UnityTestingAdapter(send).run_tests("My.Test", **given) == {"result": "tests-started|run_id=run-1"}
         [(command, args)] = send.calls
         assert (command, args["mode"], args["filter"]) == ("run_tests", sent, "My.Test")
+
+    @pytest.mark.parametrize("lost", [ConnectionError("gone"), TimeoutError()])
+    async def test_a_lost_answer_names_the_request(self, lost):
+        async def send(command, args):
+            sent.append(args["request_id"])
+            raise lost
+        sent = []
+        result = await UnityTestingAdapter(send).run_tests()
+        assert result == {"result": unknown_start(sent[0], type(lost).__name__)}  # the answer of the run_tests tool
+
+    async def test_a_refusal_stays_an_error(self):
+        async def send(command, args):
+            raise RuntimeError("mode must be EditMode or PlayMode")
+        with pytest.raises(RuntimeError, match="EditMode"):
+            await UnityTestingAdapter(send).run_tests(mode="x")
 
     async def test_every_run_has_its_own_request_id(self):
         send = FakeSend()

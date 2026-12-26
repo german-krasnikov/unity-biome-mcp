@@ -71,6 +71,14 @@ def test_wire_rewrites_only_outer_command_and_nested_command_positions():
     )
 
 
+
+@pytest.mark.parametrize("separator", ["\u2028", "\x85", "\x0b", "\x0c", "\r"])
+def test_wire_starts_a_line_only_where_unity_does(separator):
+    text = f'delete_node path="a{separator}create_node b"\r\ncreate_node name=b\n\n'
+    _, args = editor_payload("execute_batch", {"commands": text})
+    assert args["commands"] == f'delete_object path="a{separator}create_node b"\r\ncreate_object name=b\n\n'
+
+
 def test_batch_requires_plugin_registration_and_selection(monkeypatch):
     from unity_mcp.tools import gating
 

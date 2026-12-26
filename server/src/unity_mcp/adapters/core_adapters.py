@@ -4,6 +4,7 @@ Each adapter translates ABC method calls → bridge.send('tool', args) → parse
 No imports from unity_mcp.tools — just the send callable.
 """
 import json
+import re
 import time
 import uuid
 from collections.abc import Callable, Coroutine
@@ -39,6 +40,7 @@ from biome_editor.interfaces.verify import reference_report, verification_report
 
 from ..console_since import read_console_since
 from ..inference import PRIMITIVES
+from ..input_normalizer import normalize_value
 
 type SendFn = Callable[[str, dict[str, Any]], Coroutine[Any, Any, str]]
 
@@ -483,13 +485,25 @@ class UnityTransformAdapter(ITransformSystem):
         return {"result": r}
 
 
+# The escapes BatchHelper.ParseValue knows. It takes every other character as it is.
+_BATCH_ESCAPES = str.maketrans({"\\": "\\\\", '"': '\\"', "\n": "\\n", "\r": "\\r", "\t": "\\t"})
+
+
+def _batch_text(value: Any) -> str:
+    if isinstance(value, str):
+        return value
+    if isinstance(value, (list, tuple)) and not any(isinstance(item, (dict, list, tuple)) for item in value):
+        return normalize_value(value)
+    return json.dumps(value)
+
+
 def _batch_line(command: dict) -> str:
     """{"cmd": name, "args": {...}} as a line of the batch text. Every value is quoted, so spaces, quotes and line breaks stay in it."""
-    if not command.get("cmd") or command.keys() - {"cmd", "args"}:
-        raise ValueError(f"a batch command is {{'cmd': name, 'args': {{...}}}}, got {command!r}")
-    args = {key: value for key, value in (command.get("args") or {}).items() if value is not None}
-    texts = {key: value if isinstance(value, str) else json.dumps(value) for key, value in args.items()}
-    return " ".join([command["cmd"], *(f"{key}={json.dumps(text, ensure_ascii=False)}" for key, text in texts.items())])
+    cmd, args = command.get("cmd"), command.get("args") or {}
+    if command.keys() - {"cmd", "args"} or not all(re.fullmatch(r"\w+", str(name or "")) for name in (cmd, *args)):
+        raise ValueError(f"a batch command is {{'cmd': name, 'args': {{name: value}}}}, got {command!r}")
+    texts = {key: _batch_text(value).translate(_BATCH_ESCAPES) for key, value in args.items() if value is not None}
+    return " ".join([cmd, *(f'{key}="{text}"' for key, text in texts.items())])
 
 
 class UnityBatchAdapter(IBatchSystem):
@@ -528,8 +542,11 @@ class UnityTestingAdapter(ITestingSystem):
 
     async def run_tests(self, filter: str = "", mode: str = "editor") -> dict:
         mode = "EditMode" if mode == "editor" else mode  # "editor" is the default of the interface
-        # Unity refuses a run without a request_id.
-        r = await self._send("run_tests", {"filter": filter, "mode": mode, "request_id": uuid.uuid4().hex})
+        request_id = uuid.uuid4().hex  # Unity refuses a run without one
+        try:
+            r = await self._send("run_tests", {"filter": filter, "mode": mode, "request_id": request_id})
+        except OSError as lost:  # ConnectionError and TimeoutError too: the run may have started, answer as the run_tests tool does
+            r = f"START-UNKNOWN|request_id={request_id}|reason={type(lost).__name__}"
         return {"result": r}
 
     async def get_test_run(self, run_id: str) -> dict:
