@@ -357,7 +357,7 @@ class UnityNodeOpsAdapter(INodeOps):
         raise NotImplementedError("duplicate not exposed in Unity MCP tools")
 
     async def describe(self, path: str) -> dict:
-        r = await self._send("describe_node", {"path": path})
+        r = await self._send("inspect", {"paths": path})
         return {"result": r}
 
     async def call_method(self, path: str, method: str, args: list[Any] | None = None) -> dict:

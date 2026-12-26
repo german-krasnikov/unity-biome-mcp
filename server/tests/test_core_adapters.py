@@ -1,5 +1,9 @@
 """TDD tests for core ABC adapters (17 adapters covering all applicable biome-editor-core ABCs)."""
+import inspect
+from typing import Any
+
 import pytest
+import toolmeta_reader
 from biome_editor.interfaces import ISceneGraph
 from biome_editor.reference_examples import check_reference_example
 
@@ -24,6 +28,7 @@ from unity_mcp.adapters.core_adapters import (
     UnityVFXAdapter,
     UnityViewportAdapter,
 )
+from unity_mcp.tool_names import editor_payload
 
 
 def test_scene_adapter_inherits_shared_contract():
@@ -443,7 +448,7 @@ class TestUnitySignalAdapter:
 class TestUnityNodeOpsAdapter:
     @pytest.fixture
     def send(self):
-        return FakeSend({"rename_node": "ok", "reparent_node": "ok", "describe_node": "MeshFilter, BoxCollider"})
+        return FakeSend({"rename_node": "ok", "reparent_node": "ok", "inspect": "--- /Cube ---\nname: Cube\nactive: true"})
 
     @pytest.fixture
     def adapter(self, send):
@@ -462,8 +467,9 @@ class TestUnityNodeOpsAdapter:
             await adapter.duplicate("/Obj")
 
     async def test_describe(self, adapter, send):
-        await adapter.describe("/Cube")
-        assert send.calls[-1] == ("describe_node", {"path": "/Cube"})
+        result = await adapter.describe("/Cube")
+        assert send.calls == [("inspect", {"paths": "/Cube"})]
+        assert result == {"result": "--- /Cube ---\nname: Cube\nactive: true"}
 
     async def test_call_method_raises(self, adapter):
         with pytest.raises(NotImplementedError):
@@ -657,3 +663,54 @@ async def test_post_change_checks_references_and_compile_state(case, errors):
 
     report = await UnityVerifyAdapter(send).verify_after_change()
     check_verification_example(case, report, compile_state="idle", require_missing_refs=True)
+
+
+# --- Every adapter call against the contract Unity registers ---
+
+_SAMPLES = {str: "x", str | None: "x", int: 1, float: 1.0, Any: "x", list[float] | None: [1.0, 2.0, 3.0], list[dict]: [{}], list[Any] | None: ["x"]}
+_RESPONSES = {"validate_references": '{"missing_refs":0,"errors":0}', "screenshot": ""}
+
+# Calls Unity refuses or half-ignores today. Each needs a decision about its interface; a fixed one must leave this table.
+KNOWN_BROKEN_CALLS = {
+    "UnityCompileAdapter.sync": "recompile: not sent [], not read ['timeout']",
+    "UnityConsoleAdapter.get_since": "get_console_logs_since: Unity has no such command",
+    "UnityConsoleAdapter.mark": "mark_console: Unity has no such command",
+    "UnityEditorOpsAdapter.describe_class": "describe_class: Unity has no such command",
+    "UnityEditorOpsAdapter.select_node": "set_selection: Unity has no such command",
+    "UnityProjectSettingsAdapter.get_setting": "project_settings: not sent ['target'], not read ['key']",
+    "UnityProjectSettingsAdapter.set_setting": "project_settings: not sent ['target'], not read ['key']",
+    "UnitySceneAdapter.create_node": "create_node: not sent [], not read ['type']",
+    "UnitySceneAdapter.find_nodes": "find_nodes: not sent [], not read ['pattern']",
+    "UnitySignalAdapter.connect_signal": "wire_event: not sent ['component', 'path'], not read ['source']",
+    "UnitySignalAdapter.disconnect_signal": "unwire_event: not sent ['component', 'path'], not read ['method', 'source', 'target']",
+    "UnitySignalAdapter.get_connections": "get_unity_events: not sent [], not read ['event']",
+    "UnitySignalAdapter.list_signals": "list_events: not sent ['component', 'event'], not read []",
+}
+
+
+def _broken(command: str, args: dict) -> str | None:
+    wire, args = editor_payload(command, args)
+    contract = toolmeta_reader.read_generated().get(wire)
+    if contract is None:
+        return f"{command}: Unity has no such command"
+    missing, unread = contract["required"] - set(args), set(args) - contract["required"] - contract["optional"]
+    return f"{command}: not sent {sorted(missing)}, not read {sorted(unread)}" if missing or unread else None
+
+
+async def test_every_adapter_call_fits_the_command_unity_registers():
+    broken, called = {}, 0
+    for adapter in vars(core_adapters).values():
+        if not (inspect.isclass(adapter) and adapter.__module__ == core_adapters.__name__):
+            continue
+        for name, method in inspect.getmembers(adapter, inspect.iscoroutinefunction):
+            send = FakeSend(_RESPONSES)
+            params = list(inspect.signature(method).parameters.values())[1:]
+            try:
+                await method(adapter(send), *(_SAMPLES[param.annotation] for param in params))
+            except NotImplementedError:
+                continue
+            assert send.calls, f"{adapter.__name__}.{name} sends nothing"
+            called += len(send.calls)
+            broken.update({f"{adapter.__name__}.{name}": why for call in send.calls if (why := _broken(*call))})
+    assert called > 40
+    assert broken == KNOWN_BROKEN_CALLS
