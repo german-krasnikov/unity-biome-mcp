@@ -29,6 +29,10 @@ _MIGRATED = ("dsl-bottlenecks-2026-11 (Q1): the action enumeration is generated 
              "several actions at once stayed in DOC. 'add an action' is a 2-edit change now, not 3.")
 
 INTENDED: dict[str, dict[str, str]] = {
+    "apply_scene_change": {
+        "description": "2026-12-26: the DOC line sent the client to `batch`, a name no MCP tool has since the public "
+                       "vocabulary migration (5eb008d4); it names `execute_batch` now.",
+    },
     "verify_after_change": {
         "description": "Post-change verification observes scene references as well as compilation.",
         "schema": "The optional report_format selects the core verification report.",

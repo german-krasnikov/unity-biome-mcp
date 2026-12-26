@@ -19,6 +19,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 
 - **Chat card for `list_components`:** the chat window shows the object and its components again. The card still listened only for the retired name `get_components_list`, which it keeps accepting.
+- **`apply_scene_change` description:** it sends the client to `execute_batch` for other commands, not to `batch`, which is no longer a tool name.
 
 ## [v3.0.3] — 2026-11-17
 
