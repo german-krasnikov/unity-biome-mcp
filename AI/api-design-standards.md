@@ -230,7 +230,7 @@ distillation.
 Run the focused policy checks from `server/`:
 
 ```bash
-uv run pytest tests/boundary/test_api_standards.py tests/boundary/test_toolspec_v2_parity.py \
+uv run pytest tests/boundary/test_api_standards.py tests/config/test_gating_derived.py \
   tests/boundary/test_schema_parity.py tests/boundary/test_registration_parity.py -q
 ```
 

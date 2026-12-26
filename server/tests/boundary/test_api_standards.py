@@ -3,7 +3,7 @@ API Design Standards enforcement — auto-checks for Pattern A booleans,
 duplicate docstrings, ToolSpec coverage, and arg-name → TCP-key alignment.
 Runs in the standard 'not live' pytest suite (no Unity required).
 
-Complements test_toolspec_v2_parity.py (which checks _SPECS completeness).
+Complements config/test_gating_derived.py (which checks the sets derived from _SPECS).
 Covers all tool modules that expose public async functions registered via mcp.tool().
 Helper modules (intent_common, reload_ladder, schema_registry) are excluded
 because their public async functions are internal utilities, not MCP tools.
