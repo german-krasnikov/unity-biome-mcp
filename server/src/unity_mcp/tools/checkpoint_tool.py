@@ -4,7 +4,7 @@ import contextlib
 import uuid
 from datetime import UTC, datetime
 
-from ._common import bind
+from ._common import _guard_read_only, bind
 from .generated.catalog_tools import checkpoint_create, checkpoint_restore, tools  # noqa: F401
 
 _send = None
@@ -105,6 +105,7 @@ async def _checkpoint_restore_body(checkpoint_id: str, force: bool = False) -> s
     cp = cp_store.load(checkpoint_id)
     if cp is None:
         return f"err: checkpoint_not_found  id={checkpoint_id}"
+    _guard_read_only("checkpoint_restore")
 
     # Get current domain stamp via diagnose
     diag = await _send("diagnose", {})

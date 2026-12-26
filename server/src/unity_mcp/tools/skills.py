@@ -92,6 +92,7 @@ async def _use_skill_body(name: str, params: str | None = None) -> str:
     path = os.path.join(_skills_dir(), f"{name}.json")
     if not os.path.exists(path):
         return await list_skills()  # module-level name, now the generated wrapper re-exported above
+    _guard_read_only("use_skill")  # before the counter: _send would refuse only after it is written
     skill = await asyncio.to_thread(_read_json, path)
     code = skill["code"]
     if params:

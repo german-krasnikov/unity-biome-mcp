@@ -134,6 +134,46 @@ async def test_checkpoint_restore_uses_file_on_stale_domain(tmp_path):
 
 
 @pytest.mark.asyncio
+async def test_checkpoint_restore_refused_in_read_only_leaves_the_file_alone(tmp_path, monkeypatch):
+    """The file fallback writes without Unity, so the gate of _send never sees it: the tool itself must refuse."""
+    from fastmcp.exceptions import ToolError
+
+    from unity_mcp.checkpoint import Checkpoint, FileManifest
+    from unity_mcp.tools import checkpoint_tool as mod
+
+    f = tmp_path / "a.cs"
+    f.write_text("user work", encoding="utf-8")
+    content_store = _make_content_store(tmp_path)
+    cp_store = _make_cp_store(tmp_path, content_store)
+    cp = Checkpoint(
+        checkpoint_id=str(uuid.uuid4()),
+        turn_id=1,
+        state="ready",
+        fingerprint="fp123456789012",
+        manifest=FileManifest.of({str(f): content_store.put("before")}),
+        undo_group_id=-1,
+        domain_stamp="",
+        created_at="2026-08-14T00:00:00+00:00",
+        finalized_at=None,
+    )
+    cp_store.save(cp)
+
+    async def fake_send(cmd, args):
+        return "stamp=x"
+
+    _setup_tool(fake_send)
+    monkeypatch.setenv("UNITY_MCP_READ_ONLY", "1")
+
+    with patch("unity_mcp.tools.checkpoint_tool._get_cp_store", return_value=cp_store):
+        with patch("unity_mcp.tools.checkpoint_tool._get_content_store", return_value=content_store):
+            with pytest.raises(ToolError, match="READ_ONLY_BLOCKED"):
+                await mod.checkpoint_restore(checkpoint_id=cp.checkpoint_id)
+
+    assert f.read_text(encoding="utf-8") == "user work"
+    assert cp_store.load(cp.checkpoint_id).state == "ready"
+
+
+@pytest.mark.asyncio
 async def test_checkpoint_restore_not_found(tmp_path):
     """Unknown checkpoint_id returns error string."""
     from unity_mcp.tools import checkpoint_tool as mod
