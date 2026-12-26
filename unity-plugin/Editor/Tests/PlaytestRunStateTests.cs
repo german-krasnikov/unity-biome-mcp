@@ -61,6 +61,32 @@ namespace UnityMCP.Editor.Tests
         }
 
         [Test]
+        public async Task Run_ErrorBeforeTheRun_ConsoleIsClean()
+        {
+            ConsoleCapture.InjectForTestAt("old error", UnityEngine.LogType.Error, DateTime.Now.AddSeconds(-1));
+            RegisterCleanup(ConsoleCapture.Clear);
+            var tcs = new TaskCompletionSource<string>();
+            PlaytestRunner.Run("ASSERT_CONSOLE_CLEAN", 5f, tcs, requiresPlayMode: false);
+
+            StringAssert.Contains("PLAYTEST: 1/1", await AwaitBoundedAsync(tcs));
+        }
+
+        [Test]
+        public async Task Run_ErrorDuringTheRunAndADomainReload_ConsoleIsNotClean()
+        {
+            RegisterCleanup(ConsoleCapture.Clear);
+            var tcs = new TaskCompletionSource<string>();
+            PlaytestRunner.Run("ASSERT_CONSOLE_CLEAN", 5f, tcs, requiresPlayMode: false);
+            ConsoleCapture.InjectForTest("new error", UnityEngine.LogType.Error);
+            ConsoleCapture.SimulateDomainReloadForTest();
+
+            var report = await AwaitBoundedAsync(tcs);
+
+            StringAssert.Contains("ASSERT_CONSOLE_CLEAN — FAIL", report);
+            StringAssert.Contains("new error", report);
+        }
+
+        [Test]
         public async Task Current_AfterRunCompletes_ReflectsTerminalState()
         {
             var tcs = new TaskCompletionSource<string>();

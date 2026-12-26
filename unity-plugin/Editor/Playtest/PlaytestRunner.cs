@@ -26,7 +26,6 @@ namespace UnityMCP.Editor
 
         // Phase 5.3 seams — injected by MCPServer static ctor so Playtest asmdef does not depend
         // on monolith types (ConsoleCapture, FileOutputHelper, SimulatorRegistry, UIElementHelper).
-        internal static Func<int, string, string> GetConsoleLogs;
         internal static Func<byte[], string, string> WritePng;
         internal static Func<string, SimulatorArgs, IPlaytestSimulator> CreateSimulator;
         internal static Func<UnityEngine.GameObject, string, bool> UISimulateClick;
@@ -55,11 +54,14 @@ namespace UnityMCP.Editor
         // requiresPlayMode: threaded by B05's caller-side header gate (CommandRouter.AsyncRunPlaytest).
         // Consumed in Tick()'s Play-mode abort below (B06) — the caller decides via the parsed
         // header; Run()/Tick() never re-parses it.
+        // startedAt: the caller sets it when it ran something of the playtest (before_hook) already; null is now.
         // runId: B13 — caller-preallocated identity (e.g. E02's async dispatch); null generates one.
         public static void Run(string script, float globalTimeout, TaskCompletionSource<string> tcs,
             bool abortOnFail = false, bool snapshotOnFailure = false, bool fresh = false,
-            bool strict = false, bool requiresPlayMode = true, string runId = null, string format = "text")
+            bool strict = false, bool requiresPlayMode = true, string runId = null, string format = "text",
+            DateTime? startedAt = null)
         {
+            var consoleStart = startedAt ?? DateTime.Now;
             if (_isRunning) { tcs.TrySetResult("ERROR: Playtest already running. Wait for completion."); return; }
             if (_reservedRunIdVal.IsMatch(script))
             {
@@ -168,6 +170,7 @@ namespace UnityMCP.Editor
             int failedBeforeStep = 0;           // captured before each step to detect setup failures
             int passedBeforeStep = 0;           // C07: EXPECT_FAIL's pre-step baseline for `passed`
             PlaytestRunState.Begin(effectiveRunId, stepStartUtc, steps.Count); // B14/E01: observable slice
+            PlaytestConsoleWindow.Open(consoleStart, requiresPlayMode);
             WriteSentinel(effectiveRunId); // C05: reload sentinel — deleted by FinishRun() below
             var stepReceipts = new List<PlaytestStepReceipt>(); // B16: structured step ledger
             bool abortedRun = false; // B16: outer.teardown_ok is false only when this is set
@@ -828,6 +831,7 @@ namespace UnityMCP.Editor
             _isRunning = false;
             SetTimeScale(1f);
             PlaytestMonitorRegistry.StopAll();
+            PlaytestConsoleWindow.Close();
             _activeSimulator = null;
             _moveTcs = null;
             _mcpTcs = null;

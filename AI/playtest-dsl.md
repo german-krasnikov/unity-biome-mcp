@@ -387,7 +387,7 @@ ASSERT_CHANGED status_before
 
 ### ASSERT_CONSOLE_CLEAN
 
-Fail on error entries in the captured console.
+Fail on errors, exceptions and failed asserts that were logged during the playtest.
 
 ```
 ASSERT_CONSOLE_CLEAN
@@ -395,9 +395,9 @@ ASSERT_CONSOLE_CLEAN IGNORE "NullReferenceException,deprecation_warning"
 ```
 
 **Syntax:** `ASSERT_CONSOLE_CLEAN [IGNORE "pattern1,pattern2"]`\
-**Scope:** the last 20 error entries of the captured console, not limited to this run\
+**Scope:** the last 20 problems since the playtest started. The first playtest after Play Mode was entered also covers entering it (`Awake`, `Start`)\
 **Filters out:** comma-separated substring patterns (trimmed, quotes stripped)\
-Exceptions and asserts logged while a step runs are reported separately as `CONSOLE_ERR`; `IGNORE` does not filter them.
+Problems logged while another step runs are also reported as `CONSOLE_ERR`; `IGNORE` does not filter those.
 
 ---
 

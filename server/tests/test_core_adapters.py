@@ -756,6 +756,23 @@ class TestUnityBatchAdapter:
     async def test_lists_and_control_characters(self, value, text):
         assert await self._sent([{"cmd": "x", "args": {"v": value}}]) == f'x v="{text}"'
 
+    @pytest.mark.parametrize("value,text", [
+        ([1, 2.5, 3], "1,2.5,3"), ([], ""), ([1, None], "1,null"), (["/Big Cube", "b"], "/Big Cube,b"),
+        (["1", "0", "2"], "1,0,2"), (["Yes", "a"], "Yes,a"), (["f(a,b)", "c"], "f(a,b),c"), (["a", ""], "a,"), (["", ""], ","),
+        (["red"], "[red]"), ([True], "true"), ([[1, 2], [3, 4]], "[[1, 2],[3, 4]]"),  # Unity reads a bare red as a color
+    ])
+    async def test_list_for_a_property_in_the_form_unity_splits(self, value, text):
+        assert await self._sent([{"cmd": "set_component_property", "args": {"value": value}}]) == f'set_component_property value="{text}"'
+
+    @pytest.mark.parametrize("value", [
+        ["a,b", "c"], [" a", "b"], [""], ["a)", "b"], ["a(", "b"], [{"a": 1}], [["a"]],
+    ])
+    async def test_refuses_a_list_that_unity_would_read_as_another(self, value):
+        send = FakeSend()
+        with pytest.raises(ValueError, match="list"):
+            await UnityBatchAdapter(send).execute_batch([{"cmd": "set_component_property", "args": {"value": value}}])
+        assert send.calls == []
+
     @pytest.mark.parametrize("command", [
         {}, {"tool": "undo"}, {"cmd": "undo", "steps": 2}, {"cmd": "undo\ndelete_node"}, {"cmd": "undo\n"}, {"cmd": "#x"},
         {"cmd": "undo", "args": {"a\nb": 1}}, {"cmd": "undo", "args": {"a=1 b": 1}}, {"cmd": "undo", "args": {"": 1}},

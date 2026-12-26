@@ -206,7 +206,7 @@ namespace UnityMCP.Editor
             // CommandRouterDispatcher or ScreenshotCapture directly (they live in the monolith).
             PlaytestRunner.Dispatcher = CommandRouterDispatcher.Instance;
             PlaytestRunner.CaptureScreenshot = n => ScreenshotCapture.CaptureToFile(cameraName: n);
-            PlaytestRunner.GetConsoleLogs = (n, lvl) => ConsoleCapture.GetLogs(n, lvl);
+            PlaytestConsoleWindow.GetProblemsSince = ConsoleCapture.GetProblemsSince;
             PlaytestRunner.WritePng = (data, prefix) => FileOutputHelper.WritePng(data, prefix: prefix);
             PlaytestRunner.CreateSimulator = SimulatorRegistry.Create;
             PlaytestRunner.UISimulateClick = UIElementHelper.SimulateClick;

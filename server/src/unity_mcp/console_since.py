@@ -6,6 +6,7 @@ import time
 from collections.abc import Awaitable, Callable
 from typing import Any
 
+from .answer_notes import without_trailing_notes
 from .console_levels import PROBLEM_LEVELS
 
 type ReadLast = Callable[[float], Awaitable[str]]
@@ -41,7 +42,7 @@ async def read_problems_since(mark: float, send: Callable[[str, dict[str, Any]],
     second before the mark fails the gate too, which costs one more try, while a new error taken for an old one would be saved."""
     raw, _ = await _read_window(mark, lambda since: send(
         "get_console_logs", {"level": PROBLEM_LEVELS, "since": since, "_no_distill": True}))
-    return "" if raw.strip().lower() in _EMPTY else _with_overflow_warning(raw.splitlines()) or raw
+    return "" if without_trailing_notes(raw).strip().lower() in _EMPTY else _with_overflow_warning(raw.splitlines()) or raw
 
 
 async def _read_window(mark: float, read_last: ReadLast) -> tuple[str, float]:
