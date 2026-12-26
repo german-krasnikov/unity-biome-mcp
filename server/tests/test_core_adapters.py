@@ -279,11 +279,36 @@ class TestUnitySceneAdapter:
         assert send.calls[-1] == ("find_nodes", {"pattern": "Cube*"})
 
     @pytest.mark.parametrize("node_type,sent", [
-        ("Cube", {"primitive": "Cube"}), ("Light", {"components": "Light"}), ("GameObject", {}),
+        ("Cube", {"primitive": "Cube"}), ("GameObject", {}),
     ])
     async def test_create_node(self, adapter, send, node_type, sent):
         await adapter.create_node(node_type, "MyNode", "/Root")
         assert send.calls == [("create_node", {"name": "MyNode", "parent": "/Root", **sent})]
+
+    # The second answer is about UIElements.Image: get_schema takes the first type of a short name, create_node finds the component.
+    @pytest.mark.parametrize("node_type,schema", [
+        ("Light", "Schema: Light\n  m_Type: Enum"), ("Image", "Cannot instantiate: Image (not a Component)"),
+    ])
+    async def test_create_node_with_a_component(self, adapter, send, node_type, schema):
+        send._responses["get_schema"] = schema
+        await adapter.create_node(node_type, "MyNode", "/Root")
+        assert send.calls == [
+            ("get_schema", {"type": node_type}), ("create_node", {"name": "MyNode", "parent": "/Root", "components": node_type})]
+
+    @pytest.mark.parametrize("node_type,schema", [
+        ("NoSuchType", "Type not found: NoSuchType"), ("Collider", "Cannot instantiate: Collider"),
+    ])
+    async def test_create_node_refuses_an_unknown_type_before_it_creates(self, adapter, send, node_type, schema):
+        send._responses["get_schema"] = schema
+        with pytest.raises(ValueError, match=schema):
+            await adapter.create_node(node_type, "MyNode", "/Root")
+        assert send.calls == [("get_schema", {"type": node_type})]
+
+    @pytest.mark.parametrize("node_type", ["", " ", "Light,Rigidbody"])
+    async def test_create_node_takes_one_type(self, adapter, send, node_type):
+        with pytest.raises(ValueError, match="one type"):
+            await adapter.create_node(node_type, "MyNode", "/Root")
+        assert send.calls == []
 
     def test_primitives_are_those_of_the_catalog(self):
         assert PARAM_DESCRIPTIONS["create_node"]["primitive"].endswith(": " + "|".join(PRIMITIVES))
@@ -317,6 +342,12 @@ class TestUnityPropertyAdapter:
         result = await adapter.get_properties("/Player")
         assert send.calls == [("inspect", {"paths": "/Player"})]
         assert result == {"result": "--- /Player ---\nHealth: 100"}
+
+    @pytest.mark.parametrize("read", [lambda send: UnityPropertyAdapter(send).get_properties, lambda send: UnityNodeOpsAdapter(send).describe])
+    async def test_a_path_with_a_comma_is_not_read_as_two(self, send, read):
+        with pytest.raises(ValueError, match="comma"):
+            await read(send)("/Enemy, big")
+        assert send.calls == []
 
     async def test_set_property(self, adapter, send):
         await adapter.set_property("/Player", "health", 100)
@@ -754,7 +785,7 @@ async def test_post_change_checks_references_and_compile_state(case, errors):
 
 _SAMPLES = {"mark_id": "mark:1.0", str: "x", str | None: "x", int: 1, float: 1.0, Any: "x", list[float] | None: [1.0, 2.0, 3.0], list[dict]: [{"cmd": "ping"}], list[Any] | None: ["x"]}
 _NO_CALL = {"UnityConsoleAdapter.mark"}  # answered in Python: a mark is the time it was made
-_RESPONSES = {"validate_references": '{"missing_refs":0,"errors":0}', "screenshot": ""}
+_RESPONSES = {"validate_references": '{"missing_refs":0,"errors":0}', "screenshot": "", "get_schema": "Schema: x"}
 
 # Calls Unity refuses today. Each needs a decision about the interface of the core; a fixed one must leave this table.
 KNOWN_BROKEN_CALLS = {

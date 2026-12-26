@@ -2,7 +2,10 @@
 import contextlib
 import re
 import time
-from collections.abc import Awaitable, Callable
+from typing import TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from collections.abc import Awaitable, Callable
 
 _DAY = 86400
 _ENTRY = re.compile(r"\[\w+\] (\d\d):(\d\d):(\d\d\.\d{3}) ")

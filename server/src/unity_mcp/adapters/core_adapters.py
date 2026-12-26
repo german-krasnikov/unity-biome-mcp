@@ -69,6 +69,13 @@ def _parse_property_line(line: str) -> MaterialPropertyInfo | None:
     return MaterialPropertyInfo(name=name, type=prop_type)
 
 
+def _one_path(path: str) -> str:
+    """inspect splits its paths at commas and has no escape for them."""
+    if "," in path:
+        raise ValueError(f"Unity would read a path with a comma as several objects: {path!r}")
+    return path
+
+
 class UnityMaterialAdapter(IMaterialSystem):
     def __init__(self, send: SendFn):
         self._send = send
@@ -215,6 +222,13 @@ class UnitySceneAdapter(ISceneGraph):
         if node_type in PRIMITIVES:
             args["primitive"] = node_type
         elif node_type != "GameObject":
+            if not node_type.strip() or "," in node_type:
+                raise ValueError(f"create_node takes one type, got {node_type!r}")
+            # Unity creates the object before it looks for the component. An unknown name must not leave an empty object behind.
+            # "not a Component" is no refusal: get_schema takes the first type of a short name (UIElements.Image), create_node the component.
+            schema = str(await self._send("get_schema", {"type": node_type}))
+            if "Schema:" not in schema and "(not a Component)" not in schema:
+                raise ValueError(f"nothing created, use the short or the full name of a component: {schema}")
             args["components"] = node_type
         r = await self._send("create_node", args)
         return {"result": r}
@@ -241,7 +255,7 @@ class UnityPropertyAdapter(IPropertySystem):
         self._send = send
 
     async def get_properties(self, node_path: str) -> dict:
-        r = await self._send("inspect", {"paths": node_path})
+        r = await self._send("inspect", {"paths": _one_path(node_path)})
         return {"result": r}
 
     async def set_property(self, node_path: str, prop: str, value: Any) -> dict:
@@ -378,7 +392,7 @@ class UnityNodeOpsAdapter(INodeOps):
         raise NotImplementedError("duplicate not exposed in Unity MCP tools")
 
     async def describe(self, path: str) -> dict:
-        r = await self._send("inspect", {"paths": path})
+        r = await self._send("inspect", {"paths": _one_path(path)})
         return {"result": r}
 
     async def call_method(self, path: str, method: str, args: list[Any] | None = None) -> dict:
