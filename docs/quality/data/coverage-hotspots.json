@@ -1,20 +1,50 @@
 {
   "meta": {
-    "source_sha": "a8936492ddb6c9c9f3b1cf0e3c3abde7660a35df",
+    "source_sha": "dee3357429a99e061ad410df2a3777d9a4b71aa4",
     "lane": "Linux",
     "unity_version": "6000.0.83f1",
-    "generated_for_sha": "a8936492ddb6c9c9f3b1cf0e3c3abde7660a35df",
+    "generated_for_sha": "dee3357429a99e061ad410df2a3777d9a4b71aa4",
     "stale": false
   },
   "rows": [
+    {
+      "class_name": "UnityMCP.Editor.PlaytestRunner",
+      "method_name": "ExecuteStep",
+      "file": "unity-plugin/Editor/Playtest/PlaytestRunner.Steps.cs",
+      "changed": true,
+      "cyclomatic_complexity": 180,
+      "coverage_fraction": 0.0,
+      "score": 180.0,
+      "scenario_ref": "unknown"
+    },
+    {
+      "class_name": "UnityMCP.Editor.PlaytestRunner",
+      "method_name": "ExecuteStep",
+      "file": "unity-plugin/Editor/Playtest/PlaytestRunner.Steps.cs",
+      "changed": true,
+      "cyclomatic_complexity": 180,
+      "coverage_fraction": 0.7738970588235294,
+      "score": 40.6985294117647,
+      "scenario_ref": "unknown"
+    },
+    {
+      "class_name": "UnityMCP.Editor.PlaytestRunner",
+      "method_name": "Run",
+      "file": "unity-plugin/Editor/Playtest/PlaytestRunner.cs",
+      "changed": true,
+      "cyclomatic_complexity": 25,
+      "coverage_fraction": 0.0,
+      "score": 25.0,
+      "scenario_ref": "unknown"
+    },
     {
       "class_name": "UnityMCP.Editor.ConsoleCapture",
       "method_name": "GetLogs",
       "file": "unity-plugin/Editor/ConsoleCapture.cs",
       "changed": true,
-      "cyclomatic_complexity": 24,
+      "cyclomatic_complexity": 17,
       "coverage_fraction": 0.0,
-      "score": 24.0,
+      "score": 17.0,
       "scenario_ref": "unknown"
     },
     {
@@ -29,38 +59,48 @@
     },
     {
       "class_name": "UnityMCP.Editor.ConsoleCapture",
-      "method_name": "GetErrorsSince",
+      "method_name": "Format",
       "file": "unity-plugin/Editor/ConsoleCapture.cs",
       "changed": true,
-      "cyclomatic_complexity": 9,
+      "cyclomatic_complexity": 8,
       "coverage_fraction": 0.0,
-      "score": 9.0,
+      "score": 8.0,
       "scenario_ref": "unknown"
     },
     {
-      "class_name": "UnityMCP.Editor.Chat.Parsers.ComponentReadArgsParser",
-      "method_name": "Parse",
-      "file": "unity-plugin/Editor/Chat/CLI/Parsers/ComponentReadArgsParser.cs",
+      "class_name": "UnityMCP.Editor.PlaytestConsoleWindow",
+      "method_name": "Problems",
+      "file": "unity-plugin/Editor/Playtest/PlaytestConsoleWindow.cs",
       "changed": true,
-      "cyclomatic_complexity": 6,
+      "cyclomatic_complexity": 7,
       "coverage_fraction": 0.0,
-      "score": 6.0,
+      "score": 7.0,
+      "scenario_ref": "unknown"
+    },
+    {
+      "class_name": "UnityMCP.Editor.ConsoleCapture",
+      "method_name": "GetProblemsSince",
+      "file": "unity-plugin/Editor/ConsoleCapture.cs",
+      "changed": true,
+      "cyclomatic_complexity": 5,
+      "coverage_fraction": 0.0,
+      "score": 5.0,
       "scenario_ref": "unknown"
     },
     {
       "class_name": "UnityMCP.Editor.ConsoleProblemPersistence",
-      "method_name": "LoadOnce",
+      "method_name": "Load",
       "file": "unity-plugin/Editor/ConsoleProblemPersistence.cs",
       "changed": true,
-      "cyclomatic_complexity": 6,
+      "cyclomatic_complexity": 5,
       "coverage_fraction": 0.0,
-      "score": 6.0,
+      "score": 5.0,
       "scenario_ref": "unknown"
     },
     {
-      "class_name": "UnityMCP.Editor.Chat.ComponentReadCard",
-      "method_name": "OnAdditionalRender",
-      "file": "unity-plugin/Editor/Chat/View/ToolCards/ComponentReadCard.cs",
+      "class_name": "UnityMCP.Editor.PlaytestRunner",
+      "method_name": "BuildFailureSnapshot",
+      "file": "unity-plugin/Editor/Playtest/PlaytestRunner.Snapshot.cs",
       "changed": true,
       "cyclomatic_complexity": 5,
       "coverage_fraction": 0.0,
@@ -68,68 +108,38 @@
       "scenario_ref": "unknown"
     },
     {
-      "class_name": "UnityMCP.Editor.ConsoleCapture",
-      "method_name": "MayHaveDropped",
-      "file": "unity-plugin/Editor/ConsoleCapture.cs",
+      "class_name": "UnityMCP.Editor.CommandRouter",
+      "method_name": "AsyncRunPlaytest",
+      "file": "unity-plugin/Editor/CommandRouter.cs",
       "changed": true,
-      "cyclomatic_complexity": 5,
+      "cyclomatic_complexity": 4,
       "coverage_fraction": 0.0,
-      "score": 5.0,
+      "score": 4.0,
+      "scenario_ref": "unknown"
+    },
+    {
+      "class_name": "UnityMCP.Editor.ConsoleProblemPersistence",
+      "method_name": "Save",
+      "file": "unity-plugin/Editor/ConsoleProblemPersistence.cs",
+      "changed": true,
+      "cyclomatic_complexity": 4,
+      "coverage_fraction": 0.0,
+      "score": 4.0,
+      "scenario_ref": "unknown"
+    },
+    {
+      "class_name": "UnityMCP.Editor.PlaytestConsoleWindow",
+      "method_name": "Open",
+      "file": "unity-plugin/Editor/Playtest/PlaytestConsoleWindow.cs",
+      "changed": true,
+      "cyclomatic_complexity": 4,
+      "coverage_fraction": 0.0,
+      "score": 4.0,
       "scenario_ref": "unknown"
     },
     {
       "class_name": "UnityMCP.Editor.ConsoleCapture",
-      "method_name": "BuildCombinedWithPersisted",
-      "file": "unity-plugin/Editor/ConsoleCapture.cs",
-      "changed": true,
-      "cyclomatic_complexity": 5,
-      "coverage_fraction": 0.0,
-      "score": 5.0,
-      "scenario_ref": "unknown"
-    },
-    {
-      "class_name": "UnityMCP.Editor.ConsoleCapture",
-      "method_name": "CountDropped",
-      "file": "unity-plugin/Editor/ConsoleCapture.cs",
-      "changed": true,
-      "cyclomatic_complexity": 3,
-      "coverage_fraction": 0.0,
-      "score": 3.0,
-      "scenario_ref": "unknown"
-    },
-    {
-      "class_name": "UnityMCP.Editor.ConsoleCapture/<>c__DisplayClass18_0",
-      "method_name": "<BuildCombinedWithPersisted>b__1",
-      "file": "unity-plugin/Editor/ConsoleCapture.cs",
-      "changed": true,
-      "cyclomatic_complexity": 3,
-      "coverage_fraction": 0.0,
-      "score": 3.0,
-      "scenario_ref": "unknown"
-    },
-    {
-      "class_name": "UnityMCP.Editor.ConsoleCapture",
-      "method_name": "OnUnityConsoleClear",
-      "file": "unity-plugin/Editor/ConsoleCapture.cs",
-      "changed": true,
-      "cyclomatic_complexity": 2,
-      "coverage_fraction": 0.0,
-      "score": 2.0,
-      "scenario_ref": "unknown"
-    },
-    {
-      "class_name": "UnityMCP.Editor.ConsoleCapture",
-      "method_name": "Clear",
-      "file": "unity-plugin/Editor/ConsoleCapture.cs",
-      "changed": true,
-      "cyclomatic_complexity": 2,
-      "coverage_fraction": 0.0,
-      "score": 2.0,
-      "scenario_ref": "unknown"
-    },
-    {
-      "class_name": "UnityMCP.Editor.ConsoleCapture",
-      "method_name": "ClearDroppedCount",
+      "method_name": "SaveProblems",
       "file": "unity-plugin/Editor/ConsoleCapture.cs",
       "changed": true,
       "cyclomatic_complexity": 2,
@@ -149,7 +159,7 @@
     },
     {
       "class_name": "UnityMCP.Editor.ConsoleProblemPersistence",
-      "method_name": "GetAll",
+      "method_name": "TryUseSessionState",
       "file": "unity-plugin/Editor/ConsoleProblemPersistence.cs",
       "changed": true,
       "cyclomatic_complexity": 2,
@@ -158,53 +168,43 @@
       "scenario_ref": "unknown"
     },
     {
-      "class_name": "UnityMCP.Editor.Chat.ComponentReadCard",
-      "method_name": "ComponentReadCard",
-      "file": "unity-plugin/Editor/Chat/View/ToolCards/ComponentReadCard.cs",
-      "changed": true,
-      "cyclomatic_complexity": 1,
-      "coverage_fraction": 0.0,
-      "score": 1.0,
-      "scenario_ref": "unknown"
-    },
-    {
-      "class_name": "UnityMCP.Editor.ConsoleCapture",
-      "method_name": "ResetDropped",
-      "file": "unity-plugin/Editor/ConsoleCapture.cs",
-      "changed": true,
-      "cyclomatic_complexity": 1,
-      "coverage_fraction": 0.0,
-      "score": 1.0,
-      "scenario_ref": "unknown"
-    },
-    {
-      "class_name": "UnityMCP.Editor.ConsoleCapture",
-      "method_name": "ConsoleCapture",
-      "file": "unity-plugin/Editor/ConsoleCapture.cs",
-      "changed": true,
-      "cyclomatic_complexity": 1,
-      "coverage_fraction": 0.0,
-      "score": 1.0,
-      "scenario_ref": "unknown"
-    },
-    {
       "class_name": "UnityMCP.Editor.ConsoleProblemPersistence",
-      "method_name": "SimulateDomainReloadForTest",
+      "method_name": "LoadOnce",
       "file": "unity-plugin/Editor/ConsoleProblemPersistence.cs",
       "changed": true,
-      "cyclomatic_complexity": 1,
+      "cyclomatic_complexity": 2,
       "coverage_fraction": 0.0,
-      "score": 1.0,
+      "score": 2.0,
       "scenario_ref": "unknown"
     },
     {
-      "class_name": "UnityMCP.Editor.ConsoleCapture/<>c",
-      "method_name": "<BuildCombinedWithPersisted>b__18_0",
+      "class_name": "UnityMCP.Editor.MCPServer",
+      "method_name": "MCPServer",
+      "file": "unity-plugin/Editor/MCPServer.cs",
+      "changed": true,
+      "cyclomatic_complexity": 2,
+      "coverage_fraction": 0.0,
+      "score": 2.0,
+      "scenario_ref": "unknown"
+    },
+    {
+      "class_name": "UnityMCP.Editor.ConsoleCapture/<>c__DisplayClass11_0",
+      "method_name": "<GetProblemsSince>b__0",
       "file": "unity-plugin/Editor/ConsoleCapture.cs",
       "changed": true,
-      "cyclomatic_complexity": 1,
+      "cyclomatic_complexity": 2,
       "coverage_fraction": 0.0,
-      "score": 1.0,
+      "score": 2.0,
+      "scenario_ref": "unknown"
+    },
+    {
+      "class_name": "UnityMCP.Editor.PlaytestConsoleWindow",
+      "method_name": "OnPlayModeChanged",
+      "file": "unity-plugin/Editor/Playtest/PlaytestConsoleWindow.cs",
+      "changed": true,
+      "cyclomatic_complexity": 2,
+      "coverage_fraction": 0.0,
+      "score": 2.0,
       "scenario_ref": "unknown"
     }
   ]
