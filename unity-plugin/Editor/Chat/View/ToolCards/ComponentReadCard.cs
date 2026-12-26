@@ -1,15 +1,15 @@
-// T2.4: IToolCardRenderer for get_component / inspect / get_components_list.
+// T2.4: IToolCardRenderer for get_component / inspect / list_components.
 //
 // Two-pass rendering via ToolCardBase:
 //   Pass 1 (TryBuildContent): ArgsJson available → primary layout.
 //          Base sets "comp-read-rendered" marker LAST.
 //   Pass 2 (OnAdditionalRender): result arrives →
 //          get_component     → EnrichWithProperties (guarded by "comp-read-props-populated")
-//          get_components_list → EnrichWithComponentsList (guarded by "comp-read-result-populated")
+//          list_components   → EnrichWithComponentsList (guarded by "comp-read-result-populated")
 //          inspect           → no result enrichment (multi-object result too variable)
 //
 // Navigation: path pills link to Hierarchy via NavBindingHelper.
-//             $HEX IDs in get_components_list are resolved via TransientObjectId.
+//             $HEX IDs in list_components are resolved via TransientObjectId.
 //             #decimal IDs cannot navigate — rendered as plain labels.
 //
 // Layout (≈400px panel): long values truncated by Truncate(); no table alignment.
@@ -36,7 +36,8 @@ namespace UnityMCP.Editor.Chat
             var inst = new ComponentReadCard();
             ToolCardRendererRegistry.Register("get_component",       inst);
             ToolCardRendererRegistry.Register("inspect",             inst);
-            ToolCardRendererRegistry.Register("get_components_list", inst);
+            ToolCardRendererRegistry.Register("list_components",     inst);
+            ToolCardRendererRegistry.Register("get_components_list", inst); // the retired name: an older server or a saved chat still sends it
         }
 
         // Test seam: when non-null, thrown inside EnrichWithProperties after the guard is set.
@@ -65,7 +66,7 @@ namespace UnityMCP.Editor.Chat
             if (!rec.HasResult) return;
             if (rec.Name == "get_component")
                 RunSecondaryPass(chip, PropsPopulated, () => BuildProperties(chip, rec.ResultText));
-            else if (rec.Name == "get_components_list")
+            else if (rec.Name == "list_components" || rec.Name == "get_components_list")
                 RunSecondaryPass(chip, ResultPopulated, () => BuildComponentsList(chip, rec.ResultText));
         }
 
@@ -198,7 +199,7 @@ namespace UnityMCP.Editor.Chat
             return true;
         }
 
-        // ── Secondary: get_components_list component names ────────────────────
+        // ── Secondary: list_components component names ────────────────────────
         // Called via RunSecondaryPass — guard (ResultPopulated) managed by RunSecondaryPass.
 
         private static bool BuildComponentsList(VisualElement chip, string resultText)

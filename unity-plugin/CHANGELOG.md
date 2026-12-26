@@ -16,6 +16,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - **Core ABC adapters (optional `core` extra):** Python adapters implement the material, animation, VFX, and timeline interfaces of the optional core editor package. They send commands through the server's existing send path. The adapters are in-process only and add no MCP tool.
 
+### Fixed
+
+- **Chat card for `list_components`:** the chat window shows the object and its components again. The card still listened only for the retired name `get_components_list`, which it keeps accepting.
+
 ## [v3.0.3] — 2026-11-17
 
 ### Added
