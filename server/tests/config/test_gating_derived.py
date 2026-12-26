@@ -1,6 +1,7 @@
 """The visibility sets, command sets and timeouts are derived from the catalog.
 
 The values themselves are held by golden/tool_surface.txt; here is only the rule of derivation, without tool names.
+The legacy category names are no derivation: gating.py writes them by hand, so their groups are stated here once more.
 """
 from unity_mcp import middleware_types as mw
 from unity_mcp.timeout_categories import DEFAULT_TIMEOUT, TIMEOUT_CATEGORIES
@@ -41,3 +42,15 @@ def test_a_plugin_can_add_a_read_command():
 
 def test_the_default_timeout():
     assert DEFAULT_TIMEOUT == 30.0
+
+
+def test_the_legacy_category_names_open_these_groups():
+    groups = {
+        "object": ["SCENE", "COMPONENTS"], "animation": ["MEDIA"], "asset": ["ASSETS"], "advanced": ["SYSTEM"],
+        "ui": ["UGUI", "UITOOLKIT"], "ugui": ["UGUI"], "uitoolkit": ["UITOOLKIT"], "runtime": ["RUNTIME", "TESTS"],
+        "connection": ["SYSTEM"], "session": ["SYSTEM"], "profiling": ["RUNTIME"], "rendering": ["MEDIA"],
+        "debug": ["RUNTIME"], "perf": ["RUNTIME"], "plugins": ["SYSTEM"],
+    }
+    for name, keys in groups.items():
+        members = set().union(*(gating._THEMED_CATEGORIES[key] for key in keys))
+        assert members and members <= gating.CATEGORIES[name], name
