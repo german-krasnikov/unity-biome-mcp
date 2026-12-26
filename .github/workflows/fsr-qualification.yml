@@ -127,7 +127,7 @@ jobs:
           restore-keys: |
             fsr-qualification-upm-${{ matrix.cell }}-
 
-      - uses: buildalon/unity-setup@18c7d51d061b76c0a24598b6d422e7e9b770d9bb  # v3.0.4
+      - uses: buildalon/unity-setup@cca24ba26c8813cf8ea13549e34d1489843954ad  # v3.0.9
         id: unity-setup
         timeout-minutes: 40
         continue-on-error: true
@@ -135,7 +135,7 @@ jobs:
           unity-version: ${{ steps.cell.outputs.unity_version }}
           cache-installation: true
 
-      - uses: buildalon/activate-unity-license@6f45c821251dd3f15b68c1947fa19dd164fb26e6  # v3.0.2
+      - uses: buildalon/activate-unity-license@a78ce780e3a5885158f039f67d9de9932d9f615b  # v3.0.6
         id: license
         if: steps.unity-setup.outcome == 'success'
         continue-on-error: true
