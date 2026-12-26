@@ -66,14 +66,7 @@ namespace UnityMCP.Editor
                     break;
 
                 case StepType.AssertConsoleClean:
-                    var logs = GetConsoleLogs?.Invoke(20, "error") ?? "";
-                    // Filter out ignored patterns
-                    if (!string.IsNullOrEmpty(logs) && step.Queries != null && step.Queries.Length > 0)
-                    {
-                        var logLines = logs.Split('\n');
-                        var filtered = logLines.Where(l => !step.Queries.Any(p => l.IndexOf(p, StringComparison.OrdinalIgnoreCase) >= 0));
-                        logs = string.Join("\n", filtered).Trim();
-                    }
+                    var logs = PlaytestConsoleWindow.Check(20, step.Queries);
                     var clean = string.IsNullOrEmpty(logs);
                     results.Add($"{label} ASSERT_CONSOLE_CLEAN — {(clean ? "PASS" : "FAIL")}" + (clean ? "" : $"\n{logs}"));
                     if (clean) passed++; else failed++;

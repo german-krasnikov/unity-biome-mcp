@@ -534,12 +534,14 @@ namespace UnityMCP.Editor
         {
             if (!TryBuildPlaytestRunRequest(id, argsJson, tcs, out var req)) return;
 
+            var startedAt = DateTime.Now;
             if (!string.IsNullOrEmpty(req.BeforeHook))
                 CodeExecutor.Execute(req.BeforeHook, "MCP before_hook");
 
             var inner = new TaskCompletionSource<string>();
             PlaytestRunner.Run(req.Script, req.Timeout, inner, req.AbortOnFail, req.SnapshotOnFailure, req.Fresh,
-                strict: req.Strict, requiresPlayMode: req.RequiresPlayMode, format: req.Format);
+                strict: req.Strict, requiresPlayMode: req.RequiresPlayMode, format: req.Format,
+                startedAt: startedAt);
 
             // ContinueWith's default continuation runs on a ThreadPool thread.
             // MainThreadDispatcher.Enqueue is a thread-safe ConcurrentQueue.Enqueue, drained on

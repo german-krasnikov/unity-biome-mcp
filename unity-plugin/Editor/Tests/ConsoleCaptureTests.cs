@@ -1,5 +1,7 @@
 // TDD: ConsoleCapture — comma-separated level filter fix.
 using System;
+using System.Threading;
+using System.Threading.Tasks;
 using NUnit.Framework;
 using UnityEngine;
 using UnityMCP.Editor;
@@ -473,6 +475,87 @@ namespace UnityMCP.Editor.Tests
             ConsoleCapture.SimulateDomainReloadForTest();
 
             Assert.AreEqual("1", ConsoleCapture.GetLogs(level: "Error", countOnly: true));
+        }
+
+        // ── SessionState works on the main thread only, and not in every call there ──
+
+        private static void OnAnotherThread(Action action)
+        {
+            var thread = new Thread(() => action()); // a task may run on the thread that waits for it
+            thread.Start();
+            thread.Join();
+        }
+
+        private void RefuseSessionState()
+        {
+            var usable = ConsoleProblemPersistence.SessionStateIsUsable;
+            RegisterCleanup(() => ConsoleProblemPersistence.SessionStateIsUsable = usable);
+            ConsoleProblemPersistence.SessionStateIsUsable = () => throw new InvalidOperationException("not allowed here");
+        }
+
+        [Test]
+        public void SessionStateRefusesAfterADomainReload_KeepsTheOldAndTheCurrentProblem()
+        {
+            ConsoleCapture.InjectForTest("old error", LogType.Error);
+            ConsoleCapture.SimulateDomainReloadForTest();
+            var usable = ConsoleProblemPersistence.SessionStateIsUsable;
+            RefuseSessionState();
+
+            Assert.DoesNotThrow(() => ConsoleCapture.InjectForTest("current error", LogType.Error));
+            StringAssert.Contains("current error", ConsoleCapture.GetLogs(level: "Error"));
+
+            ConsoleProblemPersistence.SessionStateIsUsable = usable;
+            var result = ConsoleCapture.GetLogs(level: "Error");
+            Assert.Less(result.IndexOf("old error"), result.IndexOf("current error"), result);
+            ConsoleCapture.SaveProblems(); // what beforeAssemblyReload calls
+            ConsoleCapture.SimulateDomainReloadForTest();
+            Assert.AreEqual("2", ConsoleCapture.GetLogs(level: "Error", countOnly: true), "both are saved again");
+        }
+
+        [Test]
+        public void ProblemsThatDoNotFitAfterALateLoad_AreCountedAsDropped()
+        {
+            for (int i = 0; i < 20; i++) ConsoleCapture.InjectForTest($"old error {i}", LogType.Error);
+            ConsoleCapture.SimulateDomainReloadForTest();
+            OnAnotherThread(() => ConsoleCapture.InjectForTest("new error 1", LogType.Error));
+            ConsoleCapture.InjectForTest("new error 2", LogType.Error);
+
+            Assert.AreEqual("20\n[+2 older problem entries dropped]", ConsoleCapture.GetLogs(level: "Error", countOnly: true));
+        }
+
+        [Test]
+        public void ProblemOfAnotherThread_IsKeptThroughADomainReload()
+        {
+            ConsoleCapture.InjectForTest("old error", LogType.Error);
+            ConsoleCapture.SimulateDomainReloadForTest();
+
+            OnAnotherThread(() => ConsoleCapture.InjectForTest("error of a task", LogType.Error));
+            ConsoleCapture.SaveProblems();
+            ConsoleCapture.SimulateDomainReloadForTest();
+
+            var result = ConsoleCapture.GetLogs(level: "Error");
+            Assert.AreEqual(1, CountOf(result, "old error"), result);
+            Assert.AreEqual(1, CountOf(result, "error of a task"), result);
+        }
+
+        [Test]
+        public void LogOfAnyThread_IsCapturedOnce()
+        {
+            Debug.LogWarning("warning of the main thread");
+            OnAnotherThread(() => Debug.LogWarning("warning of a task"));
+
+            var result = ConsoleCapture.GetLogs(level: "Warning");
+
+            Assert.AreEqual(1, CountOf(result, "warning of the main thread"), result);
+            Assert.AreEqual(1, CountOf(result, "warning of a task"), result);
+        }
+
+        [Test]
+        public void ProblemsOfManyThreads_AreAllCaptured()
+        {
+            Parallel.For(0, 200, i => ConsoleCapture.InjectForTest($"log {i}.", LogType.Log));
+
+            Assert.AreEqual("200", ConsoleCapture.GetLogs(level: "Log", keyword: "log ", countOnly: true));
         }
 
         [Test]

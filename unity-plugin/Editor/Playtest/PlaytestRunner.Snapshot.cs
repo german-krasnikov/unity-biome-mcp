@@ -26,7 +26,7 @@ namespace UnityMCP.Editor
                 catch { /* skip unresolvable sigils */ }
             }
 
-            var errs = GetConsoleLogs?.Invoke(3, "error") ?? "";
+            var errs = PlaytestConsoleWindow.Problems(3);
             if (!string.IsNullOrEmpty(errs))
                 sb.Append($"\n  console_errors: {errs.Replace("\n", " | ")}");
 
