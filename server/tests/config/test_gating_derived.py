@@ -53,4 +53,4 @@ def test_the_legacy_category_names_open_these_groups():
     }
     for name, keys in groups.items():
         members = set().union(*(gating._THEMED_CATEGORIES[key] for key in keys))
-        assert members and members <= gating.CATEGORIES[name], name
+        assert members and members == gating.CATEGORIES[name], name

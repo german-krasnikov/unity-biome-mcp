@@ -4,6 +4,8 @@ The walk starts at the methods that CommandRegistry.Register*("cmd", Method, ...
 from there. A search through all of the C# would not do: "path" is read somewhere, but not by every command that could promise it.
 It is a text walk, not a compiler: a key is read when its literal "key" stands in a reached method (an accessor of ToolArgs.g.cs
 holds it too), and a call through a variable or a delegate is not followed.
+So it is green for a literal that reads nothing: code inside `#if false`, or an exception text that is only the key. And it is red for a
+key that is read through a constant or by a method of an instance.
 """
 import re
 from functools import cache
