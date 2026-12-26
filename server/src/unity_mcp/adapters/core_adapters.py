@@ -3,7 +3,9 @@
 Each adapter translates ABC method calls → bridge.send('tool', args) → parse response.
 No imports from unity_mcp.tools — just the send callable.
 """
+import json
 import time
+import uuid
 from collections.abc import Callable, Coroutine
 from typing import Any
 
@@ -459,12 +461,23 @@ class UnityTransformAdapter(ITransformSystem):
         return {"result": r}
 
 
+def _batch_line(command: dict) -> str:
+    """{"cmd": name, "args": {...}} as a line of the batch text. Every value is quoted, so spaces, quotes and line breaks stay in it."""
+    if not command.get("cmd") or command.keys() - {"cmd", "args"}:
+        raise ValueError(f"a batch command is {{'cmd': name, 'args': {{...}}}}, got {command!r}")
+    args = {key: value for key, value in (command.get("args") or {}).items() if value is not None}
+    texts = {key: value if isinstance(value, str) else json.dumps(value) for key, value in args.items()}
+    return " ".join([command["cmd"], *(f"{key}={json.dumps(text, ensure_ascii=False)}" for key, text in texts.items())])
+
+
 class UnityBatchAdapter(IBatchSystem):
     def __init__(self, send: SendFn) -> None:
         self._send = send
 
     async def execute_batch(self, commands: list[dict]) -> dict:
-        return await self._send("execute_batch", {"commands": commands})
+        # The interface promises one transaction: without atomic Unity goes on after a failed command.
+        r = await self._send("execute_batch", {"commands": "\n".join(map(_batch_line, commands)), "atomic": "true"})
+        return {"result": r}
 
 
 class UnityVerifyAdapter(IVerifySystem):
@@ -492,7 +505,10 @@ class UnityTestingAdapter(ITestingSystem):
         self._send = send
 
     async def run_tests(self, filter: str = "", mode: str = "editor") -> dict:
-        return await self._send("run_tests", {"filter": filter, "mode": mode})
+        mode = "EditMode" if mode == "editor" else mode  # "editor" is the default of the interface
+        # Unity refuses a run without a request_id.
+        r = await self._send("run_tests", {"filter": filter, "mode": mode, "request_id": uuid.uuid4().hex})
+        return {"result": r}
 
     async def get_test_run(self, run_id: str) -> dict:
         return await self._send("get_test_run", {"run_id": run_id})

@@ -1,16 +1,18 @@
 """TDD tests for core ABC adapters (17 adapters covering all applicable biome-editor-core ABCs)."""
 import inspect
-from typing import Any
+from typing import Any, get_type_hints
 
 import pytest
 import toolmeta_reader
 from biome_editor.interfaces import CONSOLE_NO_ENTRIES, CONSOLE_NO_ENTRIES_SINCE, ISceneGraph
 from biome_editor.reference_examples import check_reference_example
+from pydantic import TypeAdapter, ValidationError
 
 from unity_mcp.adapters import core_adapters
 from unity_mcp.adapters.core_adapters import (
     UnityAnimationAdapter,
     UnityAssetAdapter,
+    UnityBatchAdapter,
     UnityCompileAdapter,
     UnityConsoleAdapter,
     UnityEditorOpsAdapter,
@@ -22,6 +24,7 @@ from unity_mcp.adapters.core_adapters import (
     UnityPropertyAdapter,
     UnitySceneAdapter,
     UnitySignalAdapter,
+    UnityTestingAdapter,
     UnityTimelineAdapter,
     UnityTransformAdapter,
     UnityVerifyAdapter,
@@ -29,6 +32,8 @@ from unity_mcp.adapters.core_adapters import (
     UnityViewportAdapter,
 )
 from unity_mcp.tool_names import editor_payload
+from unity_mcp.tools.generated import catalog_tools
+from unity_mcp.tools.generated.catalog_actions import TOOL_ACTIONS
 
 
 def test_scene_adapter_inherits_shared_contract():
@@ -673,6 +678,55 @@ class TestUnityAssetAdapter:
         assert isinstance(a, UnityAssetAdapter)
 
 
+# --- IBatchSystem ---
+
+
+class TestUnityBatchAdapter:
+    async def _sent(self, commands):
+        send = FakeSend({"execute_batch": "[0] ok:\nok:1"})
+        assert await UnityBatchAdapter(send).execute_batch(commands) == {"result": "[0] ok:\nok:1"}
+        [(command, args)] = send.calls
+        assert command == "execute_batch"
+        assert args["atomic"] == "true"  # the interface promises a single transaction
+        return args["commands"]
+
+    async def test_one_line_per_command(self):
+        assert await self._sent([
+            {"cmd": "create_node", "args": {"name": "Big Cube", "parent": None}},
+            {"cmd": "undo"},
+        ]) == 'create_node name="Big Cube"\nundo'
+
+    async def test_values_as_batch_text(self):
+        assert await self._sent([{"cmd": "x", "args": {"on": True, "n": 1.5, "text": 'a "b"\\\nпуть k=v'}}]) \
+            == 'x on="true" n="1.5" text="a \\"b\\"\\\\\\nпуть k=v"'
+
+    @pytest.mark.parametrize("command", [{}, {"tool": "undo"}, {"cmd": "undo", "steps": 2}])
+    async def test_refuses_a_command_it_would_send_incomplete(self, command):
+        send = FakeSend()
+        with pytest.raises(ValueError, match="cmd"):
+            await UnityBatchAdapter(send).execute_batch([command])
+        assert send.calls == []
+
+
+# --- ITestingSystem ---
+
+
+class TestUnityTestingAdapter:
+    @pytest.mark.parametrize("given,sent", [({}, "EditMode"), ({"mode": "editor"}, "EditMode"), ({"mode": "PlayMode"}, "PlayMode")])
+    async def test_run_tests_names_the_mode_as_unity_does(self, given, sent):
+        send = FakeSend({"run_tests": "tests-started|run_id=run-1"})
+        assert await UnityTestingAdapter(send).run_tests("My.Test", **given) == {"result": "tests-started|run_id=run-1"}
+        [(command, args)] = send.calls
+        assert (command, args["mode"], args["filter"]) == ("run_tests", sent, "My.Test")
+
+    async def test_every_run_has_its_own_request_id(self):
+        send = FakeSend()
+        await UnityTestingAdapter(send).run_tests()
+        await UnityTestingAdapter(send).run_tests()
+        first, second = (args["request_id"] for _, args in send.calls)
+        assert first and second and first != second
+
+
 @pytest.mark.asyncio
 @pytest.mark.parametrize("case,errors", [("live_target", 0), ("deleted_target", 1)])
 async def test_post_change_checks_references_and_compile_state(case, errors):
@@ -690,7 +744,7 @@ async def test_post_change_checks_references_and_compile_state(case, errors):
 
 # --- Every adapter call against the contract Unity registers ---
 
-_SAMPLES = {"mark_id": "mark:1.0", str: "x", str | None: "x", int: 1, float: 1.0, Any: "x", list[float] | None: [1.0, 2.0, 3.0], list[dict]: [{}], list[Any] | None: ["x"]}
+_SAMPLES = {"mark_id": "mark:1.0", str: "x", str | None: "x", int: 1, float: 1.0, Any: "x", list[float] | None: [1.0, 2.0, 3.0], list[dict]: [{"cmd": "ping"}], list[Any] | None: ["x"]}
 _NO_CALL = {"UnityConsoleAdapter.mark"}  # answered in Python: a mark is the time it was made
 _RESPONSES = {"validate_references": '{"missing_refs":0,"errors":0}', "screenshot": ""}
 
@@ -708,13 +762,33 @@ KNOWN_BROKEN_CALLS = {
 }
 
 
+def _wrong_values(command: str, args: dict) -> list[str]:
+    """Arguments whose value the catalog does not allow: an unknown action, or another type than the MCP tool takes."""
+    wrong = {"action"} if args.get("action") not in TOOL_ACTIONS.get(command, (args.get("action"),)) else set()
+    types = get_type_hints(getattr(catalog_tools, command, None) or (lambda: None))
+    for name in types.keys() & args.keys():
+        try:
+            TypeAdapter(types[name]).validate_python(args[name])
+        except ValidationError:
+            wrong.add(name)
+    return sorted(wrong)
+
+
 def _broken(command: str, args: dict) -> str | None:
+    if wrong := _wrong_values(command, args):
+        return f"{command}: value not allowed {wrong}"
     wire, args = editor_payload(command, args)
     contract = toolmeta_reader.read_generated().get(wire)
     if contract is None:
         return f"{command}: Unity has no such command"
     missing, unread = contract["required"] - set(args), set(args) - contract["required"] - contract["optional"]
     return f"{command}: not sent {sorted(missing)}, not read {sorted(unread)}" if missing or unread else None
+
+
+def test_wrong_values_are_found():
+    assert _wrong_values("editor", {"action": "choose", "path": "/A"}) == ["action"]
+    assert _wrong_values("execute_batch", {"commands": [{}], "atomic": "true"}) == ["commands"]
+    assert _wrong_values("editor", {"action": "select", "path": "/A"}) == []
 
 
 async def test_every_adapter_call_fits_the_command_unity_registers():
