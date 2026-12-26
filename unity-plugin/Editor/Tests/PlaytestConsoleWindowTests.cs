@@ -25,7 +25,8 @@ namespace UnityMCP.Editor.Tests
         private static void Reset()
         {
             ConsoleCapture.Clear();
-            PlaytestConsoleWindow.Open(DateTime.Now, requiresPlayMode: true); // forgets the entry into Play Mode
+            PlaytestConsoleWindow.Open(DateTime.Now, requiresPlayMode: true);
+            PlaytestConsoleWindow.Check(1); // settles the entry into Play Mode
             PlaytestConsoleWindow.Close();
         }
 
@@ -102,13 +103,28 @@ namespace UnityMCP.Editor.Tests
             var start = DateTime.Now.AddSeconds(1);
 
             PlaytestConsoleWindow.Open(start, requiresPlayMode: true);
-            var first = PlaytestConsoleWindow.Problems(20);
+            var first = PlaytestConsoleWindow.Check(20);
             PlaytestConsoleWindow.Close();
             PlaytestConsoleWindow.Open(start, requiresPlayMode: true);
 
             StringAssert.Contains("error in Awake", first);
             StringAssert.DoesNotContain("old error", first);
             Assert.AreEqual("", PlaytestConsoleWindow.Problems(20));
+        }
+
+        [Test]
+        public void ErrorWhileEnteringPlayMode_WaitsForAPlaytestThatAsserts()
+        {
+            PlaytestConsoleWindow.OnPlayModeChanged(PlayModeStateChange.ExitingEditMode);
+            LogAt("error in Awake", DateTime.Now);
+            var start = DateTime.Now.AddSeconds(1);
+
+            PlaytestConsoleWindow.Open(start, requiresPlayMode: true); // a playtest without ASSERT_CONSOLE_CLEAN
+            PlaytestConsoleWindow.Problems(3); // its failure snapshot
+            PlaytestConsoleWindow.Close();
+            PlaytestConsoleWindow.Open(start, requiresPlayMode: true);
+
+            StringAssert.Contains("error in Awake", PlaytestConsoleWindow.Check(20));
         }
 
         [Test]
