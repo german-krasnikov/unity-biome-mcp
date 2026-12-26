@@ -17,6 +17,7 @@ import re
 from fastmcp.exceptions import ToolError
 
 from ..adapters.core_adapters import UnityVerifyAdapter
+from ..answer_notes import without_trailing_notes
 from ..console_since import read_problems_since
 from . import code_intel as _ci
 from . import console as _con
@@ -34,12 +35,12 @@ _args = None
 
 
 def _is_compile_clean(result: str) -> bool:
-    r = result.strip().lower()
+    r = without_trailing_notes(result).strip().lower()
     return r.startswith("compile clean") or "no compilation errors" in r or r in ("", "no errors")
 
 
 def _is_errors_clean(result: str) -> bool:
-    r = result.strip()
+    r = without_trailing_notes(result).strip()
     return r.casefold() in {"", "no compilation errors", "no errors"}
 
 

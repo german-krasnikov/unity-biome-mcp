@@ -38,6 +38,7 @@ from biome_editor.interfaces import (
 )
 from biome_editor.interfaces.verify import reference_report, verification_report
 
+from ..answer_notes import json_object
 from ..console_since import new_mark, read_console_since
 from ..inference import PRIMITIVES
 from ..input_normalizer import normalize_value
@@ -528,7 +529,7 @@ class UnityVerifyAdapter(IVerifySystem):
         self._send = send
 
     async def validate_references(self) -> dict:
-        return reference_report(await self._send("validate_references", {"path": "/"}))
+        return reference_report(json_object(await self._send("validate_references", {"path": "/"})))
 
     async def scan_scene(self) -> dict:
         return await self._send("scan_scene", {})

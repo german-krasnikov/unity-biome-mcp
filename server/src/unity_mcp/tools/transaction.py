@@ -10,8 +10,10 @@ import time as _time
 
 from biome_editor.interfaces.verify import reference_report
 
+from ..answer_notes import json_object, without_trailing_notes
 from ..console_since import new_mark, read_problems_since
 from ._common import bind
+from .batch import find_summary
 from .editor_state import is_play_mode as _is_play_mode
 from .editor_state import parse_editor_field as _parse_editor_field
 from .generated.catalog_tools import apply_scene_change, scene_change_plan, tools  # noqa: F401
@@ -42,7 +44,7 @@ def _cleanup_expired() -> None:
 
 
 def _compile_clean(data: str) -> bool:
-    d = data.strip().lower()
+    d = without_trailing_notes(data).strip().lower()
     return not d or "compile clean" in d or "no compilation errors" in d or d == "no errors"
 
 
@@ -61,39 +63,25 @@ _BATCH_ERROR_RE = re.compile(
     r"|(?i:\b(?:err|timeout):\s*[1-9]\d*\b)",
     re.MULTILINE,
 )
-_BATCH_SUMMARY_RE = re.compile(
-    r"ok:\s*(\d+)"
-    r"(?:\s+err:\s*(\d+))?"
-    r"(?:\s+timeout:\s*(\d+))?",
-    re.IGNORECASE,
-)
+_FIRST_ROW_RE = re.compile(r"^\[0\] ", re.MULTILINE)
 
 
 def _batch_state(data: str) -> str:
     """Fail-closed classification of the current BatchHelper terminal protocol."""
-    data = data or ""
-    if _BATCH_NOTHING_TO_ROLLBACK_RE.search(data):
+    lines = (data or "").split("\n")
+    found = find_summary(lines)
+    # Only what Unity said counts: the middleware adds warnings before the first row, and a scene tree and notes after the summary.
+    report = "\n".join(lines[:found[0] + 1] if found else lines)
+    if first_row := _FIRST_ROW_RE.search(report):
+        report = report[first_row.start():]
+    if _BATCH_NOTHING_TO_ROLLBACK_RE.search(report):
         return "FAILED"
-    if _BATCH_ROLLBACK_RE.search(data):
+    if _BATCH_ROLLBACK_RE.search(report):
         return "ROLLED_BACK"
-    if _BATCH_ERROR_RE.search(data):
+    if _BATCH_ERROR_RE.search(report) or not found:
         return "FAILED"
-
-    lines = [line.strip() for line in data.splitlines() if line.strip()]
-    if not lines:
-        return "FAILED"
-    summary = _BATCH_SUMMARY_RE.fullmatch(lines[-1])
-    if summary is None:
-        return "FAILED"
-
-    ok_count = int(summary.group(1))
-    err_count = int(summary.group(2) or 0)
-    timeout_count = int(summary.group(3) or 0)
-    return (
-        "APPLIED"
-        if ok_count > 0 and err_count == 0 and timeout_count == 0
-        else "FAILED"
-    )
+    counts = found[1]
+    return "FAILED" if int(counts["ok"]) == 0 or int(counts["skip"] or 0) else "APPLIED"
 
 
 def _preflight_atomic_commands(commands: str) -> str | None:
@@ -142,9 +130,9 @@ def _fresh_edit_mode_error(data: str | None) -> str | None:
 def _broken_reference_count(data: str | None) -> int | None:
     """Parse current and legacy validate_references summaries; None means unchecked."""
     data = data or ""
-    if data.lstrip().startswith("{"):
+    if re.search(r"^\s*\{", data, re.MULTILINE):
         try:
-            return reference_report(data)["errors"]
+            return reference_report(json_object(data))["errors"]
         except ValueError:
             return None
     current = re.search(r"(\d+)[ \t]+ERROR\b", data, re.IGNORECASE)
@@ -178,7 +166,7 @@ async def _scene_change_plan_body(
     resolved: dict[str, str] = {}
     if targets:
         resolve_data = await _send("resolve_scene_refs", {"refs": targets})
-        lines = [ln for ln in resolve_data.splitlines() if ln.strip()]
+        lines = [ln for ln in without_trailing_notes(resolve_data).splitlines() if ln.strip()]
         misses = [ln for ln in lines if not ln.startswith("OK")]
         if misses:
             return "FAIL: resolve gate\n" + "\n".join(misses) + "\nplan not created — fix targets first"
@@ -325,6 +313,8 @@ async def _apply_scene_change_body(
     verification_ok = not verify
     if verify:
         refs_status, console_status, verification_ok = await _verify_scene(plan_id)
+        # The middleware read the change back and found something else.
+        verification_ok = verification_ok and "\n[REFLECT:" not in batch_data
 
     if verify and verification_ok:
         verified_status = "\nverified=true"

@@ -48,6 +48,17 @@ _SUMMARY_RE = re.compile(
     r"(?: skip:(?P<skip>\d+))?"
     r"(?P<timeout> timeout:\d+)?[ \t\r\n]*\Z"
 )
+_AUTO_STATE_RE = re.compile(r"--- AUTO STATE \(call #\d+\) ---")
+
+
+def find_summary(lines: list[str]) -> tuple[int, re.Match[str]] | None:
+    """The line of Unity's summary and its counts. The middleware adds lines after it: a scene tree, which may have a node named like
+    a summary, and single notes."""
+    end = next((i for i, line in enumerate(lines) if _AUTO_STATE_RE.fullmatch(line)), len(lines))
+    for i in range(end - 1, -1, -1):
+        if summary := _SUMMARY_RE.fullmatch(lines[i]):
+            return i, summary
+    return None
 
 
 def _strip_python_params(line: str) -> str:
@@ -69,13 +80,14 @@ def _add_preflight_errors_to_summary(result: str, count: int) -> str:
     if count <= 0:
         return result
 
-    def _replace(match: re.Match[str]) -> str:
+    lines = result.split("\n")
+    if found := find_summary(lines):
+        position, match = found
         total_errors = int(match.group("err") or "0") + count
         skip = match.group("skip")
         skip_part = f" skip:{skip}" if skip else ""
-        return f"ok:{match.group('ok')} err:{total_errors}{skip_part}{match.group('timeout') or ''}"
-
-    return _SUMMARY_RE.sub(_replace, result)
+        lines[position] = f"ok:{match.group('ok')} err:{total_errors}{skip_part}{match.group('timeout') or ''}"
+    return "\n".join(lines)
 
 
 def _check_completeness(commands: str, result: str) -> str:
@@ -84,9 +96,10 @@ def _check_completeness(commands: str, result: str) -> str:
         1 for line in commands.splitlines()
         if line.strip() and not line.strip().startswith("#")
     )
-    m = _SUMMARY_RE.search(result)
-    if not m:
+    found = find_summary(result.split("\n"))
+    if not found:
         return result
+    m = found[1]
     ok = int(m.group("ok") or 0)
     err = int(m.group("err") or 0)
     skip = int(m.group("skip") or 0)
@@ -186,14 +199,11 @@ def _stop_prefix(commands: str) -> tuple[str, tuple[int, str, int] | None]:
 
 
 def _finish_stopped_prefix(result: str, index: int, error: str, total: int) -> str:
-    # Middleware may append readback or diagnostic lines after Unity's summary.
     lines = result.splitlines()
-    for position in range(len(lines) - 1, -1, -1):
-        summary = _SUMMARY_RE.fullmatch(lines[position])
-        if summary:
-            break
-    else:
+    found = find_summary(lines)
+    if not found:
         raise ToolError(f"Unable to confirm batch prefix before row {index}: {result}")
+    position, summary = found
     ok = int(summary["ok"])
     errors = int(summary["err"] or 0)
     skipped = int(summary["skip"] or 0)
