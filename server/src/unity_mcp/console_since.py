@@ -2,17 +2,16 @@
 import contextlib
 import re
 import time
-from typing import TYPE_CHECKING
+from collections.abc import Awaitable, Callable
 
-if TYPE_CHECKING:
-    from collections.abc import Awaitable, Callable
+type ReadLast = Callable[[float], Awaitable[str]]
 
 _DAY = 86400
 _ENTRY = re.compile(r"\[\w+\] (\d\d):(\d\d):(\d\d\.\d{3}) ")
 _REPEATED = re.compile(r" \(x\d+\)")
 
 
-async def read_console_since(mark: float, read_last: Callable[[float], Awaitable[str]]) -> str:
+async def read_console_since(mark: float, read_last: ReadLast) -> str:
     """The log after `mark`; read_last(seconds) asks Unity for the log of the last `seconds`. "" if there is no entry.
 
     Unity counts the seconds back from the moment it runs the command, so a call that waits would lose the first entries. The window
