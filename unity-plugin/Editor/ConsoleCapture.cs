@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Reflection;
 using System.Text;
+using System.Threading;
 using UnityEngine;
 
 namespace UnityMCP.Editor
@@ -35,7 +36,9 @@ namespace UnityMCP.Editor
 
         static ConsoleCapture()
         {
+            ConsoleProblemPersistence.MainThreadId = Thread.CurrentThread.ManagedThreadId;
             Application.logMessageReceived += OnLogReceived;
+            UnityEditor.AssemblyReloadEvents.beforeAssemblyReload += SaveProblems;
             // G10: hook Unity's built-in Console.Clear so our buffer stays in sync.
             HookUnityConsoleClear();
         }
@@ -90,7 +93,7 @@ namespace UnityMCP.Editor
                 // M9: ConsoleProblemPersistence's own FIFO cap (20) can evict independently of
                 // the ring buffer below — track that eviction too, not just the ring's.
                 if (Array.IndexOf(ProblemTypes, type) >= 0)
-                    if (ConsoleProblemPersistence.Append(entry.Type, entry.Message, entry.Timestamp, out var unpersisted))
+                    foreach (var unpersisted in ConsoleProblemPersistence.Append(entry.Type, entry.Message, entry.Timestamp))
                         CountDropped(unpersisted.Type, unpersisted.Timestamp);
 
                 // Issue 27 (Step 4): ring-buffer eviction of a problem-type entry counts too.
@@ -209,6 +212,11 @@ namespace UnityMCP.Editor
                 string result = AppendDroppedSuffix(sb.ToString().TrimEnd());
                 return string.IsNullOrEmpty(result) ? null : result;
             }
+        }
+
+        internal static void SaveProblems()
+        {
+            lock (_lock) { ConsoleProblemPersistence.Save(); }
         }
 
         public static void Clear()

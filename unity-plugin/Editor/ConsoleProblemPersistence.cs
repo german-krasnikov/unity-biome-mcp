@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Threading;
 using UnityEngine;
 
 namespace UnityMCP.Editor
@@ -37,30 +38,38 @@ namespace UnityMCP.Editor
         private static readonly List<string> _messages = new List<string>();
         private static readonly List<DateTime> _timestamps = new List<DateTime>();
 
-        // False after a domain reload: the lists are empty then, SessionState is not.
+        // False after a domain reload: SessionState has problems that the lists do not have yet.
         private static bool _loaded;
 
+        // The lists have a problem that SessionState does not have yet.
+        private static bool _unsaved;
+
+        // SessionState works on the main thread only. ConsoleCapture sets it there.
+        internal static int MainThreadId;
+        internal static Func<bool> SessionStateIsUsable = () => Thread.CurrentThread.ManagedThreadId == MainThreadId;
+
         /// <summary>Append a problem entry, trimming to MAX_PERSISTED_PROBLEMS (FIFO).
-        /// Returns true if the append evicted an older entry — caller (ConsoleCapture)
-        /// tracks that as a dropped-problem count so overflow isn't silent (M9).</summary>
-        internal static bool Append(LogType type, string message, DateTime timestamp, out Problem evicted)
+        /// Returns the older entries it evicted — caller (ConsoleCapture) tracks them as a
+        /// dropped-problem count so overflow isn't silent (M9). The caller holds its lock in every
+        /// call of this class: the entry may come from any thread.</summary>
+        internal static List<Problem> Append(LogType type, string message, DateTime timestamp)
         {
-            LoadOnce(); // Persist() below writes the lists over the problems from before the reload
+            LoadOnce();
             _types.Add(type);
             _messages.Add(message);
             _timestamps.Add(timestamp);
 
-            evicted = default;
-            bool didEvict = _types.Count > MAX_PERSISTED_PROBLEMS;
-            if (didEvict)
+            var evicted = new List<Problem>();
+            while (_types.Count > MAX_PERSISTED_PROBLEMS)
             {
-                evicted = new Problem { Type = _types[0], Message = _messages[0], Timestamp = _timestamps[0] };
+                evicted.Add(new Problem { Type = _types[0], Message = _messages[0], Timestamp = _timestamps[0] });
                 _types.RemoveAt(0);
                 _messages.RemoveAt(0);
                 _timestamps.RemoveAt(0);
             }
-            Persist();
-            return didEvict;
+            _unsaved = true;
+            Save();
+            return evicted;
         }
 
         /// <summary>The persisted problems, the oldest first, those from before a domain reload included.</summary>
@@ -78,6 +87,7 @@ namespace UnityMCP.Editor
             _types.Clear();
             _messages.Clear();
             _timestamps.Clear();
+            _unsaved = false;
             UnityEditor.SessionState.EraseString(LinesKey);
             UnityEditor.SessionState.EraseString(TypesKey);
             UnityEditor.SessionState.EraseString(TimesKey);
@@ -91,13 +101,36 @@ namespace UnityMCP.Editor
             _messages.Clear();
             _timestamps.Clear();
             _loaded = false;
+            _unsaved = false;
         }
 
-        private static void Persist()
+        /// <summary>Save what an earlier call could not. The next Append does it too; the last chance is before a domain reload.</summary>
+        internal static void Save()
         {
-            UnityEditor.SessionState.SetString(LinesKey, string.Join(Delimiter, _messages));
-            UnityEditor.SessionState.SetString(TypesKey, string.Join(Delimiter, TypeNames()));
-            UnityEditor.SessionState.SetString(TimesKey, string.Join(Delimiter, TickStrings()));
+            LoadOnce();
+            if (!_loaded || !_unsaved) return; // not loaded: writing would delete the problems from before the reload
+            _unsaved = !TryUseSessionState(() =>
+            {
+                UnityEditor.SessionState.SetString(LinesKey, string.Join(Delimiter, _messages));
+                UnityEditor.SessionState.SetString(TypesKey, string.Join(Delimiter, TypeNames()));
+                UnityEditor.SessionState.SetString(TimesKey, string.Join(Delimiter, TickStrings()));
+            });
+        }
+
+        // Unity refuses SessionState on other threads, and on the main thread in constructors and during serialization.
+        // The problem stays in the lists then, and a later call loads or saves.
+        private static bool TryUseSessionState(Action access)
+        {
+            try
+            {
+                if (!SessionStateIsUsable()) return false;
+                access();
+                return true;
+            }
+            catch (Exception)
+            {
+                return false;
+            }
         }
 
         private static IEnumerable<string> TypeNames()
@@ -112,9 +145,11 @@ namespace UnityMCP.Editor
 
         private static void LoadOnce()
         {
-            if (_loaded) return;
-            _loaded = true;
+            if (!_loaded) _loaded = TryUseSessionState(Load);
+        }
 
+        private static void Load()
+        {
             // The types tell whether there is anything: one problem without a text leaves the lines empty.
             string typesText = UnityEditor.SessionState.GetString(TypesKey, "");
             if (string.IsNullOrEmpty(typesText)) return;
@@ -123,14 +158,15 @@ namespace UnityMCP.Editor
             var lines = UnityEditor.SessionState.GetString(LinesKey, "").Split(Delimiter[0]);
             var ticks = UnityEditor.SessionState.GetString(TimesKey, "").Split(Delimiter[0]);
 
+            int added = 0; // they are older than what the lists got before a late load
             int n = Math.Min(lines.Length, Math.Min(typeNames.Length, ticks.Length));
             for (int i = 0; i < n; i++)
             {
                 if (!long.TryParse(ticks[i], out var t)) continue;
                 if (!Enum.TryParse<LogType>(typeNames[i], out var type)) continue;
-                _messages.Add(lines[i]);
-                _types.Add(type);
-                _timestamps.Add(new DateTime(t));
+                _messages.Insert(added, lines[i]);
+                _types.Insert(added, type);
+                _timestamps.Insert(added++, new DateTime(t));
             }
         }
     }
