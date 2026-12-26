@@ -70,9 +70,9 @@ Use `--filter Namespace.Fixture.TestName` for a focused run. An unfiltered
 EditMode run enforces the repository's minimum discovered-test count; do not
 use `--allow-empty` or lower the minimum to hide discovery failures.
 
-After changing C# code, call the public `sync_unity` tool and require a clean
+After changing C# code, call the public `sync_compilation` tool and require a clean
 result before trusting test output. If synchronization fails, inspect
-`get_console` and `Editor.log`, then follow the recovery steps in
+`get_console_logs` and `Editor.log`, then follow the recovery steps in
 [`AI/reload-reference.md`](AI/reload-reference.md).
 
 ### Live Python tests
