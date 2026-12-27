@@ -95,9 +95,6 @@ server/.venv/bin/python -m pytest scripts/tests/test_documentation_contracts.py 
 
 Known defects in the current source:
 
-- Python does not find the reload listener's port file. C# writes
-  `{pid}.reload-port` containing the port; Python reads `{port}.reload-port`
-  containing the PID, and its stale-file sweep can delete the C# file.
 - `config/resolver.find_port()` returns the PID from a port file instead of the
   port. `install.py version` uses it when `--port` is omitted.
 - `await_compile` does not parse the three-field `compile_status` reply. Without a

@@ -12,8 +12,8 @@ namespace UnityMCP.Editor
             var goA = ComponentSerializer.FindObject(pathA);
             var goB = ComponentSerializer.FindObject(pathB);
 
-            if (goA == null) return $"Error: pathA not found: {pathA}";
-            if (goB == null) return $"Error: pathB not found: {pathB}";
+            if (goA == null) return $"err: pathA not found: {pathA}";
+            if (goB == null) return $"err: pathB not found: {pathB}";
 
             var sb = new StringBuilder();
             sb.AppendLine($"--- {pathA}");

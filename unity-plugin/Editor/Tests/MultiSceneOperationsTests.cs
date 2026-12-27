@@ -221,7 +221,7 @@ namespace UnityMCP.Editor.Tests
         {
             var a = new GameObject("RealObj"); TrackOwnedObject(a);
             var result = ObjectDiffHelper.Diff(ComponentSerializer.GetPath(a), "/NonExistentXYZ999");
-            Assert.That(result, Does.Contain("not found").IgnoreCase.Or.Contain("error").IgnoreCase);
+            StringAssert.StartsWith("err: pathB not found", result);
         }
 
         // ── SceneManagementTests ──────────────────────────────────────────────

@@ -143,26 +143,26 @@ namespace UnityMCP.Reload
             return sb.ToString();
         }
 
-        // Write ~/.unity-biome-mcp/ports/{pid}.reload-port = "port\nProjectDir\nProjectName"
-        // F2: mirrors MCPServer.WritePortFile format for CWD-based disambiguation.
+        // Write ~/.unity-biome-mcp/ports/{port}.reload-port = "pid\nProjectDir\nProjectName"
+        // F2: mirrors PortFileManager.WriteRuntimePortFiles; Python reads the stem as the port and line 0 as the PID.
         public static void WriteReloadPortFile(int pid, int port,
             string projectDir = "", string projectName = "")
         {
             try
             {
                 Directory.CreateDirectory(PortsDir);
-                var content = $"{port}\n{projectDir}\n{projectName}";
-                File.WriteAllText(Path.Combine(PortsDir, $"{pid}.reload-port"), content);
+                var content = $"{pid}\n{projectDir}\n{projectName}";
+                File.WriteAllText(Path.Combine(PortsDir, $"{port}.reload-port"), content);
             }
             catch { }
         }
 
-        // Delete ~/.unity-biome-mcp/ports/{pid}.reload-port
-        public static void DeleteReloadPortFile(int pid)
+        // Delete ~/.unity-biome-mcp/ports/{port}.reload-port
+        public static void DeleteReloadPortFile(int port)
         {
             try
             {
-                var path = Path.Combine(PortsDir, $"{pid}.reload-port");
+                var path = Path.Combine(PortsDir, $"{port}.reload-port");
                 if (File.Exists(path)) File.Delete(path);
             }
             catch { }

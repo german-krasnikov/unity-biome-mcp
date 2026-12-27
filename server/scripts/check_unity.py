@@ -95,7 +95,7 @@ def _is_pid_alive(pid: int) -> bool:
 
 
 def _discover_ports(ports_dir: str | Path) -> tuple[int | None, int | None]:
-    """Return (main_port, reload_port) from live PID lockfiles."""
+    """Return (main_port, reload_port) from `{port}.port` / `{port}.reload-port` files whose line 0 is a live PID."""
     d = Path(ports_dir)
     main_port = reload_port = None
     if not d.exists():
@@ -103,14 +103,14 @@ def _discover_ports(ports_dir: str | Path) -> tuple[int | None, int | None]:
     for f in d.iterdir():
         name = f.name
         try:
-            if name.endswith(".port") and not name.endswith(".reload-port"):
-                pid = int(name[: -len(".port")])
-                if _is_pid_alive(pid):
-                    main_port = int(f.read_text(encoding="utf-8").splitlines()[0].strip())
-            elif name.endswith(".reload-port"):
-                pid = int(name[: -len(".reload-port")])
-                if _is_pid_alive(pid):
-                    reload_port = int(f.read_text(encoding="utf-8").splitlines()[0].strip())
+            if not name.endswith((".port", ".reload-port")):
+                continue
+            if not _is_pid_alive(int(f.read_text(encoding="utf-8").splitlines()[0])):
+                continue
+            if name.endswith(".reload-port"):
+                reload_port = int(f.stem)
+            else:
+                main_port = int(f.stem)
         except (ValueError, OSError, IndexError):
             pass
     return main_port, reload_port
