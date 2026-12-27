@@ -41,7 +41,7 @@ on:
       - ".github/workflows/unity-player-playtest.yml"
 
 concurrency:
-  group: unity-player-playtest-${{ github.head_ref || github.ref }}-${{ github.event_name == 'workflow_call' && github.run_id || 'default' }}
+  group: unity-player-playtest-${{ github.head_ref || github.ref_name }}-${{ github.event_name == 'workflow_call' && github.run_id || 'default' }}
   cancel-in-progress: ${{ github.ref != 'refs/heads/master' }}
 
 permissions:

@@ -83,17 +83,16 @@ def test_workflow_cell_job_runs_the_cell_driver_in_full_mode() -> None:
 
 
 def test_workflow_cell_job_reuses_pinned_actions_from_fsr_qualification() -> None:
+    """Every action SHA in fsr-qualification.yml must appear in mutation-regression.yml."""
+    import re
+
     text = _text()
-    for pinned in (
-        "actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1",
-        "actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0",
-        "actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9",
-        "buildalon/unity-setup@18c7d51d061b76c0a24598b6d422e7e9b770d9bb",
-        "buildalon/activate-unity-license@6f45c821251dd3f15b68c1947fa19dd164fb26e6",
-        "actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a",
-        "actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c",
-    ):
-        assert pinned in text, pinned
+    fsr_text = (REPO_ROOT / ".github" / "workflows" / "fsr-qualification.yml").read_text(encoding="utf-8")
+    for m in re.finditer(r"uses:\s+(\S+@[a-f0-9]{40})", fsr_text):
+        pinned = m.group(1)
+        assert pinned in text, (
+            f"mutation-regression.yml must reuse {pinned} from fsr-qualification.yml"
+        )
 
 
 def test_workflow_cell_job_owns_and_tears_down_xvfb_on_linux_only() -> None:
