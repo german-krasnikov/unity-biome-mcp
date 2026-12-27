@@ -157,7 +157,7 @@ The [sourced comparison](docs/comparison.md) covers four other Unity MCP servers
 ## Project Status
 
 <!-- CHANGELOG_START -->
-**Current release: v3.0.3 (2026-11-17).** [Read the full changelog.](CHANGELOG.md)
+**Current release: v3.1.0 (2026-12-27).** [Read the full changelog.](CHANGELOG.md)
 <!-- CHANGELOG_END -->
 
 The [December 5, 2026 report](docs/quality/REPORT.md) shows no failures in the Python suites or in the Unity EditMode suites on Linux, Windows and macOS.
@@ -176,7 +176,7 @@ The [December 5, 2026 report](docs/quality/REPORT.md) shows no failures in the P
 The numbers below count registered tools and discovered tests. They do not mean that every test ran on this commit.
 
 <!-- README_STATS_START -->
-<img src="docs/assets/stats.svg" width="100%" alt="160 registered MCP tools. Test inventory: 17919 entries: 7462 regular Python, 511 Python stress, 658 live Python, and 9288 Unity source attributes. Unity count source: static source scan. Server package version: v3.0.3.">
+<img src="docs/assets/stats.svg" width="100%" alt="160 registered MCP tools. Test inventory: 17919 entries: 7462 regular Python, 511 Python stress, 658 live Python, and 9288 Unity source attributes. Unity count source: static source scan. Server package version: v3.1.0.">
 <!-- README_STATS_END -->
 
 </details>

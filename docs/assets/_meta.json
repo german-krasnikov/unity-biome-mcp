@@ -6,6 +6,6 @@
   "tests_unity": 9288,
   "tests_unity_source": "static_grep",
   "tests_live": 658,
-  "server_version": "3.0.3",
-  "plugin_version": "3.0.3"
+  "server_version": "3.1.0",
+  "plugin_version": "3.1.0"
 }
