@@ -127,7 +127,8 @@ async def run_cell(
 
         failed_phase = "launch"
         _mark("launch", "start")
-        _apply_preseed(worker_dir, os_name=os_name)
+        preseed_result = _apply_preseed(worker_dir, os_name=os_name)
+        print(f"preseed: applied={preseed_result.get('applied')}, mechanism={preseed_result.get('mechanism')}, error={preseed_result.get('error')}", flush=True)
         process = _launch(unity=unity, project=worker_dir, port=port, log=log)
         await asyncio.to_thread(
             fq.wait_for_port_diagnosed,

@@ -191,7 +191,12 @@ def run_python_lane(*, host: str, port: int, project: Path) -> dict[str, object]
         command, cwd=server_dir, env=env, capture_output=True, text=True,
         timeout=PYTHON_LANE_TIMEOUT_SECONDS + 60.0,
     )
-    return {**parse_junit_counts(junit_path), "exit_code": result.returncode}
+    return {
+        **parse_junit_counts(junit_path),
+        "exit_code": result.returncode,
+        "stdout_tail": result.stdout[-2000:] if result.stdout else None,
+        "stderr_tail": result.stderr[-500:] if result.stderr else None,
+    }
 
 
 def run_csharp_lane(*, worker_dir: Path, port: int) -> dict[str, object]:
