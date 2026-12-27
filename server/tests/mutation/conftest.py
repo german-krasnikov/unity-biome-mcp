@@ -23,6 +23,7 @@ from tests.mutation._canary import (
     remove_canary,
     sdk_args,
     snapshot_project,
+    sync_through_reload,
 )
 from unity_mcp import editor_log
 from unity_mcp.middleware import Middleware, wrap_send
@@ -140,10 +141,11 @@ async def owned_canary(mutation_sdk):
     # by a mid-setup failure declares the same global-namespace type twice on the next run
     # (CS0101), wedging the whole worker's compile for every later test.
     project = Path(MUTATION_PROJECT).resolve()
+    raw_send = make_raw_send(mutation_sdk.bridge)
     info = install_canary(project)
     object_created = False
     try:
-        result = await mutation_sdk.sync_compilation(timeout=120)
+        result = await sync_through_reload(mutation_sdk, raw_send)
         if result != "sync clean":
             raise RuntimeError(f"owned_canary install did not compile clean: {result!r}")
         await mutation_sdk.create_node(name=info["object_name"], components="BuildReadinessCanaryProbe")
@@ -160,6 +162,6 @@ async def owned_canary(mutation_sdk):
             # left dirty for other lanes' RefuseIfDirty/_ensure_gridtest_scene checks.
             await mutation_sdk.execute_code(code=CLEAR_SCENE_DIRTINESS_CODE)
         remove_canary(project, info)
-        teardown = await mutation_sdk.sync_compilation(timeout=120)
+        teardown = await sync_through_reload(mutation_sdk, raw_send)
         if teardown not in ("sync clean", "sync clean (no compile needed)"):
             raise RuntimeError(f"owned_canary teardown did not compile clean: {teardown!r}")

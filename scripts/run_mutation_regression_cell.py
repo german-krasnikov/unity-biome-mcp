@@ -45,7 +45,7 @@ from gauntlet.mutation_regression import (  # noqa: E402
 )
 from gauntlet.mutation_regression import run_csharp_lane as _run_csharp_lane  # noqa: E402
 from gauntlet.mutation_regression import run_python_lane as _run_python_lane  # noqa: E402
-from run_fsr_qualification_cell import _apply_preseed, _launch, _write_final_prefs_snapshot  # noqa: E402
+from run_fsr_qualification_cell import _apply_preseed, _launch  # noqa: E402
 
 import run_unity_tests as durable  # noqa: E402
 
@@ -127,7 +127,7 @@ async def run_cell(
 
         failed_phase = "launch"
         _mark("launch", "start")
-        preseed_result = _apply_preseed(worker_dir, os_name=os_name, evidence_out=worker_dir.parent)
+        preseed_result = _apply_preseed(worker_dir, os_name=os_name)
         print(f"preseed: applied={preseed_result.get('applied')}, mechanism={preseed_result.get('mechanism')}, error={preseed_result.get('error')}", flush=True)
         process = _launch(unity=unity, project=worker_dir, port=port, log=log)
         await asyncio.to_thread(
@@ -172,8 +172,6 @@ async def run_cell(
         _mark("cleanup", "start")
         if process is not None:
             terminate_workers([process])
-        # Before rmtree: the snapshot reads company/product names from the worker project.
-        _write_final_prefs_snapshot(worker_dir.parent, os_name=os_name, project=worker_dir)
         if not keep_worker and worker_dir.exists():
             shutil.rmtree(worker_dir, ignore_errors=True)
         _mark("cleanup", "ok")

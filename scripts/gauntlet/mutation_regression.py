@@ -194,7 +194,7 @@ def run_python_lane(*, host: str, port: int, project: Path) -> dict[str, object]
     return {
         **parse_junit_counts(junit_path),
         "exit_code": result.returncode,
-        "stdout_tail": result.stdout[-2000:] if result.stdout else None,
+        "stdout_tail": result.stdout[-8000:] if result.stdout else None,
         "stderr_tail": result.stderr[-500:] if result.stderr else None,
     }
 
