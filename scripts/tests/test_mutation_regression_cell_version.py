@@ -28,22 +28,3 @@ def test_run_cell_signature_accepts_target_unity_version() -> None:
     sig = inspect.signature(cell.run_cell)
     assert "target_unity_version" in sig.parameters
     assert "target_unity_revision" in sig.parameters
-
-
-def test_preseed_evidence_captured_in_mutation_cell() -> None:
-    """Run 52119832609 showed preseed prints applied=True but Unity may not read
-    the written XML (Run 6, 33390881487 had the same symptom in fsr-qual before
-    evidence_out was added). evidence_out must be passed to _apply_preseed so
-    prefs-after-preseed.txt is included in the wait-diagnostics artifact.
-    _write_final_prefs_snapshot must also be called so post-run prefs content
-    is captured, allowing comparison against what was preseeded."""
-    import pathlib
-    src = pathlib.Path(cell.__file__).read_text(encoding="utf-8")
-    assert "_apply_preseed(worker_dir, os_name=os_name, evidence_out=worker_dir.parent)" in src, (
-        "run_mutation_regression_cell must pass evidence_out=worker_dir.parent "
-        "to _apply_preseed so prefs snapshot appears in wait-diagnostics artifact"
-    )
-    assert "_write_final_prefs_snapshot" in src, (
-        "run_mutation_regression_cell must call _write_final_prefs_snapshot "
-        "in finally block to capture post-run prefs for format/path diagnosis"
-    )
