@@ -12,6 +12,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- The reload listener writes `{port}.reload-port` with the editor PID inside, the format Python reads. Python finds the listener again and no longer deletes the file of a live editor.
+- `object_diff` reports a missing object as `err:`, so a batch counts and shows the failure the same way.
+- `check_unity.py` reads the port, not the PID, from the port files.
+
 ## [v3.1.0] — 2026-12-27
 
 ### Changed

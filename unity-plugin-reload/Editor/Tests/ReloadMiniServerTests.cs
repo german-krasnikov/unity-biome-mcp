@@ -333,14 +333,14 @@ namespace UnityMCP.Reload.Tests
 
             ReloadPortResolver.WriteReloadPortFile(fakePid, port, projDir, "TestProj");
 
-            var filePath = System.IO.Path.Combine(_tmpDir, $"{fakePid}.reload-port");
+            var filePath = System.IO.Path.Combine(_tmpDir, $"{port}.reload-port");
             Assert.IsTrue(System.IO.File.Exists(filePath),
                 "WriteReloadPortFile must create the .reload-port file");
             var lines = System.IO.File.ReadAllText(filePath).Split('\n');
-            Assert.AreEqual("9612", lines[0].Trim(), "First line must be the port number");
+            Assert.AreEqual(fakePid.ToString(), lines[0].Trim(), "First line must be the PID");
             Assert.AreEqual(projDir, lines[1].Trim(), "Second line must be the project directory");
 
-            ReloadPortResolver.DeleteReloadPortFile(fakePid);
+            ReloadPortResolver.DeleteReloadPortFile(port);
 
             Assert.IsFalse(System.IO.File.Exists(filePath),
                 "DeleteReloadPortFile must remove the .reload-port file");

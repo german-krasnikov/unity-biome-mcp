@@ -82,7 +82,7 @@ def test_is_pid_alive_dead_pid(monkeypatch):
 def test_discover_ports_finds_alive_port():
     pid = os.getpid()
     with tempfile.TemporaryDirectory() as d:
-        Path(d, f"{pid}.port").write_text("9500", encoding="utf-8")
+        Path(d, "9500.port").write_text(f"{pid}\n/proj\nproj", encoding="utf-8")
         main, reload = cu._discover_ports(d)
     assert main == 9500
     assert reload is None
@@ -91,7 +91,7 @@ def test_discover_ports_finds_alive_port():
 def test_discover_ports_finds_reload_port():
     pid = os.getpid()
     with tempfile.TemporaryDirectory() as d:
-        Path(d, f"{pid}.reload-port").write_text("9600", encoding="utf-8")
+        Path(d, "9600.reload-port").write_text(f"{pid}\n/proj\nproj", encoding="utf-8")
         main, reload = cu._discover_ports(d)
     assert main is None
     assert reload == 9600
@@ -99,7 +99,7 @@ def test_discover_ports_finds_reload_port():
 
 def test_discover_ports_ignores_dead_pid():
     with tempfile.TemporaryDirectory() as d:
-        Path(d, "99999.port").write_text("9500", encoding="utf-8")
+        Path(d, "9500.port").write_text("99999999\n/proj\nproj", encoding="utf-8")
         main, reload = cu._discover_ports(d)
     assert main is None
     assert reload is None

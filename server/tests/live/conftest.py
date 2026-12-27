@@ -1386,14 +1386,15 @@ async def wrapped_bridge(bridge):
 async def sdk_tools(wrapped_bridge, monkeypatch):
     """Bind SDK tool wrappers to the test's middleware-wrapped bridge."""
     from unity_mcp.tools import objects, scene
+    from unity_mcp.tools.generated import catalog_tools
 
     def _args(**kwargs):
         return {k: v for k, v in kwargs.items() if v is not None}
 
-    monkeypatch.setattr(objects, "_send", wrapped_bridge.send)
-    monkeypatch.setattr(objects, "_args", _args)
-    monkeypatch.setattr(scene, "_send", wrapped_bridge.send)
-    monkeypatch.setattr(scene, "_args", _args)
+    # create_node is generated: it calls catalog_tools._send, not objects._send.
+    for module in (objects, scene, catalog_tools):
+        monkeypatch.setattr(module, "_send", wrapped_bridge.send)
+        monkeypatch.setattr(module, "_args", _args)
 
     class SDKTools:
         get_component = staticmethod(objects.get_component)

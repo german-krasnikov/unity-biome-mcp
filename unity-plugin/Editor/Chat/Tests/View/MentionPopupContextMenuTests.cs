@@ -29,7 +29,7 @@ namespace UnityMCP.Editor.Chat.Tests
             for (int i = 0; i < count; i++)
             {
                 var chip = new ChipData(ChipKindKeys.Hierarchy, $"/obj{i}", $"Obj{i}", i);
-                list.Add(new MentionCandidate(chip, 100 - i, "icon"));
+                list.Add(new MentionCandidate(chip, 100 - i, "d_UnityEditor.SceneHierarchyWindow"));
             }
             return list;
         }

@@ -93,7 +93,7 @@ namespace UnityMCP.Reload.Tests
         [Test]
         public void WriteReloadPortFile_WritesMultilineFormat()
         {
-            // F2: port file must be "port\nProjectDir\nProjectName" for Python CWD disambiguation.
+            // F2: port file must be "pid\nProjectDir\nProjectName" for Python CWD disambiguation.
             // Override PortsDir so SUT writes to our temp dir, then verify actual output.
             ReloadPortResolver.PortsDir = _tempDir;
             const int pid  = 12345;
@@ -101,10 +101,10 @@ namespace UnityMCP.Reload.Tests
 
             ReloadPortResolver.WriteReloadPortFile(pid, port, "/path/to/project", "MyProject");
 
-            var written = File.ReadAllText(Path.Combine(_tempDir, $"{pid}.reload-port"));
+            var written = File.ReadAllText(Path.Combine(_tempDir, $"{port}.reload-port"));
             var lines   = written.Split('\n');
             Assert.AreEqual(3, lines.Length,         "must have exactly 3 lines");
-            Assert.AreEqual("9601",             lines[0], "line0 must be port");
+            Assert.AreEqual("12345",            lines[0], "line0 must be the PID");
             Assert.AreEqual("/path/to/project", lines[1], "line1 must be ProjectDir");
             Assert.AreEqual("MyProject",        lines[2], "line2 must be ProjectName");
         }

@@ -9,7 +9,7 @@ namespace UnityMCP.Reload
     [InitializeOnLoad]
     public static class ReloadPlugin
     {
-        private static int _pid;
+        private static int _port;
 
         // Pure helper — no Unity API calls, fully unit-testable.
         public static bool ShouldStartReloadServer(bool isBatchMode, string[] commandLineArgs)
@@ -23,8 +23,6 @@ namespace UnityMCP.Reload
 
         static ReloadPlugin()
         {
-            _pid = Process.GetCurrentProcess().Id;
-
             if (!ShouldStartReloadServer(
                     UnityEngine.Application.isBatchMode,
                     System.Environment.GetCommandLineArgs()))
@@ -36,13 +34,15 @@ namespace UnityMCP.Reload
             var actualPort = ReloadMiniServer.ActualPort;
             if (actualPort > 0)
             {
-                // F2: write port\nProjectDir\nProjectName for CWD-based disambiguation.
+                // F2: write pid\nProjectDir\nProjectName for CWD-based disambiguation.
                 // Application.dataPath is available on main thread here ([InitializeOnLoad]).
                 var dataPath   = UnityEngine.Application.dataPath;
                 var projectDir = Path.GetDirectoryName(dataPath) ?? "";
                 var projectName = Path.GetFileName(projectDir);
                 ReloadPortResolver.MergePersist(actualPort);
-                ReloadPortResolver.WriteReloadPortFile(_pid, actualPort, projectDir, projectName);
+                _port = actualPort;
+                ReloadPortResolver.WriteReloadPortFile(
+                    Process.GetCurrentProcess().Id, actualPort, projectDir, projectName);
             }
 
             ReloadCompileNotifier.RegisterEvents();
@@ -54,7 +54,7 @@ namespace UnityMCP.Reload
         private static void OnBeforeReload()
         {
             ReloadMiniServer.Stop();
-            ReloadPortResolver.DeleteReloadPortFile(_pid);
+            ReloadPortResolver.DeleteReloadPortFile(_port);
         }
 
         private static void ProcessQueue()
