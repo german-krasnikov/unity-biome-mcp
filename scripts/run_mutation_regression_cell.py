@@ -73,6 +73,8 @@ async def run_cell(
     receipt_path: Path,
     timeout_seconds: float = 420.0,
     keep_worker: bool = False,
+    target_unity_version: str | None = None,
+    target_unity_revision: str | None = None,
 ) -> dict[str, object]:
     timeline: list[dict[str, object]] = []
     outcome = "FAIL"
@@ -112,6 +114,8 @@ async def run_cell(
             project_root, worker_dir,
             source_patch_provider_pin=provider_pin,
             source_patch_provider_resolved=resolved.resolved_path,
+            target_unity_version=target_unity_version,
+            target_unity_revision=target_unity_revision,
         )
         _mark("create_worker", "ok")
 
@@ -173,7 +177,7 @@ async def run_cell(
         receipt = build_receipt(
             checkout_sha=git_head_sha(),
             provider=provider_info,
-            unity_version=worker.UNITY_VERSION,
+            unity_version=target_unity_version or worker.UNITY_VERSION,
             port=port,
             mode=mode,
             outcome=outcome,
@@ -200,6 +204,8 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     parser.add_argument("--receipt", type=Path, required=True)
     parser.add_argument("--timeout-seconds", type=float, default=420.0)
     parser.add_argument("--keep-worker", action="store_true")
+    parser.add_argument("--target-unity-version", default=None)
+    parser.add_argument("--target-unity-revision", default=None)
     return parser.parse_args(argv)
 
 
@@ -218,6 +224,8 @@ def main(argv: list[str] | None = None) -> int:
                 receipt_path=args.receipt,
                 timeout_seconds=args.timeout_seconds,
                 keep_worker=args.keep_worker,
+                target_unity_version=args.target_unity_version,
+                target_unity_revision=args.target_unity_revision,
             )
         )
         return 0

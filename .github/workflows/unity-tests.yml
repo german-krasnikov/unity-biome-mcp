@@ -47,7 +47,7 @@ jobs:
   test:
     name: EditMode Tests (${{ matrix.name }})
     if: github.event_name != 'workflow_dispatch' || inputs.run_player_playtest != 'true'
-    runs-on: ${{ matrix.runner }}
+    runs-on: ${{ (github.event_name == 'pull_request' && matrix.name != 'Linux') && 'ubuntu-latest' || matrix.runner }}
     timeout-minutes: 60
     env:
       # Dependabot PRs never receive Actions secrets (empty secrets store by
@@ -78,6 +78,14 @@ jobs:
             coverage-args: ''
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+
+      - name: Notice – macOS/Windows Unity steps skipped on pull_request
+        if: github.event_name == 'pull_request' && matrix.name != 'Linux'
+        run: |
+          echo 'This job runs on ubuntu-latest for pull_request to avoid allocating scarce'
+          echo 'macOS/Windows runners. All Unity steps (setup, license, test) are gated by'
+          echo "if: (event != pull_request || matrix.name == 'Linux') -- they are skipped."
+          echo 'Full macOS/Windows Unity testing runs on push to master and schedule.'
 
       - name: Notice - Unity secrets unavailable
         if: env.HAS_UNITY_SECRETS != 'true'
