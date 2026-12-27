@@ -37,6 +37,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **FastMCP 4:** the server runs on FastMCP 4 and installs one new package, `biome-editor-core`. `uv` fetches both.
 - **`verify_after_change`:** new optional argument `report_format`.
 
+### Security
+
+- **Pillow 13.0.0 or later is required.** It fixes memory errors when an image is opened or saved, one of them rated critical.
+
 ### Added
 
 - **Core ABC adapters (optional `core` extra):** Python adapters implement the material, animation, VFX, and timeline interfaces of the optional core editor package. They send commands through the server's existing send path. The adapters are in-process only and add no MCP tool.
