@@ -16,7 +16,6 @@ import hashlib
 import time
 import types
 import uuid
-import warnings
 from pathlib import Path  # noqa: TC003 -- used in runtime-evaluated annotations, not type-checking only
 
 from biome_mcp.models.result import CommandResult, CommandStatus
@@ -24,7 +23,6 @@ from gauntlet.fsr_qualification_fixture import mono_meta
 from gauntlet.readiness_canary import FIXTURES, target_body
 from fastmcp.exceptions import ToolError
 
-from unity_mcp.errors import UncertainDeliveryError, recovery_barrier
 from unity_mcp.timeout_categories import get_timeout
 from unity_mcp.tools.sync import _parse_status
 
@@ -265,27 +263,6 @@ async def _wait_compile_idle(raw_send) -> None:
     raise AssertionError(f"Unity still not ready/idle after {_SETTLE_TIMEOUT_S}s; last state={state!r}")
 
 
-async def sync_through_reload(mutation_sdk, raw_send) -> str:
-    """sync_compilation() for callers that may race a domain reload already in flight.
-
-    Such a reload can drop the ACK of 'sync'. The product then raises
-    UncertainDeliveryError and never resends (S8 pins that contract), so the
-    caller decides. Here a second refresh is harmless: wait until Unity is
-    idle and issue one new sync. If the first one did run, its cycle already
-    compiled the sources and the new sync has nothing left to compile. Any
-    other error, and a second uncertain delivery, still fails the test.
-    """
-    try:
-        return await mutation_sdk.sync_compilation(timeout=120)
-    except ToolError as exc:
-        if not isinstance(recovery_barrier(exc), UncertainDeliveryError):
-            raise
-        warnings.warn(f"sync raced a domain reload, issuing a new one: {exc}", stacklevel=2)
-    await _wait_compile_idle(raw_send)
-    result = await mutation_sdk.sync_compilation(timeout=120)
-    return "sync clean" if result == "sync clean (no compile needed)" else result
-
-
 async def _disable_mutation_mode(mutation_sdk, raw_send) -> None:
     """Cleanup: explicit disable, wait for Off, then a clean settle sync.
     Callers wrap this in `finally` so a mid-test assertion failure still
@@ -296,5 +273,5 @@ async def _disable_mutation_mode(mutation_sdk, raw_send) -> None:
     if intent.strip() == "mutation_mode:true":
         await mutation_sdk.editor(action="mutation_mode", enable=False)
         await _wait_source_patch_off(raw_send)
-    settle = await sync_through_reload(mutation_sdk, raw_send)
+    settle = await mutation_sdk.sync_compilation(timeout=120)
     assert settle in ("sync clean", "sync clean (no compile needed)"), settle

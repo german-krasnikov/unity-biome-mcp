@@ -26,7 +26,6 @@ from tests.mutation._canary import (
     _status_field,
     _wait_source_patch_off,
     make_raw_send,
-    sync_through_reload,
 )
 from unity_mcp.tools.sync import _parse_status
 
@@ -170,7 +169,7 @@ async def test_exact_source_restore_101(owned_canary, mutation_sdk, tmp_path):
             content=edit.before.decode("utf-8"))
         assert write_101.startswith("ok:write"), write_101
 
-        synced = await sync_through_reload(mutation_sdk, raw_send)
+        synced = await mutation_sdk.sync_compilation(timeout=120)
         assert synced == "sync clean", synced
 
         clean = await mutation_sdk.diagnose(expected_compile=False)
