@@ -1,32 +1,12 @@
 {
   "meta": {
-    "source_sha": "0415d5caef7c218eeb1c13ca685695b6bad7ca55",
+    "source_sha": "03c193601c2c0bb8bb2eb2f72e9756d33987b2fd",
     "lane": "Linux",
     "unity_version": "6000.0.83f1",
-    "generated_for_sha": "0415d5caef7c218eeb1c13ca685695b6bad7ca55",
+    "generated_for_sha": "03c193601c2c0bb8bb2eb2f72e9756d33987b2fd",
     "stale": false
   },
   "rows": [
-    {
-      "class_name": "UnityMCP.Editor.MCPServer",
-      "method_name": "get_PluginVersion",
-      "file": "unity-plugin/Editor/MCPServer.cs",
-      "changed": true,
-      "cyclomatic_complexity": 1,
-      "coverage_fraction": 0.0,
-      "score": 1.0,
-      "scenario_ref": "unknown"
-    },
-    {
-      "class_name": "UnityMCP.Editor.MCPServer",
-      "method_name": "get_PluginVersion",
-      "file": "unity-plugin/Editor/MCPServer.cs",
-      "changed": true,
-      "cyclomatic_complexity": 1,
-      "coverage_fraction": 1.0,
-      "score": 0.0,
-      "scenario_ref": "unknown"
-    },
     {
       "class_name": "UnityMCP.Editor.ToolMeta",
       "method_name": "Get",
@@ -205,6 +185,26 @@
       "cyclomatic_complexity": 48,
       "coverage_fraction": 0.0,
       "score": 48.0,
+      "scenario_ref": "unknown"
+    },
+    {
+      "class_name": "UnityMCP.Editor.PlaytestRunner/<>c__DisplayClass22_0",
+      "method_name": "<Run>g__Tick|3",
+      "file": "unity-plugin/Editor/Playtest/PlaytestRunner.cs",
+      "changed": false,
+      "cyclomatic_complexity": 73,
+      "coverage_fraction": 0.3492063492063492,
+      "score": 47.507936507936506,
+      "scenario_ref": "unknown"
+    },
+    {
+      "class_name": "UnityMCP.Editor.ComponentSerializer",
+      "method_name": "AppendUnityEvent",
+      "file": "unity-plugin/Editor/Core/Scene/ComponentSerializer.cs",
+      "changed": false,
+      "cyclomatic_complexity": 46,
+      "coverage_fraction": 0.0,
+      "score": 46.0,
       "scenario_ref": "unknown"
     }
   ]
