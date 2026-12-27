@@ -12,6 +12,31 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- **Breaking: 15 tools have new names.** The old names are refused, by the MCP server and by the `ubiome` command. Change them in scripts, prompts, saved batches and permission lists of your client. Arguments stay as they were.
+
+  | Old name | New name |
+  |---|---|
+  | `create_object` | `create_node` |
+  | `delete_object` | `delete_node` |
+  | `rename_object` | `rename_node` |
+  | `set_parent` | `reparent_node` |
+  | `set_property` | `set_component_property` |
+  | `get_object_detail` | `describe_node` |
+  | `get_components_list` | `list_components` |
+  | `find_objects` | `find_nodes` |
+  | `get_hierarchy` | `get_scene_tree` |
+  | `batch` | `execute_batch` |
+  | `get_console` | `get_console_logs` |
+  | `get_console_since` | `get_console_logs_since` |
+  | `console_mark` | `mark_console` |
+  | `sync_unity` | `sync_compilation` |
+  | `undo_last` | `undo` |
+
+- **FastMCP 4:** the server runs on FastMCP 4 and installs one new package, `biome-editor-core`. `uv` fetches both.
+- **`verify_after_change`:** new optional argument `report_format`.
+
 ### Added
 
 - **Core ABC adapters (optional `core` extra):** Python adapters implement the material, animation, VFX, and timeline interfaces of the optional core editor package. They send commands through the server's existing send path. The adapters are in-process only and add no MCP tool.

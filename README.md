@@ -12,7 +12,7 @@ Illustration of four requests from a recorded Claude Code run. Retries are left 
 
 ## Quick Start
 
-You need Unity 6 (`6000.0` or later), Git 2.14+ and [uv](https://docs.astral.sh/uv/getting-started/installation/), which downloads the right Python for you. These steps use the `master` branch, which is newer than release v3.0.3.
+You need Unity 6 (`6000.0` or later), Git 2.14+ and [uv](https://docs.astral.sh/uv/getting-started/installation/), which downloads the right Python for you. These steps use the `master` branch.
 
 **1. Add the package to Unity.** Open the Package Manager from the **Window** menu, choose **+ > Install package from git URL** and paste:
 
@@ -65,21 +65,15 @@ Then read the color back from Unity.
 
 **With every tool: as an MCP server.** Some tools, such as `set_properties` and `screenshot_compare`, need this route. The package writes a config file into your Unity project for each of these clients it finds installed: Claude Code (`.mcp.json`), Cursor (`.cursor/mcp.json`), VS Code (`.vscode/mcp.json`) and Codex (`.codex/config.toml`).
 
-1. Open that file. It points at release v3.0.3, which does not have `get_scene_tree`, so replace its `--from` URL with the one below. Skip this step once a newer release is out.
-
-   ```text
-   git+https://github.com/german-krasnikov/unity-biome-mcp.git@master#subdirectory=server
-   ```
-
-2. Restart the client from the Unity project folder. In Codex, if the URL goes back to `v3.0.3`, edit it again.
-3. Ask: "Read the loaded Unity scenes at depth 2." The client calls `get_scene_tree(depth=2)` and lists your GameObjects.
+1. Restart the client from the Unity project folder.
+2. Ask: "Read the loaded Unity scenes at depth 2." The client calls `get_scene_tree(depth=2)` and lists your GameObjects.
 
 <details>
 <summary>Claude Desktop, Windsurf, OpenCode, Rider and other clients</summary>
 
-For Claude Desktop, run `ubiome configure --tool claude-desktop`, then quit and reopen the app. The entry does not pin v3.0.3, so there is no URL to change.
+For Claude Desktop, run `ubiome configure --tool claude-desktop`, then quit and reopen the app.
 
-**MCP > Setup Wizard** in Unity also prepares client settings. It does not perform an end-to-end connection test, so finish with the request in step 3.
+**MCP > Setup Wizard** in Unity also prepares client settings. It does not perform an end-to-end connection test, so finish with the request in step 2.
 
 [Guides for every client](docs/install/index.md) cover Windsurf, Kimi, [OpenCode](docs/install/opencode.md#external-mcp-client), Junie and Rider.
 
