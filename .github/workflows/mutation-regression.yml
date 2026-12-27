@@ -110,7 +110,7 @@ jobs:
 
       - uses: buildalon/unity-setup@18c7d51d061b76c0a24598b6d422e7e9b770d9bb  # v3.0.4
         id: unity-setup
-        # 75 min: launch ~7 min on a warm project (version mismatch dialog fixed) + Python lane ~25 min (measured 1485s live, see
+        # 75 min: launch ~8-10 min cold (compile ~7 min + InitializeOnLoad phase; version mismatch dialog fixed) + Python lane ~25 min (measured 1485s live, see
         # PYTHON_LANE_TIMEOUT_SECONDS) + C# EditMode lanes + margin.
         timeout-minutes: 75
         with:
@@ -138,7 +138,7 @@ jobs:
             --port 9610 \
             --provider-resolved resolved-pin.json \
             --receipt "$RUNNER_TEMP/receipt.json" \
-            --timeout-seconds 420 \
+            --timeout-seconds 600 \
             --target-unity-version "${{ steps.cell-version.outputs.unity_ver }}" \
             --target-unity-revision "${{ steps.cell-version.outputs.unity_rev }}" \
             --unity "${{ steps.unity-setup.outputs.unity-editor-path }}"
