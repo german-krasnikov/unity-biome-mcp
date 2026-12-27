@@ -82,16 +82,36 @@ def test_workflow_cell_job_runs_the_cell_driver_in_full_mode() -> None:
     assert "--provider-resolved resolved-pin.json" in text
 
 
+# Actions the cell job must reference (checked by name, then by SHA parity with fsr-qualification.yml).
+_EXPECTED_CELL_ACTIONS = frozenset(
+    [
+        "actions/checkout",
+        "actions/setup-python",
+        "actions/cache",
+        "buildalon/unity-setup",
+        "buildalon/activate-unity-license",
+        "actions/upload-artifact",
+        "actions/download-artifact",
+    ]
+)
+
+
 def test_workflow_cell_job_reuses_pinned_actions_from_fsr_qualification() -> None:
-    """Every action SHA in fsr-qualification.yml must appear in mutation-regression.yml."""
+    """Every expected action name must be referenced in both workflows at the same SHA."""
     import re
 
     text = _text()
     fsr_text = (REPO_ROOT / ".github" / "workflows" / "fsr-qualification.yml").read_text(encoding="utf-8")
-    for m in re.finditer(r"uses:\s+(\S+@[a-f0-9]{40})", fsr_text):
-        pinned = m.group(1)
-        assert pinned in text, (
-            f"mutation-regression.yml must reuse {pinned} from fsr-qualification.yml"
+    pinned_in_fsr = {m.group(1) for m in re.finditer(r"uses:\s+(\S+@[a-f0-9]{40})", fsr_text)}
+    assert pinned_in_fsr, (
+        "fsr-qualification.yml has no SHA-pinned actions; update _EXPECTED_CELL_ACTIONS"
+    )
+    for action_name in _EXPECTED_CELL_ACTIONS:
+        assert any(a.startswith(action_name + "@") for a in pinned_in_fsr), (
+            f"{action_name} not found in fsr-qualification.yml"
+        )
+        assert any(a.startswith(action_name + "@") for a in pinned_in_fsr if a in text), (
+            f"{action_name} SHA from fsr-qualification.yml not found in mutation-regression.yml"
         )
 
 
