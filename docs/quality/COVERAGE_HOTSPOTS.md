@@ -2,27 +2,27 @@
 
 This snapshot describes the commit named below, not coverage of the current checkout.
 
-_lane: Linux &middot; unity: 6000.0.83f1 &middot; source: `dee3357429a99e061ad410df2a3777d9a4b71aa4`_
+_lane: Linux &middot; unity: 6000.0.83f1 &middot; source: `0415d5caef7c218eeb1c13ca685695b6bad7ca55`_
 
 | # | Method | File | Changed | CC | Coverage | Score | Scenario |
 |---|---|---|---|---|---|---|---|
-| 1 | `UnityMCP.Editor.PlaytestRunner.ExecuteStep` | `unity-plugin/Editor/Playtest/PlaytestRunner.Steps.cs` | yes | 180 | 0.0% | 180.00 | unknown |
-| 2 | `UnityMCP.Editor.PlaytestRunner.ExecuteStep` | `unity-plugin/Editor/Playtest/PlaytestRunner.Steps.cs` | yes | 180 | 77.4% | 40.70 | unknown |
-| 3 | `UnityMCP.Editor.PlaytestRunner.Run` | `unity-plugin/Editor/Playtest/PlaytestRunner.cs` | yes | 25 | 0.0% | 25.00 | unknown |
-| 4 | `UnityMCP.Editor.ConsoleCapture.GetLogs` | `unity-plugin/Editor/ConsoleCapture.cs` | yes | 17 | 0.0% | 17.00 | unknown |
-| 5 | `UnityMCP.Editor.ConsoleCapture.RecordEntry` | `unity-plugin/Editor/ConsoleCapture.cs` | yes | 9 | 0.0% | 9.00 | unknown |
-| 6 | `UnityMCP.Editor.ConsoleCapture.Format` | `unity-plugin/Editor/ConsoleCapture.cs` | yes | 8 | 0.0% | 8.00 | unknown |
-| 7 | `UnityMCP.Editor.PlaytestConsoleWindow.Problems` | `unity-plugin/Editor/Playtest/PlaytestConsoleWindow.cs` | yes | 7 | 0.0% | 7.00 | unknown |
-| 8 | `UnityMCP.Editor.ConsoleCapture.GetProblemsSince` | `unity-plugin/Editor/ConsoleCapture.cs` | yes | 5 | 0.0% | 5.00 | unknown |
-| 9 | `UnityMCP.Editor.ConsoleProblemPersistence.Load` | `unity-plugin/Editor/ConsoleProblemPersistence.cs` | yes | 5 | 0.0% | 5.00 | unknown |
-| 10 | `UnityMCP.Editor.PlaytestRunner.BuildFailureSnapshot` | `unity-plugin/Editor/Playtest/PlaytestRunner.Snapshot.cs` | yes | 5 | 0.0% | 5.00 | unknown |
-| 11 | `UnityMCP.Editor.CommandRouter.AsyncRunPlaytest` | `unity-plugin/Editor/CommandRouter.cs` | yes | 4 | 0.0% | 4.00 | unknown |
-| 12 | `UnityMCP.Editor.ConsoleProblemPersistence.Save` | `unity-plugin/Editor/ConsoleProblemPersistence.cs` | yes | 4 | 0.0% | 4.00 | unknown |
-| 13 | `UnityMCP.Editor.PlaytestConsoleWindow.Open` | `unity-plugin/Editor/Playtest/PlaytestConsoleWindow.cs` | yes | 4 | 0.0% | 4.00 | unknown |
-| 14 | `UnityMCP.Editor.ConsoleCapture.SaveProblems` | `unity-plugin/Editor/ConsoleCapture.cs` | yes | 2 | 0.0% | 2.00 | unknown |
-| 15 | `UnityMCP.Editor.ConsoleProblemPersistence.Append` | `unity-plugin/Editor/ConsoleProblemPersistence.cs` | yes | 2 | 0.0% | 2.00 | unknown |
-| 16 | `UnityMCP.Editor.ConsoleProblemPersistence.TryUseSessionState` | `unity-plugin/Editor/ConsoleProblemPersistence.cs` | yes | 2 | 0.0% | 2.00 | unknown |
-| 17 | `UnityMCP.Editor.ConsoleProblemPersistence.LoadOnce` | `unity-plugin/Editor/ConsoleProblemPersistence.cs` | yes | 2 | 0.0% | 2.00 | unknown |
-| 18 | `UnityMCP.Editor.MCPServer.MCPServer` | `unity-plugin/Editor/MCPServer.cs` | yes | 2 | 0.0% | 2.00 | unknown |
-| 19 | `UnityMCP.Editor.ConsoleCapture/<>c__DisplayClass11_0.<GetProblemsSince>b__0` | `unity-plugin/Editor/ConsoleCapture.cs` | yes | 2 | 0.0% | 2.00 | unknown |
-| 20 | `UnityMCP.Editor.PlaytestConsoleWindow.OnPlayModeChanged` | `unity-plugin/Editor/Playtest/PlaytestConsoleWindow.cs` | yes | 2 | 0.0% | 2.00 | unknown |
+| 1 | `UnityMCP.Editor.MCPServer.get_PluginVersion` | `unity-plugin/Editor/MCPServer.cs` | yes | 1 | 0.0% | 1.00 | unknown |
+| 2 | `UnityMCP.Editor.MCPServer.get_PluginVersion` | `unity-plugin/Editor/MCPServer.cs` | yes | 1 | 100.0% | 0.00 | unknown |
+| 3 | `UnityMCP.Editor.ToolMeta.Get` | `unity-plugin/Editor/Generated/ToolMeta.g.cs` |  | 299 | 0.0% | 299.00 | unknown |
+| 4 | `UnityMCP.Editor.TestRuns.TestRunReconciler.Reconcile` | `unity-plugin/Editor/TestRuns/TestRunReconciler.cs` |  | 208 | 0.0% | 208.00 | unknown |
+| 5 | `UnityMCP.Editor.PlaytestRunner.ExecuteStep` | `unity-plugin/Editor/Playtest/PlaytestRunner.Steps.cs` |  | 180 | 0.0% | 180.00 | unknown |
+| 6 | `UnityMCP.Editor.ActionReads.IsRead` | `unity-plugin/Editor/Generated/ActionReads.g.cs` |  | 109 | 0.0% | 109.00 | unknown |
+| 7 | `UnityMCP.Editor.TimelineHelper.Edit` | `unity-plugin/Editor/TimelineHelper.cs` |  | 74 | 0.0% | 74.00 | unknown |
+| 8 | `UnityMCP.Editor.PlaytestRunner/<>c__DisplayClass22_0.<Run>g__Tick\|3` | `unity-plugin/Editor/Playtest/PlaytestRunner.cs` |  | 73 | 0.0% | 73.00 | unknown |
+| 9 | `UnityMCP.Editor.ClientConnectionHandler/<HandleClientAsync>d__17.MoveNext` | `unity-plugin/Editor/ClientConnectionHandler.cs` |  | 69 | 0.0% | 69.00 | unknown |
+| 10 | `UnityMCP.Editor.CommandRouter.ExecTimelineConsolidated` | `unity-plugin/Editor/CommandRouter.MediaHandlers.cs` |  | 60 | 0.0% | 60.00 | unknown |
+| 11 | `UnityMCP.Editor.CommandRouter.ExecAnimatorConsolidated` | `unity-plugin/Editor/CommandRouter.MediaHandlers.cs` |  | 57 | 0.0% | 57.00 | unknown |
+| 12 | `UnityMCP.Editor.PlaytestStepValidator.GetValidationError` | `unity-plugin/Editor/Playtest/PlaytestStepValidator.cs` |  | 56 | 0.0% | 56.00 | unknown |
+| 13 | `UnityMCP.Editor.ToolActions.Names` | `unity-plugin/Editor/Primitives/ToolActions.g.cs` |  | 56 | 0.0% | 56.00 | unknown |
+| 14 | `UnityMCP.Editor.ValueParser.SetObjectReference` | `unity-plugin/Editor/Core/Scene/ValueParser.cs` |  | 55 | 0.0% | 55.00 | unknown |
+| 15 | `UnityMCP.Editor.Chat.SearchContextPlugin.ExtToCode` | `unity-plugin/Editor/Chat/CLI/SearchContextPlugin.cs` |  | 54 | 0.0% | 54.00 | unknown |
+| 16 | `UnityMCP.Editor.Decisions.Guards.Policy/Decision_guardVerdict.Evaluate` | `unity-plugin/Editor/Generated/Guards.g.cs` |  | 53 | 0.0% | 53.00 | unknown |
+| 17 | `UnityMCP.Editor.TestRuns.TestRunReconciler.Reconcile` | `unity-plugin/Editor/TestRuns/TestRunReconciler.cs` |  | 208 | 75.2% | 51.49 | unknown |
+| 18 | `UnityMCP.Editor.Chat.AgentEventParser.MapKind` | `unity-plugin/Editor/Chat/CLI/Generated/AgentEventParser.Map.g.cs` |  | 51 | 0.0% | 51.00 | unknown |
+| 19 | `UnityMCP.Editor.TestRuns.TestRunService.StartCore` | `unity-plugin/Editor/TestRuns/TestRunService.cs` |  | 49 | 0.0% | 49.00 | unknown |
+| 20 | `UnityMCP.Editor.Wizard.SkillsInstaller.InstallCore` | `unity-plugin/Editor/Wizard/SkillsInstaller.cs` |  | 48 | 0.0% | 48.00 | unknown |
