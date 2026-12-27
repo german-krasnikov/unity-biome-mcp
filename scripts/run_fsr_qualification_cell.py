@@ -98,8 +98,12 @@ def _git_changed_paths(base_sha: str) -> list[str]:
     return [line for line in result.stdout.splitlines() if line]
 
 
-def _launch(*, unity: Path, project: Path, port: int, log: Path) -> subprocess.Popen:
+def _launch(
+    *, unity: Path, project: Path, port: int, log: Path, extra_args: list[str] | None = None
+) -> subprocess.Popen:
     command = fq.build_headed_unity_command(unity, project, log, force_d3d11=os.name == "nt")
+    if extra_args:
+        command.extend(extra_args)
     env = fq.build_headed_unity_environment(os.environ, port=port, project=project)
     write_mcp_project_settings(project, port=port, read_only=False)
 

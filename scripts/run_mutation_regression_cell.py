@@ -129,7 +129,13 @@ async def run_cell(
         _mark("launch", "start")
         preseed_result = _apply_preseed(worker_dir, os_name=os_name)
         print(f"preseed: applied={preseed_result.get('applied')}, mechanism={preseed_result.get('mechanism')}, error={preseed_result.get('error')}", flush=True)
-        process = _launch(unity=unity, project=worker_dir, port=port, log=log)
+        # -burst-disable-compilation: Burst ILPP takes >15 min cold on Linux x64
+        # (run 52116655460: Unity.ILPP.Runn still running at t=901 s; both 600 s
+        # and 900 s timeouts exhausted). Mutation tests do not use Burst.
+        process = _launch(
+            unity=unity, project=worker_dir, port=port, log=log,
+            extra_args=["-burst-disable-compilation"],
+        )
         await asyncio.to_thread(
             fq.wait_for_port_diagnosed,
             host="127.0.0.1", port=port, process=process, log=log,

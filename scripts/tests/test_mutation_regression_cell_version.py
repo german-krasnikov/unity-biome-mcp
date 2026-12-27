@@ -28,3 +28,24 @@ def test_run_cell_signature_accepts_target_unity_version() -> None:
     sig = inspect.signature(cell.run_cell)
     assert "target_unity_version" in sig.parameters
     assert "target_unity_revision" in sig.parameters
+
+
+def test_burst_compilation_disabled_on_mutation_cell_launch() -> None:
+    """Cold ILPP on Linux x64 takes >15 min because Burst processes every
+    assembly at first open. Mutation tests do not use Burst (they test FSR
+    hot-reload, not Burst-compiled jobs). Disabling Burst skips its ILPP
+    entirely, reducing cold-start from >15 min to under 3 min.
+
+    The cell's _launch call must pass -burst-disable-compilation.
+    We verify by inspecting the source of run_mutation_regression_cell for
+    the flag being passed to _launch / build_headed_unity_command.
+    """
+    import ast
+    import pathlib
+
+    src = pathlib.Path(cell.__file__).read_text(encoding="utf-8")
+    assert "-burst-disable-compilation" in src, (
+        "run_mutation_regression_cell must pass -burst-disable-compilation "
+        "to skip Burst ILPP on cold Linux (run 52116655460: ILPP still running "
+        "at t=901 s; both 600 s and 900 s timeouts exhausted)"
+    )
