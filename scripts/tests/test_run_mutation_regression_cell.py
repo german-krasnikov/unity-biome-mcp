@@ -572,6 +572,8 @@ def test_run_python_lane_builds_expected_command_and_env(tmp_path: Path, monkeyp
 
         class _Result:
             returncode = 0
+            stdout = ""
+            stderr = ""
 
         return _Result()
 

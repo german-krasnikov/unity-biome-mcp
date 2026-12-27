@@ -565,3 +565,76 @@ def test_read_prefs_snapshot_linux_without_company_product_args_is_flat_only(tmp
     snapshot = preseed.read_prefs_snapshot("Linux", home=home)
 
     assert "unity_prefs" in snapshot
+
+
+def test_preseed_editor_prefs_linux_also_writes_local_share_path(tmp_path: Path) -> None:
+    """Run 9: preseed must also write to ~/.local/share/unity3d/{company}/{product}/prefs.
+    Unity 6 on the CI runner uses the XDG data-home path, not XDG config-home.
+    Without it the FSR dialog still fires even though ~/.config/.../prefs has kAutoRefreshMode=2."""
+    project = _project_settings(tmp_path, "Unity Biome MCP Demo")
+    home = tmp_path / "home"
+
+    preseed.preseed_editor_prefs(project, os_name="Linux", home=home)
+
+    ls_path = home / ".local" / "share" / "unity3d" / "Some Company" / "Unity Biome MCP Demo" / "prefs"
+    assert ls_path.is_file(), f"expected {ls_path} to be created"
+    content = ls_path.read_text(encoding="utf-8")
+    assert "kAutoRefreshMode" in content
+    assert "<pref" in content
+
+
+def test_preseed_editor_prefs_linux_local_share_merges_existing(tmp_path: Path) -> None:
+    """Run 9: if ~/.local/share/.../prefs already exists (created by prior Unity run),
+    preseed merges the keys rather than overwriting other prefs."""
+    project = _project_settings(tmp_path, "Unity Biome MCP Demo")
+    home = tmp_path / "home"
+
+    ls_path = home / ".local" / "share" / "unity3d" / "Some Company" / "Unity Biome MCP Demo" / "prefs"
+    ls_path.parent.mkdir(parents=True)
+    ls_path.write_text(
+        '<unity_prefs version_major="1" version_minor="1">\n'
+        '  <pref name="SomeOtherKey" type="bool">1</pref>\n'
+        "</unity_prefs>\n",
+        encoding="utf-8",
+    )
+
+    preseed.preseed_editor_prefs(project, os_name="Linux", home=home)
+
+    content = ls_path.read_text(encoding="utf-8")
+    assert "kAutoRefreshMode" in content
+    assert "SomeOtherKey" in content  # merged, not overwritten
+
+
+def test_read_prefs_snapshot_linux_includes_local_share_path(tmp_path: Path) -> None:
+    """Run 9: read_prefs_snapshot also reads from ~/.local/share to verify what was written."""
+    home = tmp_path / "home"
+    ls_path = home / ".local" / "share" / "unity3d" / "TestCo" / "TestProd" / "prefs"
+    ls_path.parent.mkdir(parents=True)
+    ls_path.write_text(
+        '<unity_prefs version_major="1" version_minor="1">\n'
+        '  <pref name="kAutoRefreshMode" type="int">2</pref>\n'
+        "</unity_prefs>\n",
+        encoding="utf-8",
+    )
+
+    snapshot = preseed.read_prefs_snapshot(
+        "Linux", home=home, company_name="TestCo", product_name="TestProd"
+    )
+
+    assert snapshot is not None
+    assert str(ls_path) in snapshot
+    assert "kAutoRefreshMode" in snapshot
+
+
+def test_preseed_editor_prefs_linux_also_writes_local_share_global_flat(tmp_path: Path) -> None:
+    """Run 9: preseed must also write ~/.local/share/unity3d/prefs (global flat
+    XDG data-home variant) since ~/.config/unity3d/prefs is proven untouched by Unity."""
+    project = _project_settings(tmp_path, "Unity Biome MCP Demo")
+    home = tmp_path / "home"
+
+    preseed.preseed_editor_prefs(project, os_name="Linux", home=home)
+
+    ls_flat = home / ".local" / "share" / "unity3d" / "prefs"
+    assert ls_flat.is_file(), f"expected {ls_flat} to be created"
+    content = ls_flat.read_text(encoding="utf-8")
+    assert "kAutoRefreshMode" in content

@@ -72,6 +72,8 @@ jobs:
           lock = json.load(open("scripts/fsr_qualification_lock.json"))
           entry = lock["cells"]["u_min"]
           print(f"unity_version={entry['unity_version']} ({entry['unity_revision']})")
+          print(f"unity_ver={entry['unity_version']}")
+          print(f"unity_rev={entry['unity_revision']}")
           PY
 
       - name: Start owned Xvfb (Linux only -- direct GUI supervisor needs a display)
@@ -136,12 +138,26 @@ jobs:
             --port 9610 \
             --provider-resolved resolved-pin.json \
             --receipt "$RUNNER_TEMP/receipt.json" \
+            --target-unity-version "${{ steps.cell-version.outputs.unity_ver }}" \
+            --target-unity-revision "${{ steps.cell-version.outputs.unity_rev }}" \
             --unity "${{ steps.unity-setup.outputs.unity-editor-path }}"
 
       - name: Stop owned Xvfb
         if: always() && runner.os == 'Linux' && steps.xvfb.outputs.xvfb_pid != ''
         shell: bash
         run: kill "${{ steps.xvfb.outputs.xvfb_pid }}" || true
+
+      - name: Upload wait diagnostics on failure
+        if: failure()
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a  # v7.0.1
+        with:
+          name: mutation-regression-wait-diagnostics-${{ matrix.cell }}
+          path: |
+            ${{ runner.temp }}/wait-diagnostics.jsonl
+            ${{ runner.temp }}/prefs-after-preseed*.txt
+            ${{ runner.temp }}/prefs-final*.txt
+          if-no-files-found: ignore
+          retention-days: 30
 
       - name: Upload cell receipt
         if: always()
@@ -151,6 +167,19 @@ jobs:
           path: ${{ runner.temp }}/receipt.json
           if-no-files-found: warn
           retention-days: 30
+
+      - name: Print Unity log tail on failure (filtered)
+        if: failure()
+        shell: bash
+        run: |
+          log_file="$RUNNER_TEMP/unity.log"
+          if [ -f "$log_file" ]; then
+            echo '=== Unity log tail (last 150 lines, filtered) ==='
+            tail -150 "$log_file" \
+              | grep -Eiv '(serial|license key|e-mail|email|access.?token|credential|activation)' || true
+          else
+            echo "No Unity log found at $log_file"
+          fi
 
   aggregate:
     name: Aggregate (2/2 required-pass)

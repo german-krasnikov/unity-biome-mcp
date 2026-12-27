@@ -301,9 +301,17 @@ def read_prefs_snapshot(
     lets a future run see exactly which one Unity actually read from."""
     home = home or Path.home()
     if os_name == "Linux":
-        candidates = [home / ".config" / "unity3d" / "prefs"]
+        candidates = [
+            home / ".config" / "unity3d" / "prefs",
+            # Run 9: global flat XDG data-home variant
+            home / ".local" / "share" / "unity3d" / "prefs",
+        ]
         if company_name and product_name:
             candidates.append(linux_company_product_prefs_path(home, company_name, product_name))
+            # Run 9: also capture the ~/.local/share variant (XDG data home)
+            candidates.append(
+                home / ".local" / "share" / "unity3d" / company_name / product_name / "prefs"
+            )
         parts: list[str] = []
         for path in candidates:
             if not path.is_file():
@@ -360,6 +368,17 @@ def preseed_editor_prefs(
             flat_path.write_text(
                 linux_prefs_xml_patch(existing, product_name), encoding="utf-8"
             )
+            # Run 9: also cover the XDG data-home global flat variant —
+            # ~/.config/unity3d/prefs is proven stable/untouched so Unity
+            # may read from ~/.local/share/unity3d/prefs instead.
+            ls_flat_path = home_dir / ".local" / "share" / "unity3d" / "prefs"
+            ls_flat_path.parent.mkdir(parents=True, exist_ok=True)
+            ls_flat_existing = (
+                ls_flat_path.read_text(encoding="utf-8") if ls_flat_path.is_file() else None
+            )
+            ls_flat_path.write_text(
+                linux_prefs_xml_patch(ls_flat_existing, product_name), encoding="utf-8"
+            )
             # Additive, never instead of the flat path above (Run 8:
             # 33396935103) — Unity's real per-project store, merging
             # whatever Unity itself already wrote there.
@@ -369,6 +388,19 @@ def preseed_editor_prefs(
             cp_existing = cp_path.read_text(encoding="utf-8") if cp_path.is_file() else None
             cp_path.write_text(
                 linux_prefs_xml_patch(cp_existing, product_name), encoding="utf-8"
+            )
+            # Run 9: Unity 6 on the CI runner writes its real per-project
+            # EditorPrefs to ~/.local/share (XDG data home), not ~/.config
+            # (XDG config home). The adaptive preseed in FSR-qual discovers
+            # this after a pilot run; here we write it upfront so the
+            # mutation regression cell (no pilot) also avoids the dialog.
+            ls_cp_path = (
+                home_dir / ".local" / "share" / "unity3d" / company_name / product_name / "prefs"
+            )
+            ls_cp_path.parent.mkdir(parents=True, exist_ok=True)
+            ls_cp_existing = ls_cp_path.read_text(encoding="utf-8") if ls_cp_path.is_file() else None
+            ls_cp_path.write_text(
+                linux_prefs_xml_patch(ls_cp_existing, product_name), encoding="utf-8"
             )
     except subprocess.CalledProcessError as error:
         return {

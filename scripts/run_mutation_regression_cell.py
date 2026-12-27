@@ -45,7 +45,7 @@ from gauntlet.mutation_regression import (  # noqa: E402
 )
 from gauntlet.mutation_regression import run_csharp_lane as _run_csharp_lane  # noqa: E402
 from gauntlet.mutation_regression import run_python_lane as _run_python_lane  # noqa: E402
-from run_fsr_qualification_cell import _apply_preseed, _launch  # noqa: E402
+from run_fsr_qualification_cell import _apply_preseed, _launch, _write_final_prefs_snapshot  # noqa: E402
 
 import run_unity_tests as durable  # noqa: E402
 
@@ -73,6 +73,8 @@ async def run_cell(
     receipt_path: Path,
     timeout_seconds: float = 420.0,
     keep_worker: bool = False,
+    target_unity_version: str | None = None,
+    target_unity_revision: str | None = None,
 ) -> dict[str, object]:
     timeline: list[dict[str, object]] = []
     outcome = "FAIL"
@@ -112,6 +114,8 @@ async def run_cell(
             project_root, worker_dir,
             source_patch_provider_pin=provider_pin,
             source_patch_provider_resolved=resolved.resolved_path,
+            target_unity_version=target_unity_version,
+            target_unity_revision=target_unity_revision,
         )
         _mark("create_worker", "ok")
 
@@ -123,7 +127,8 @@ async def run_cell(
 
         failed_phase = "launch"
         _mark("launch", "start")
-        _apply_preseed(worker_dir, os_name=os_name)
+        preseed_result = _apply_preseed(worker_dir, os_name=os_name, evidence_out=worker_dir.parent)
+        print(f"preseed: applied={preseed_result.get('applied')}, mechanism={preseed_result.get('mechanism')}, error={preseed_result.get('error')}", flush=True)
         process = _launch(unity=unity, project=worker_dir, port=port, log=log)
         await asyncio.to_thread(
             fq.wait_for_port_diagnosed,
@@ -167,13 +172,15 @@ async def run_cell(
         _mark("cleanup", "start")
         if process is not None:
             terminate_workers([process])
+        # Before rmtree: the snapshot reads company/product names from the worker project.
+        _write_final_prefs_snapshot(worker_dir.parent, os_name=os_name, project=worker_dir)
         if not keep_worker and worker_dir.exists():
             shutil.rmtree(worker_dir, ignore_errors=True)
         _mark("cleanup", "ok")
         receipt = build_receipt(
             checkout_sha=git_head_sha(),
             provider=provider_info,
-            unity_version=worker.UNITY_VERSION,
+            unity_version=target_unity_version or worker.UNITY_VERSION,
             port=port,
             mode=mode,
             outcome=outcome,
@@ -200,6 +207,8 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     parser.add_argument("--receipt", type=Path, required=True)
     parser.add_argument("--timeout-seconds", type=float, default=420.0)
     parser.add_argument("--keep-worker", action="store_true")
+    parser.add_argument("--target-unity-version", default=None)
+    parser.add_argument("--target-unity-revision", default=None)
     return parser.parse_args(argv)
 
 
@@ -218,6 +227,8 @@ def main(argv: list[str] | None = None) -> int:
                 receipt_path=args.receipt,
                 timeout_seconds=args.timeout_seconds,
                 keep_worker=args.keep_worker,
+                target_unity_version=args.target_unity_version,
+                target_unity_revision=args.target_unity_revision,
             )
         )
         return 0
