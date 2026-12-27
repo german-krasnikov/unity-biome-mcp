@@ -622,7 +622,7 @@ def test_read_prefs_snapshot_linux_includes_local_share_path(tmp_path: Path) -> 
     )
 
     assert snapshot is not None
-    assert ".local/share" in snapshot
+    assert str(ls_path) in snapshot
     assert "kAutoRefreshMode" in snapshot
 
 

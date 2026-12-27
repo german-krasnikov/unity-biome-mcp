@@ -41,12 +41,7 @@ on:
       - ".github/workflows/unity-player-playtest.yml"
 
 concurrency:
-  group: >-
-    ${{ github.event.pull_request.head.repo.fork
-        && format('unity-player-playtest-fork-{0}', github.run_id)
-        || format('unity-player-playtest-{0}-{1}',
-              github.head_ref || github.ref_name,
-              github.event_name == 'workflow_call' && github.run_id || 'default') }}
+  group: unity-player-playtest-${{ github.head_ref || github.ref }}-${{ github.event_name == 'workflow_call' && github.run_id || 'default' }}
   cancel-in-progress: ${{ github.ref != 'refs/heads/master' }}
 
 permissions:

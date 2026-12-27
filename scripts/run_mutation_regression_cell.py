@@ -129,13 +129,7 @@ async def run_cell(
         _mark("launch", "start")
         preseed_result = _apply_preseed(worker_dir, os_name=os_name, evidence_out=worker_dir.parent)
         print(f"preseed: applied={preseed_result.get('applied')}, mechanism={preseed_result.get('mechanism')}, error={preseed_result.get('error')}", flush=True)
-        # -burst-disable-compilation: Burst ILPP takes >15 min cold on Linux x64
-        # (run 52116655460: Unity.ILPP.Runn still running at t=901 s; both 600 s
-        # and 900 s timeouts exhausted). Mutation tests do not use Burst.
-        process = _launch(
-            unity=unity, project=worker_dir, port=port, log=log,
-            extra_args=["-burst-disable-compilation"],
-        )
+        process = _launch(unity=unity, project=worker_dir, port=port, log=log)
         await asyncio.to_thread(
             fq.wait_for_port_diagnosed,
             host="127.0.0.1", port=port, process=process, log=log,
@@ -178,9 +172,10 @@ async def run_cell(
         _mark("cleanup", "start")
         if process is not None:
             terminate_workers([process])
+        # Before rmtree: the snapshot reads company/product names from the worker project.
+        _write_final_prefs_snapshot(worker_dir.parent, os_name=os_name, project=worker_dir)
         if not keep_worker and worker_dir.exists():
             shutil.rmtree(worker_dir, ignore_errors=True)
-        _write_final_prefs_snapshot(worker_dir.parent, os_name=os_name, project=worker_dir)
         _mark("cleanup", "ok")
         receipt = build_receipt(
             checkout_sha=git_head_sha(),

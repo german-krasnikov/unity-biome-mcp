@@ -157,18 +157,3 @@ def test_workflow_uses_buildalon_v3_without_hub_version() -> None:
         assert "hub-version" not in entry, f"{entry['cell']} still has hub-version"
     text = _text()
     assert "hub-version" not in text
-
-
-def test_workflow_startup_timeout_covers_burst_disabled_launch() -> None:
-    """With -burst-disable-compilation Burst ILPP is disabled, but non-Burst ILPP
-    (Collections/Jobs CodeGen) still runs cold on Linux x64 for >361 s (run
-    52119832609: Unity.ILPP.Runn still running at t=421 s when 420 s timeout
-    fired). 600 s is the diagnostic window to observe whether non-Burst ILPP
-    completes; if it does, the port opens ~60 s after ILPP finishes.
-    """
-    text = _text()
-    assert "--timeout-seconds 600" in text, (
-        "startup timeout must be 600 s; non-Burst (Collections/Jobs) ILPP still "
-        "ran >361 s on cold Linux x64 (run 52119832609) after Burst was disabled; "
-        "600 s provides the window to observe ILPP completion"
-    )
