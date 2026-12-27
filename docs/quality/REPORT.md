@@ -1,13 +1,13 @@
 # Quality Report
 
-> Auto-generated on **2026-12-27** from commit `03c1936` (v3.1.0)
+> Auto-generated on **2026-12-27** from commit `ae467f5` (v3.1.0)
 
 ## Project Overview
 
 | Metric | Value |
 |--------|-------|
 | Version | v3.1.0 |
-| Commit | `03c1936` |
+| Commit | `ae467f5` |
 | Date | 2026-12-27 |
 | MCP Tools | 160 |
 
@@ -17,7 +17,7 @@
 |-------|--------|--------|---------|-------|--------|
 | Python Server (3.14) | 7458 | 0 | 3 | 7461 | ✅ |
 | Python Install | 93 | 0 | 0 | 93 | ✅ |
-| Python Scripts | 1593 | 0 | 1 | 1594 | ✅ |
+| Python Scripts | 1592 | 0 | 1 | 1593 | ✅ |
 | C# EditMode (Linux) | 9533 | 0 | 191 | 9724 | ✅ |
 | C# EditMode (Windows) | 9419 | 0 | 305 | 9724 | ✅ |
 | C# EditMode (macOS) | 9533 | 0 | 191 | 9724 | ✅ |
