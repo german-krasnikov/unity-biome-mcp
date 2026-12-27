@@ -160,13 +160,15 @@ def test_workflow_uses_buildalon_v3_without_hub_version() -> None:
 
 
 def test_workflow_startup_timeout_covers_burst_disabled_launch() -> None:
-    """With -burst-disable-compilation the Burst ILPP subprocess does not run at
-    all, so cold Linux x64 launch drops from >15 min (run 52116655460: ILPP still
-    running at t=901 s) to under 2 min (only Collections/Jobs CodeGen ILPP, then
-    ProcessInitializeOnLoadAttributes). 420 s provides comfortable margin.
+    """With -burst-disable-compilation Burst ILPP is disabled, but non-Burst ILPP
+    (Collections/Jobs CodeGen) still runs cold on Linux x64 for >361 s (run
+    52119832609: Unity.ILPP.Runn still running at t=421 s when 420 s timeout
+    fired). 600 s is the diagnostic window to observe whether non-Burst ILPP
+    completes; if it does, the port opens ~60 s after ILPP finishes.
     """
     text = _text()
-    assert "--timeout-seconds 420" in text, (
-        "startup timeout must be 420 s; Burst ILPP is disabled via "
-        "-burst-disable-compilation so cold Linux launch is <2 min"
+    assert "--timeout-seconds 600" in text, (
+        "startup timeout must be 600 s; non-Burst (Collections/Jobs) ILPP still "
+        "ran >361 s on cold Linux x64 (run 52119832609) after Burst was disabled; "
+        "600 s provides the window to observe ILPP completion"
     )

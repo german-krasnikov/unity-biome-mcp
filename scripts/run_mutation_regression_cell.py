@@ -45,7 +45,7 @@ from gauntlet.mutation_regression import (  # noqa: E402
 )
 from gauntlet.mutation_regression import run_csharp_lane as _run_csharp_lane  # noqa: E402
 from gauntlet.mutation_regression import run_python_lane as _run_python_lane  # noqa: E402
-from run_fsr_qualification_cell import _apply_preseed, _launch  # noqa: E402
+from run_fsr_qualification_cell import _apply_preseed, _launch, _write_final_prefs_snapshot  # noqa: E402
 
 import run_unity_tests as durable  # noqa: E402
 
@@ -127,7 +127,7 @@ async def run_cell(
 
         failed_phase = "launch"
         _mark("launch", "start")
-        preseed_result = _apply_preseed(worker_dir, os_name=os_name)
+        preseed_result = _apply_preseed(worker_dir, os_name=os_name, evidence_out=worker_dir.parent)
         print(f"preseed: applied={preseed_result.get('applied')}, mechanism={preseed_result.get('mechanism')}, error={preseed_result.get('error')}", flush=True)
         # -burst-disable-compilation: Burst ILPP takes >15 min cold on Linux x64
         # (run 52116655460: Unity.ILPP.Runn still running at t=901 s; both 600 s
@@ -180,6 +180,7 @@ async def run_cell(
             terminate_workers([process])
         if not keep_worker and worker_dir.exists():
             shutil.rmtree(worker_dir, ignore_errors=True)
+        _write_final_prefs_snapshot(worker_dir.parent, os_name=os_name, project=worker_dir)
         _mark("cleanup", "ok")
         receipt = build_receipt(
             checkout_sha=git_head_sha(),

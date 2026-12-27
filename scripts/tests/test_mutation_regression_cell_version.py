@@ -33,8 +33,10 @@ def test_run_cell_signature_accepts_target_unity_version() -> None:
 def test_burst_compilation_disabled_on_mutation_cell_launch() -> None:
     """Cold ILPP on Linux x64 takes >15 min because Burst processes every
     assembly at first open. Mutation tests do not use Burst (they test FSR
-    hot-reload, not Burst-compiled jobs). Disabling Burst skips its ILPP
-    entirely, reducing cold-start from >15 min to under 3 min.
+    hot-reload, not Burst-compiled jobs). Run 52116655460: ILPP still
+    running at t=901 s without Burst disable. Run 52119832609: with
+    -burst-disable-compilation non-Burst (Collections/Jobs) ILPP still
+    ran >361 s before 420 s timeout.
 
     The cell's _launch call must pass -burst-disable-compilation.
     We verify by inspecting the source of run_mutation_regression_cell for
@@ -49,3 +51,22 @@ def test_burst_compilation_disabled_on_mutation_cell_launch() -> None:
         "to skip Burst ILPP on cold Linux (run 52116655460: ILPP still running "
         "at t=901 s; both 600 s and 900 s timeouts exhausted)"
     )
+
+def test_preseed_evidence_captured_in_mutation_cell() -> None:
+    """Run 52119832609 showed preseed prints applied=True but Unity may not read
+    the written XML (Run 6, 33390881487 had the same symptom in fsr-qual before
+    evidence_out was added). evidence_out must be passed to _apply_preseed so
+    prefs-after-preseed.txt is included in the wait-diagnostics artifact.
+    _write_final_prefs_snapshot must also be called so post-run prefs content
+    is captured, allowing comparison against what was preseeded."""
+    import pathlib
+    src = pathlib.Path(cell.__file__).read_text(encoding="utf-8")
+    assert "_apply_preseed(worker_dir, os_name=os_name, evidence_out=worker_dir.parent)" in src, (
+        "run_mutation_regression_cell must pass evidence_out=worker_dir.parent "
+        "to _apply_preseed so prefs snapshot appears in wait-diagnostics artifact"
+    )
+    assert "_write_final_prefs_snapshot" in src, (
+        "run_mutation_regression_cell must call _write_final_prefs_snapshot "
+        "in finally block to capture post-run prefs for format/path diagnosis"
+    )
+

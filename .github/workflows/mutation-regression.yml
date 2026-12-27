@@ -138,7 +138,7 @@ jobs:
             --port 9610 \
             --provider-resolved resolved-pin.json \
             --receipt "$RUNNER_TEMP/receipt.json" \
-            --timeout-seconds 420 \
+            --timeout-seconds 600 \
             --target-unity-version "${{ steps.cell-version.outputs.unity_ver }}" \
             --target-unity-revision "${{ steps.cell-version.outputs.unity_rev }}" \
             --unity "${{ steps.unity-setup.outputs.unity-editor-path }}"
