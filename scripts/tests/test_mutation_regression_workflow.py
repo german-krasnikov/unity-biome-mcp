@@ -157,3 +157,19 @@ def test_workflow_uses_buildalon_v3_without_hub_version() -> None:
         assert "hub-version" not in entry, f"{entry['cell']} still has hub-version"
     text = _text()
     assert "hub-version" not in text
+
+
+def test_workflow_startup_timeout_matches_fsr_qualification() -> None:
+    """Cold ILPP on Linux x64 takes >600 s when FSR is in the initial manifest
+    (fsr-qualification pre-builds the base Library *without* FSR, so incremental
+    ILPP on FSR install is fast; mutation regression starts cold WITH FSR and pays
+    full ILPP cost on first open). fsr-qualification uses --startup-timeout 900;
+    mutation regression must use the same budget so cold Linux x64 cells can
+    complete the launch phase before the timeout fires (run 52111998701: ILPP
+    still running at t=600 s; fsr-qualification measured value = 900 s).
+    """
+    text = _text()
+    assert "--timeout-seconds 900" in text, (
+        "startup timeout must be 900 s to match fsr-qualification's measured budget "
+        "for cold ILPP on Linux x64 (see run 52111998701)"
+    )
