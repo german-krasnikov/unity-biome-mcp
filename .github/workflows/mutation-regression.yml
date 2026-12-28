@@ -108,7 +108,7 @@ jobs:
           restore-keys: |
             mutation-regression-upm-${{ matrix.cell }}-
 
-      - uses: buildalon/unity-setup@18c7d51d061b76c0a24598b6d422e7e9b770d9bb  # v3.0.4
+      - uses: buildalon/unity-setup@aa713c5f8402a33d3cc8a51d421f2e829e6bbadd  # v3.0.10
         id: unity-setup
         # 75 min: launch ~7 min + Python lane ~25 min (measured 1485s live, see
         # PYTHON_LANE_TIMEOUT_SECONDS) + C# EditMode lanes + margin.
@@ -117,7 +117,7 @@ jobs:
           unity-version: ${{ steps.cell-version.outputs.unity_version }}
           cache-installation: true
 
-      - uses: buildalon/activate-unity-license@6f45c821251dd3f15b68c1947fa19dd164fb26e6  # v3.0.2
+      - uses: buildalon/activate-unity-license@b240f8434b2133b880284bcbfcf036e9517a3a97  # v3.0.8
         id: license
         with:
           license: 'Personal'
