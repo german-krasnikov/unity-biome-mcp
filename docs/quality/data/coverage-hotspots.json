@@ -1,12 +1,92 @@
 {
   "meta": {
-    "source_sha": "03c193601c2c0bb8bb2eb2f72e9756d33987b2fd",
+    "source_sha": "f372eed29eae7985f220be737906a2c9eede4a9c",
     "lane": "Linux",
     "unity_version": "6000.0.83f1",
-    "generated_for_sha": "03c193601c2c0bb8bb2eb2f72e9756d33987b2fd",
+    "generated_for_sha": "f372eed29eae7985f220be737906a2c9eede4a9c",
     "stale": false
   },
   "rows": [
+    {
+      "class_name": "UnityMCP.Editor.ObjectDiffHelper",
+      "method_name": "Diff",
+      "file": "unity-plugin/Editor/ObjectDiffHelper.cs",
+      "changed": true,
+      "cyclomatic_complexity": 9,
+      "coverage_fraction": 0.0,
+      "score": 9.0,
+      "scenario_ref": "unknown"
+    },
+    {
+      "class_name": "UnityMCP.Reload.ReloadPlugin",
+      "method_name": "ReloadPlugin",
+      "file": "unity-plugin-reload/Editor/ReloadPlugin.cs",
+      "changed": true,
+      "cyclomatic_complexity": 4,
+      "coverage_fraction": 0.0,
+      "score": 4.0,
+      "scenario_ref": "unknown"
+    },
+    {
+      "class_name": "UnityMCP.Reload.ReloadPortResolver",
+      "method_name": "DeleteReloadPortFile",
+      "file": "unity-plugin-reload/Editor/ReloadPortResolver.cs",
+      "changed": true,
+      "cyclomatic_complexity": 2,
+      "coverage_fraction": 0.0,
+      "score": 2.0,
+      "scenario_ref": "unknown"
+    },
+    {
+      "class_name": "UnityMCP.Reload.ReloadPlugin",
+      "method_name": "OnBeforeReload",
+      "file": "unity-plugin-reload/Editor/ReloadPlugin.cs",
+      "changed": true,
+      "cyclomatic_complexity": 1,
+      "coverage_fraction": 0.0,
+      "score": 1.0,
+      "scenario_ref": "unknown"
+    },
+    {
+      "class_name": "UnityMCP.Reload.ReloadPortResolver",
+      "method_name": "WriteReloadPortFile",
+      "file": "unity-plugin-reload/Editor/ReloadPortResolver.cs",
+      "changed": true,
+      "cyclomatic_complexity": 1,
+      "coverage_fraction": 0.0,
+      "score": 1.0,
+      "scenario_ref": "unknown"
+    },
+    {
+      "class_name": "UnityMCP.Reload.ReloadPortResolver",
+      "method_name": "DeleteReloadPortFile",
+      "file": "unity-plugin-reload/Editor/ReloadPortResolver.cs",
+      "changed": true,
+      "cyclomatic_complexity": 2,
+      "coverage_fraction": 0.7142857142857143,
+      "score": 0.5714285714285714,
+      "scenario_ref": "unknown"
+    },
+    {
+      "class_name": "UnityMCP.Editor.ObjectDiffHelper",
+      "method_name": "Diff",
+      "file": "unity-plugin/Editor/ObjectDiffHelper.cs",
+      "changed": true,
+      "cyclomatic_complexity": 9,
+      "coverage_fraction": 0.9583333333333334,
+      "score": 0.37499999999999967,
+      "scenario_ref": "unknown"
+    },
+    {
+      "class_name": "UnityMCP.Reload.ReloadPortResolver",
+      "method_name": "WriteReloadPortFile",
+      "file": "unity-plugin-reload/Editor/ReloadPortResolver.cs",
+      "changed": true,
+      "cyclomatic_complexity": 1,
+      "coverage_fraction": 0.7142857142857143,
+      "score": 0.2857142857142857,
+      "scenario_ref": "unknown"
+    },
     {
       "class_name": "UnityMCP.Editor.ToolMeta",
       "method_name": "Get",
@@ -125,86 +205,6 @@
       "cyclomatic_complexity": 55,
       "coverage_fraction": 0.0,
       "score": 55.0,
-      "scenario_ref": "unknown"
-    },
-    {
-      "class_name": "UnityMCP.Editor.Chat.SearchContextPlugin",
-      "method_name": "ExtToCode",
-      "file": "unity-plugin/Editor/Chat/CLI/SearchContextPlugin.cs",
-      "changed": false,
-      "cyclomatic_complexity": 54,
-      "coverage_fraction": 0.0,
-      "score": 54.0,
-      "scenario_ref": "unknown"
-    },
-    {
-      "class_name": "UnityMCP.Editor.Decisions.Guards.Policy/Decision_guardVerdict",
-      "method_name": "Evaluate",
-      "file": "unity-plugin/Editor/Generated/Guards.g.cs",
-      "changed": false,
-      "cyclomatic_complexity": 53,
-      "coverage_fraction": 0.0,
-      "score": 53.0,
-      "scenario_ref": "unknown"
-    },
-    {
-      "class_name": "UnityMCP.Editor.TestRuns.TestRunReconciler",
-      "method_name": "Reconcile",
-      "file": "unity-plugin/Editor/TestRuns/TestRunReconciler.cs",
-      "changed": false,
-      "cyclomatic_complexity": 208,
-      "coverage_fraction": 0.7524752475247525,
-      "score": 51.48514851485149,
-      "scenario_ref": "unknown"
-    },
-    {
-      "class_name": "UnityMCP.Editor.Chat.AgentEventParser",
-      "method_name": "MapKind",
-      "file": "unity-plugin/Editor/Chat/CLI/Generated/AgentEventParser.Map.g.cs",
-      "changed": false,
-      "cyclomatic_complexity": 51,
-      "coverage_fraction": 0.0,
-      "score": 51.0,
-      "scenario_ref": "unknown"
-    },
-    {
-      "class_name": "UnityMCP.Editor.TestRuns.TestRunService",
-      "method_name": "StartCore",
-      "file": "unity-plugin/Editor/TestRuns/TestRunService.cs",
-      "changed": false,
-      "cyclomatic_complexity": 49,
-      "coverage_fraction": 0.0,
-      "score": 49.0,
-      "scenario_ref": "unknown"
-    },
-    {
-      "class_name": "UnityMCP.Editor.Wizard.SkillsInstaller",
-      "method_name": "InstallCore",
-      "file": "unity-plugin/Editor/Wizard/SkillsInstaller.cs",
-      "changed": false,
-      "cyclomatic_complexity": 48,
-      "coverage_fraction": 0.0,
-      "score": 48.0,
-      "scenario_ref": "unknown"
-    },
-    {
-      "class_name": "UnityMCP.Editor.PlaytestRunner/<>c__DisplayClass22_0",
-      "method_name": "<Run>g__Tick|3",
-      "file": "unity-plugin/Editor/Playtest/PlaytestRunner.cs",
-      "changed": false,
-      "cyclomatic_complexity": 73,
-      "coverage_fraction": 0.3492063492063492,
-      "score": 47.507936507936506,
-      "scenario_ref": "unknown"
-    },
-    {
-      "class_name": "UnityMCP.Editor.ComponentSerializer",
-      "method_name": "AppendUnityEvent",
-      "file": "unity-plugin/Editor/Core/Scene/ComponentSerializer.cs",
-      "changed": false,
-      "cyclomatic_complexity": 46,
-      "coverage_fraction": 0.0,
-      "score": 46.0,
       "scenario_ref": "unknown"
     }
   ]
