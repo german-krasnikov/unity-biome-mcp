@@ -39,7 +39,7 @@ jobs:
         with:
           python-version: "3.14"
 
-      - uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2  # v10.3.3
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951  # v10.4.2
         with:
           version: "0.12.1"
 
@@ -110,7 +110,7 @@ jobs:
       - name: Upload coverage to Codecov
         if: matrix.python-version == '3.14' && matrix.os == 'ubuntu-latest'
         continue-on-error: true
-        uses: codecov/codecov-action@303a32d7a59b442fa8d48b6a1cc6825c09c847a5  # v7.1.1
+        uses: codecov/codecov-action@84b928902c8a96b3233d9019a0c1384c2a593d32  # v7.2.0
         with:
           files: server/coverage.xml
           flags: python
@@ -155,7 +155,7 @@ jobs:
       - name: Upload test analytics to Codecov
         if: matrix.python-version == '3.14' && matrix.os == 'ubuntu-latest' && !cancelled()
         continue-on-error: true
-        uses: codecov/codecov-action@303a32d7a59b442fa8d48b6a1cc6825c09c847a5  # v7.1.1
+        uses: codecov/codecov-action@84b928902c8a96b3233d9019a0c1384c2a593d32  # v7.2.0
         with:
           files: server/reports/server-junit.xml,server/reports/install-junit.xml,server/reports/scripts-junit.xml
           flags: python
@@ -261,7 +261,7 @@ jobs:
           # --baseline-from-ref needs the pinned SHA's tree available locally.
           fetch-depth: 0
 
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1  # v7.1.0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce  # v7.2.0
         with:
           node-version: 'lts/*'
 
